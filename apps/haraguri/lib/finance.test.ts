@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cardProgress, learnKeyword, parseThresholds, qualifyingAmount, shiftMonth, validateQualifyingAmount } from './finance';
+import { cardProgress, learnKeyword, parseThresholds, qualifyingAmount, ruleKeyword, shiftMonth, validateQualifyingAmount } from './finance';
 
 describe('rule keyword learning (2026-11-03 audit)', () => {
   it.each([
@@ -8,6 +8,17 @@ describe('rule keyword learning (2026-11-03 audit)', () => {
   ])('learns a merchant word from %s', (title, keyword) => { expect(learnKeyword(title)).toBe(keyword); });
   it.each(['1544-7000', 'MG', 'WON뱅킹 입', '계좌이체', '간편 할인', 'CU'])('refuses to learn a bank, channel or fragment: %s', title => {
     expect(learnKeyword(title)).toBe('');
+  });
+});
+describe('rule keyword for pay-wallet titles (2026-11-16)', () => {
+  it.each(['토스 이체 · 김기한', '카카오페이 이체 · 김정은'])('learns nothing from a transfer to a family member: %s', title => {
+    expect(ruleKeyword(title)).toBe('');
+  });
+  it.each([['토스 송금 · 임환소', '임환소'], ['카카오페이 송금 · 임환소', '임환소']])('remembers the person, not the wallet: %s', (title, keyword) => {
+    expect(ruleKeyword(title)).toBe(keyword);
+  });
+  it('leaves every other title to learnKeyword', () => {
+    for (const title of ['우지커피 구로한', '취소 · 스타벅스 강남점', '계좌이체', 'GS25 구로점']) expect(ruleKeyword(title)).toBe(learnKeyword(title));
   });
 });
 import type { Card, Expense } from './model';

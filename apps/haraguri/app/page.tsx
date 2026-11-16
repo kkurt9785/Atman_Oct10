@@ -27,7 +27,7 @@ import { Chat } from '../components/Chat';
 import { RoomSummary, WorkBoard, WorkFields, ExpenseWorkFields } from '../components/Work';
 import { Room, inRoom, isClosed, looksFinished, purchaseStates, roomDate, roomState, workExpenses } from '../lib/work';
 import { occurrence } from '../lib/model';
-import { categories, learnKeyword, parseThresholds, validateQualifyingAmount } from '../lib/finance';
+import { categories, parseThresholds, ruleKeyword, validateQualifyingAmount } from '../lib/finance';
 import { DemoChat, SearchHit, emptySocial, listRoomFiles, useRoomMessages, useRoomSocial, useSignedPhotos } from '../lib/chat';
 import { formatBytes, prepareUpload, thumbPath } from '../lib/image';
 
@@ -378,7 +378,7 @@ export default function Home() {
   // Saving an expense teaches the family a rule: merchant keyword → category (and shared/personal). Demo keeps rules in memory.
   async function learnRule(title: string, category: string, scope: 'shared' | 'personal') {
     // '기타' is the parser's default, not a choice worth remembering: a 기타 rule would pin every later payment there.
-    const keyword = learnKeyword(title); if (!keyword || !category || category === '기타') return;
+    const keyword = ruleKeyword(title); if (!keyword || !category || category === '기타') return;
     if (demo) { setData(d => ({ ...d, rules: [...d.rules.filter(r => r.keyword !== keyword), { id: crypto.randomUUID(), family_id: 'demo', keyword, category, scope }] })); return; }
     await supabase!.from('hg_category_rules').upsert({ family_id: family!.id, keyword, category, scope, created_by: uid }, { onConflict: 'family_id,keyword' });
   }

@@ -85,3 +85,12 @@ export function learnKeyword(title: string) {
   const key = cleaned.split(' ').find(t => t.length >= 2 && !/^[\d.,:/*-]+$/.test(t) && !RULE_STOPWORDS.test(t)) ?? '';
   return key.toLowerCase().slice(0, 60);
 }
+// The collector titles money sent through a pay wallet as "토스 이체 · 김기한" (to a family member's own name) or
+// "카카오페이 송금 · 임환소" (to someone else). Neither starts with a merchant: a transfer to oneself teaches no rule, and a
+// remittance is remembered by the person, never by the wallet (a 카카오페이 rule would pin every later 카카오페이 payment).
+const WALLET_TITLE = /^\S+ (이체|송금) · (\S+)$/;
+export function ruleKeyword(title: string) {
+  const wallet = title.normalize('NFKC').trim().match(WALLET_TITLE);
+  if (!wallet) return learnKeyword(title);
+  return wallet[1] === '이체' ? '' : wallet[2].toLowerCase().slice(0, 60);
+}

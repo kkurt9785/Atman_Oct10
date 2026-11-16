@@ -79,6 +79,9 @@ try {
   assert.ok((await owner.db.from('hg_cards').update({owner_user_id:outsider.id}).eq('id',card.id)).error,'Card owner must belong to family');
   const expense=check(await member.db.from('hg_expenses').select('*').eq('card_id',card.id).single(),'find expense');
   check(await member.db.from('hg_expenses').update({qualifying_amount:1000,performance_month:'2026-09-01'}).eq('id',expense.id),'edit own performance');
+  // The edit form sends every field in one update; one column without an UPDATE grant fails the whole save (2026-11-15: "permission denied for table hg_expenses").
+  assert.equal(check(await member.db.from('hg_expenses').update({entry_id:null,occurrence:null,payment_method:'card',title:'QA expense',amount:1234,date:'2026-10-26',category:'기타',card_id:card.id,qualifying_amount:1000,performance_month:'2026-09-01',kind:'expense',note:'QA memo',scope:'shared',regret:false}).eq('id',expense.id).select('id'),'edit form saves every field').length,1);
+  for (const locked of [{source:'sms'},{raw_text:'x'},{fingerprint:'x'},{created_by:owner.id},{cancels:null}]) assert.ok((await member.db.from('hg_expenses').update(locked).eq('id',expense.id)).error,`${Object.keys(locked)[0]} stays server-only`);
   assert.equal(check(await owner.db.from('hg_expenses').update({qualifying_amount:0}).eq('id',expense.id).select(),'block editing other member expense').length,0);
   assert.ok((await member.db.from('hg_expenses').update({qualifying_amount:1235}).eq('id',expense.id)).error,'Reject excess qualifying amount');
   assert.ok((await member.db.from('hg_expenses').update({family_id:outsiderFamily}).eq('id',expense.id)).error,'Cannot move expense to other family');
