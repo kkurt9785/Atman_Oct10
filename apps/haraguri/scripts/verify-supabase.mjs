@@ -272,8 +272,11 @@ try {
   assert.equal(pushRow.source,'push'); assert.equal(pushRow.title,'QA 스타벅스'); assert.equal(pushRow.amount,4500);
   const smsTwin=await ingest('[Web발신] 신한카드 승인 홍*동 4,500원 일시불 10/27 08:15 QA 스타벅스 누적 100,000원');
   assert.ok(smsTwin.json.duplicate,'the same purchase arriving as SMS is a duplicate of the push');
+  // Since 2026-11-03 a text that quotes no money at all is noise ('ignored'); 'unparsed' is kept for money the parser failed to read.
   const junk=await ingest('QA 읽을 수 없는 알림 본문');
-  assert.equal(junk.json.inbox,'unparsed','unreadable text is kept, not dropped');
+  assert.equal(junk.json.inbox,'ignored','text that quotes no money is noise, not a parser failure');
+  const garbled=await ingest('QA 알 수 없는 양식 ₩');
+  assert.equal(garbled.json.inbox,'unparsed','money the parser cannot read is kept, not dropped');
   const empty=await post({body:''});
   assert.equal(empty.status,400,'empty delivery rejected'); assert.equal(empty.json.inbox,'unparsed','empty delivery still recorded');
   const ping=await post({text:'하라구리 연결 테스트',via:'test'});
@@ -281,7 +284,8 @@ try {
   const inboxRows=check(await member.db.from('hg_inbox').select('status,via,raw,expense_id').eq('family_id',family),'inbox rows');
   assert.ok(inboxRows.some(r=>r.status==='saved'&&r.via==='ios-shortcut'&&r.expense_id===pushRes.json.saved),'push delivery recorded as saved from an iPhone shortcut');
   assert.ok(inboxRows.some(r=>r.status==='duplicate'),'duplicate delivery recorded');
-  assert.ok(inboxRows.some(r=>r.status==='unparsed'&&r.raw==='QA 읽을 수 없는 알림 본문'),'unreadable text kept in the inbox');
+  assert.ok(inboxRows.some(r=>r.status==='unparsed'&&r.raw==='QA 알 수 없는 양식 ₩'),'unreadable money text kept in the inbox');
+  assert.ok(inboxRows.some(r=>r.status==='ignored'&&r.raw==='QA 읽을 수 없는 알림 본문'),'no-money text recorded as ignored');
   assert.ok(inboxRows.some(r=>r.status==='ignored'&&r.via==='test'),'connection test recorded');
   assert.ok(inboxRows.some(r=>r.status==='ignored'&&r.raw==='오늘도 퀴즈 맞히고 최대 10원 받아가세요.'&&r.expense_id===null),'quiz promotion retained without an expense');
   assert.equal(inboxRows.filter(r=>r.status==='ignored'&&r.expense_id===null&&/마일리지 적립 기준 변경 안내|캐시백을 드려요/.test(r.raw)).length,2,'both reward notices remain in the inbox without an expense');
@@ -296,7 +300,22 @@ try {
   const face=await post({title:'38,300원 결제',body:'페이스페이 (올바른POINT체크, 일시불) · QA 와플 베르비에',via:'ios-notification'});
   assert.ok(face.json.saved,'title-only amount makes a complete payment');
   const faceRow=check(await member.db.from('hg_expenses').select('title,amount,category').eq('id',face.json.saved).single(),'facepay row');
-  assert.deepEqual(faceRow,{title:'QA 와플 베르비에',amount:38300,category:'식비'});
+  assert.deepEqual(faceRow,{title:'QA 와플 베르비에',amount:38300,category:'카페'}); // 와플 moved from 식비 to 카페 on 2026-11-04
+  // 2026-11-16: an NH 알림톡 keeps its merchant line (not the customer-centre footer); a next-day card-bill notice is not a payment;
+  // a bank withdrawal to a card company is a transfer when that card's purchases are collected one by one (신한, saved above)
+  // and spending when they are not (삼성: only its bill is ever seen).
+  const nhTalk=await post({title:'NH농협카드',body:'NH농협카드8*6*승인\n김*한\n150,000원 체크\n10/28 12:20\nQA 한빛치과\n[고객센터]1588-1600',app:'카카오톡',via:'ios-notification'});
+  assert.ok(nhTalk.json.saved,`NH 알림톡 saved (${JSON.stringify(nhTalk.json)})`);
+  assert.deepEqual(check(await member.db.from('hg_expenses').select('title,amount,category').eq('id',nhTalk.json.saved).single(),'NH 알림톡 row'),{title:'QA 한빛치과',amount:150000,category:'의료'});
+  const billNotice=await post({title:'카드값 안내',body:'내일 123,450원이 나갈 예정이에요.',app:'토스',via:'ios-notification'});
+  assert.equal(billNotice.json.inbox,'ignored','a next-day card-bill notice is not saved');
+  const bankBill=(company,amount,time)=>post({title:'우리WON뱅킹 입출금알림',body:`[출금] ${company} ${amount}원 1002-000-000***계좌 잔액 43,046원 10/28 ${time}`,app:'우리WON뱅킹',via:'ios-notification'});
+  const trackedBill=await bankBill('신한카드','812,340','16:39:41');
+  assert.ok(trackedBill.json.saved,`collected card's bill saved (${JSON.stringify(trackedBill.json)})`);
+  assert.deepEqual(check(await member.db.from('hg_expenses').select('title,amount,kind,category,payment_method').eq('id',trackedBill.json.saved).single(),'collected card bill row'),{title:'신한카드 대금',amount:812340,kind:'transfer',category:'자금 이동',payment_method:'bank_transfer'});
+  const untrackedBill=await bankBill('삼성카드(주)','123,450','16:40:12');
+  assert.ok(untrackedBill.json.saved,`uncollected card's bill saved (${JSON.stringify(untrackedBill.json)})`);
+  assert.deepEqual(check(await member.db.from('hg_expenses').select('title,amount,kind,payment_method').eq('id',untrackedBill.json.saved).single(),'uncollected card bill row'),{title:'삼성카드 대금',amount:123450,kind:'expense',payment_method:'bank_transfer'});
   const transferRecord=check(await owner.db.from('hg_expenses').insert({family_id:family,created_by:owner.id,title:'QA 본인 계좌 이동',amount:500000,date:'2026-11-01',category:'자금 이동',payment_method:'bank_transfer',kind:'transfer'}).select('id').single(),'internal transfer record');
   assert.ok(transferRecord.id,'internal transfer retains a ledger record');
   console.log('PASS: recurring generation idempotent; ingest token → parsed expense awaiting review; duplicate/incoming handling; bank transfer channel; learned rules and cancellation links; notification payload → push source, SMS twin deduped, inbox keeps every delivery.');

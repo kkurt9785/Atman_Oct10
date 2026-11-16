@@ -168,6 +168,19 @@
     { "id": "flow-comment-card", "kind": "notice", "now": "2026-11-10T18:50:00+09:00", "app": "com.google.chrome", "note": "2026-11-11 추가: 127,000원으로 저장됐던 실제 문구",
       "text": "현장안전관리 acme.flow.team 김*영님의 댓글 등록 업무명 : 방한용품 구매 내용 : 11/10 신한6877카드 - 127,000원 결제완룡 (이미지)", "expect": null },
     { "id": "flow-comment-coupang", "kind": "notice", "now": "2026-11-10T19:06:00+09:00", "app": "com.google.chrome", "note": "2026-11-11 추가: 436,800원으로 저장됐던 실제 문구",
-      "text": "현장안전관리 flow.team 김*영님의 댓글 등록 업무명 : 방한용품 구매 내용 : 11/10 신한6877 - 436,800원 쿠팡 결제완룡 (이미지)", "expect": null }
+      "text": "현장안전관리 flow.team 김*영님의 댓글 등록 업무명 : 방한용품 구매 내용 : 11/10 신한6877 - 436,800원 쿠팡 결제완룡 (이미지)", "expect": null },
+    { "id": "nh-alimtalk-check", "kind": "push", "now": "2026-11-14T12:21:00+09:00", "app": "카카오톡", "note": "2026-11-16 추가: 농협카드 알림톡(카카오톡으로 옴). 마지막 줄 고객센터 번호가 상호로 저장됐던 양식. 상호·금액은 바꿈",
+      "text": "NH농협카드\nNH농협카드8*6*승인\n김*한\n150,000원 체크\n11/14 12:20\n한빛치과\n[고객센터]1588-1600",
+      "expect": { "amount": 150000, "date": "2026-11-14", "time": "12:20", "merchant": "한빛치과", "issuer": "농협", "category": "의료", "channel": "debit" } },
+    { "id": "nh-alimtalk-installment-naverpay", "kind": "push", "now": "2026-11-15T19:16:00+09:00", "app": "카카오톡", "note": "2026-11-16 추가: 상호가 네이버페이인 할부 승인. 카드사 낱말로 지워지면 안 됨",
+      "text": "NH농협카드\nNH농협카드8*6*승인\n김*한\n61,200원 할부4개월\n11/15 19:15\n네이버페이\n[고객센터]1588-1600",
+      "expect": { "amount": 61200, "date": "2026-11-15", "time": "19:15", "merchant": "네이버페이", "issuer": "농협", "installment": "4개월", "category": "쇼핑", "channel": "credit" } },
+    { "id": "toss-card-bill-tomorrow", "kind": "notice", "now": "2026-11-12T13:51:00+09:00", "app": "토스", "note": "2026-11-16 추가: 다음 날 나갈 카드값 안내가 지출로 저장됐던 문구. 실제 출금은 다음 날 은행 알림으로 옴",
+      "text": "카드값 안내\n내일 123,450원이 나갈 예정이에요.", "expect": null },
+    { "id": "toss-credit-quiz-reward", "kind": "notice", "now": "2026-11-13T14:59:00+09:00", "app": "토스", "note": "2026-11-16 추가: 5원 지출 '받아요'로 저장됐던 문구",
+      "text": "신용 OX퀴즈\n정답 맞히면 5원 받아요.", "expect": null },
+    { "id": "won-bank-card-bill", "kind": "bank", "now": "2026-11-13T16:41:00+09:00", "app": "우리WON뱅킹", "note": "2026-11-16 추가: 카드대금 출금. 상대 이름의 '카드' 때문에 삼성 체크카드 결제로 읽혔던 문구",
+      "text": "우리WON뱅킹 입출금알림\n[출금] 삼성카드(주) 123,450원 1002-000-000***계좌 잔액 43,046원 11/13 16:39:41",
+      "expect": { "amount": 123450, "date": "2026-11-13", "time": "16:39", "merchant": "삼성카드(주)", "issuer": "우리", "channel": "bank_transfer", "incoming": false } }
   ]
 }

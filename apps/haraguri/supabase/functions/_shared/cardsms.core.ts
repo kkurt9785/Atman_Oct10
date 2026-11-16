@@ -41,14 +41,18 @@ const WON_AMOUNT = /(\d{1,3}(?:,\d{3})+|\d+)\s*원(?!\s*당)/;
 const CURRENCY_AMOUNT = /(?:₩|KRW)\s*(\d{1,3}(?:,\d{3})+|\d+)/;
 const PAYMENT_AMOUNT = `(?:${WON_AMOUNT.source}|${CURRENCY_AMOUNT.source})`;
 const PAID_AMOUNT = new RegExp(`${PAYMENT_AMOUNT}\\s*(?:[이가을를]\\s*)?(?:결제|승인(?:취소)?|출금|입금|이체|송금)(?=\\s*(?:[.!。\\n]|$|(?:가|이)?\\s*(?:완료|취소|되었|됐|하였|했)|\\d{1,2}[/:.]|\\())`, 'i');
+const SERVICE_FOOTER = /\[?\s*고객\s*센터\s*\]?\s*[:：]?\s*\d{2,4}-\d{3,4}(?:-\d{4})?/g;
 const TRANSFER_AMOUNT = new RegExp(`(?:출금|입금|이체|송금|승인취소)\\s*[:：]?\\s*${PAYMENT_AMOUNT}`, 'i');
 const COMPLETED_AMOUNT = new RegExp(`(?:결제|구매|사용|출금|입금|이체|송금)(?:가|이)?\\s*완료\\s*[:：]?\\s*${PAYMENT_AMOUNT}`, 'i');
 
 // Channel rules agreed with the family: 계좌이체·출금 → 계좌, '잔액' → 체크카드, '누적' → 신용카드.
 export function detectChannel(text: string): Channel {
-  if (/체크카드|체크\s*승인|체크\s*[,)]/.test(text)) return 'debit';
+  if (/체크카드|체크\s*승인|체크\s*[,)]|원\s*체크\s*(?:\n|$)/.test(text)) return 'debit'; // NH 알림톡 writes "200,000원 체크" on its own line
   if (/신용카드|할부|\d{1,2}개월/.test(text)) return 'credit';
   if (/누적/.test(text)) return 'credit';
+  // A bank's own "[출금] …" line is an account movement whoever it names: "[출금] 삼성카드(주)" pays a card bill from the account
+  // (2026-11-13: the 카드 in the counterparty's name made it a 체크카드 purchase).
+  if (/\[(?:출금|입금)\]/.test(text)) return 'bank_transfer';
   if (/잔액/.test(text) && !/카드/.test(text) && /이체|출금|송금|자동이체|계좌/.test(text)) return 'bank_transfer';
   if (/잔액/.test(text)) return 'debit';
   if (/이체|송금|출금|자동이체|계좌/.test(text) && !/카드/.test(text)) return 'bank_transfer';
@@ -66,7 +70,7 @@ export function nonTransactionReason(raw: string): string | null {
   // quotes the company's payment, not the family's (2026-11-10: three of these were saved as 신한카드 spending).
   if (/님의\s*(?:댓글|답글|글)\s*등록|업무명\s*[:：]|\bflow\.team\b/.test(raw)) return '업무 도구 알림';
   const benefit = /마일리지|포인트|적립률|적립\s*기준|적립금|캐시백|혜택/.test(raw);
-  const rewardOffer = /(?:퀴즈|이벤트|출석|미션|응모|정답|참여)[\s\S]*(?:받아가|받으세요|받을\s*수|드려요|드립니다|당첨|추첨|증정)/.test(raw)
+  const rewardOffer = /(?:퀴즈|이벤트|출석|미션|응모|정답|참여)[\s\S]*(?:받아가|받으세요|받아요|받을\s*수|드려요|드립니다|당첨|추첨|증정)/.test(raw) // 받아요: "신용 OX퀴즈 정답 맞히면 5원 받아요" was saved as a 5원 payment (2026-11-13)
     || /친구가\s*떠나기\s*전에\s*눌러보세요|출석\s*티켓이\s*충전|복권\s*응모장|럭키볼\s*뽑기|동전\s*미션[\s\S]*동전을\s*모아보세요|클릭\s*한번에\s*응모하세요|카드로\s*커피값도\s*아낄\s*수\s*있어요/.test(raw);
   const receivedReward = /[\d,]+\s*원\s*(?:받았어요|받았습니다|적립(?:됐어요|되었습니다)?(?:\s|$))/.test(raw)
     || /[\d,]+\s*원[을를]?[\s\S]*통장[\s\S]*넣어드렸어요/.test(raw);
@@ -74,7 +78,9 @@ export function nonTransactionReason(raw: string): string | null {
   const serviceNotice = /날씨\s*체크\s*알림|납부\s*기한이\s*\d+일\s*남았어요/.test(raw);
   // Statements, scheduled debits and limit changes quote big amounts but no money has moved yet (golden set 2026-11-05:
   // 결제예정금액 1,234,560원 · 한도 5,000,000원 상향 · 자동납부 예정 65,000원 were all being saved as spending).
-  const scheduleNotice = /결제\s*예정\s*(?:금액|액)|청구\s*(?:예정\s*)?금액|(?:자동\s*납부|자동\s*이체|출금|납부|결제)\s*예정\s*(?:안내|일|금액)?|명세서|(?:이용\s*)?한도[가를이는]?\s*(?:[\d,]+\s*원?\s*(?:으로|로)?\s*)?(?:상향|하향|변경|조정|증액|감액|안내)/.test(raw);
+  // "카드값 안내 · 내일 296,868원이 나갈 예정이에요" (토스, 2026-11-12) is the same kind of notice in spoken form: the withdrawal
+  // itself arrives the next day as a bank push, so saving the notice counted the card bill twice.
+  const scheduleNotice = /결제\s*예정\s*(?:금액|액)|청구\s*(?:예정\s*)?금액|(?:자동\s*납부|자동\s*이체|출금|납부|결제)\s*예정\s*(?:안내|일|금액)?|(?:나갈|빠져나갈|출금될|결제될|이체될|납부될|청구될)\s*예정|명세서|(?:이용\s*)?한도[가를이는]?\s*(?:[\d,]+\s*원?\s*(?:으로|로)?\s*)?(?:상향|하향|변경|조정|증액|감액|안내)/.test(raw);
   if (!benefit && !rewardOffer && !receivedReward && !serviceNotice && !priceNotice && !scheduleNotice) return null;
   const text = raw.replace(/(누적|잔액|잔여|한도|가용|포인트|적립)\s*[:：]?\s*[\d,]+\s*원?/g, ' ');
   const hasAmount = WON_AMOUNT.test(text) || CURRENCY_AMOUNT.test(text);
@@ -117,14 +123,19 @@ export function parseCardMessage(raw: string, now = new Date()): ParsedCardMessa
   if (!date) date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const timeMatch = cleaned.match(/(\d{1,2}):(\d{2})/);
   const time = timeMatch ? `${pad(Number(timeMatch[1]))}:${timeMatch[2]}` : undefined;
-  // An explicit NH card header outranks a merchant such as 현대해상.
-  const issuer = /^\[(?:출금|입금)\]/.test(cleaned) ? undefined : /^MG\s*체크/i.test(cleaned) ? '새마을' : /^\[?NH\s*(?:농협)?\s*카드/i.test(cleaned) ? '농협' : ISSUERS.find(([re]) => re.test(cleaned))?.[1];
+  // An explicit NH card header outranks a merchant such as 현대해상, also behind an app name (the 알림톡 arrives as "카카오톡 NH농협카드 …").
+  // A bank push names its bank before the [출금] marker; what follows is the counterparty (삼성카드(주), 현대아울렛), never the issuer.
+  const nhApproval = /NH\s*(?:농협)?\s*카드[\d*]*\s*(?:승인|취소)/i.test(cleaned);
+  const marker = cleaned.search(/\[(?:출금|입금)\]/);
+  const issuerScope = marker >= 0 ? cleaned.slice(0, marker) : cleaned;
+  const issuer = /^MG\s*체크/i.test(cleaned) ? '새마을' : nhApproval || /^\[?NH\s*(?:농협)?\s*카드/i.test(cleaned) ? '농협' : ISSUERS.find(([re]) => re.test(issuerScope))?.[1];
   const last4 = cleaned.match(/\((\d{4})\)|(\d{4})\s*(?:승인|사용|결제|취소)|끝\s*(\d{4})|\*+(\d{4})/)?.slice(1).find(Boolean);
   const installment = cleaned.match(/일시불|\d{1,2}개월/)?.[0];
   const channel = detectChannel(text);
 
   // Whatever is left after removing the known tokens is the merchant; the last surviving fragment wins.
   const stripped = cleaned
+    .replace(SERVICE_FOOTER, ' ') // "[고객센터]1588-1600" closes an NH 알림톡; as the last line it used to become the merchant (2026-11-14)
     .replace(amountMatch[0], ' ').replace(/(?:₩|KRW)\s*[\d,]+/g, ' ')
     .replace(/(20\d{2})[.\-/]\s?\d{1,2}[.\-/]\s?\d{1,2}/g, ' ').replace(/(?:^|[^\d:])\d{1,2}[/.]\d{1,2}(?=\s|\(|일|$|[^\d/.:])/g, ' ').replace(/\d{1,2}월\s*\d{1,2}일/g, ' ')
     .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ')
@@ -149,7 +160,10 @@ export function parseCardMessage(raw: string, now = new Date()): ParsedCardMessa
   const facepayMerchant = cleaned.match(/페이스페이\s*\([^)]*\)\s*[·•]\s*([^\n]+)/)?.[1]?.trim();
   // Shinhan approvals name the merchant explicitly ("가맹점명: 롯데마트 [신한카드 1544-7000]"); without this the trailing phone number won.
   const namedMerchant = cleaned.match(/가맹점(?:명)?\s*[:：]\s*([^\[\]\n]+?)\s*(?=\[|\n|$)/)?.[1]?.trim();
-  const merchant = (namedMerchant || bankMerchant || facepayMerchant || timestampMerchant || fragments[fragments.length - 1] || '').replace(/^(?!\(주\))[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9)]+$/g, '').replace(/\s[가이은는을를의로에]$/, '').slice(0, 60)
+  // NH농협카드 approvals are one field per line: header, name, amount, "11/14 12:20", merchant, then the footer. Read the merchant on
+  // the line after the date-time, before provider names are stripped as issuer words (the merchant can be 네이버페이).
+  const nhMerchant = nhApproval ? cleaned.match(/\d{1,2}[/.]\d{1,2}\s+\d{1,2}:\d{2}[^\n]*\n([^\n]+)/)?.[1]?.replace(SERVICE_FOOTER, ' ').trim() : undefined;
+  const merchant = (namedMerchant || bankMerchant || facepayMerchant || timestampMerchant || nhMerchant || fragments[fragments.length - 1] || '').replace(/^(?!\(주\))[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9)]+$/g, '').replace(/\s[가이은는을를의로에]$/, '').slice(0, 60)
     || (channel === 'bank_transfer' ? '계좌이체' : '카드 결제');
   return { amount: cancel ? -amount : amount, date, time, merchant, issuer, last4, cancel, installment, category: guessCategory(merchant), channel, incoming };
 }
@@ -176,6 +190,34 @@ export function walletTransfer(raw: string, ownNames: readonly string[] = []): W
   const to = m[2];
   const names = ownNames.map(n => n.normalize('NFKC').replace(/\s+/g, '')).filter(Boolean);
   return { wallet: m[1], to, own: names.length ? names.includes(to) : SURNAMES.includes(to[0]) };
+}
+
+// Paying a card bill: a bank withdrawal whose counterparty is a card company ("[출금] 삼성카드(주) 296,868원", 2026-11-13).
+// Whether it is spending depends on the ledger: when that card's purchases are already collected one by one, the bill is the
+// same money a second time and belongs with transfers; when they are not, the bill is the only trace of that spending.
+const CARD_COMPANY = /^(KB국민|케이비국민|KB|국민|신한|삼성|현대|롯데|우리|하나|NH농협|농협|NH|BC|비씨|씨티|IBK기업|기업|수협)카드(?:결제|이용)?(?:대금)?$/i;
+export type CardBill = { issuer: string; title: string };
+export function cardBill(parsed: Pick<ParsedCardMessage, 'merchant' | 'channel' | 'incoming' | 'cancel'>): CardBill | null {
+  if (parsed.channel !== 'bank_transfer' || parsed.incoming || parsed.cancel) return null;
+  const company = parsed.merchant.normalize('NFKC').replace(/\(주\)|주식회사|\s+/g, '').match(CARD_COMPANY)?.[1];
+  if (!company) return null;
+  const issuer = ISSUERS.find(([re]) => re.test(company))?.[1] ?? (/^NH$/i.test(company) ? '농협' : /^KB$/i.test(company) ? '국민' : null);
+  return issuer ? { issuer, title: `${issuer}카드 대금` } : null;
+}
+// True when the family's collected messages include a purchase approved on that issuer's card. Deliberately strict, because a
+// wrong "yes" hides real spending: the card must be named before the word 승인 ("[신한카드(2987)승인]", "현대 네이버 승인"), so a
+// merchant further down (삼성디지털프라자, 롯데마트) never counts; and it must be a credit approval, because a 체크카드 purchase leaves
+// the account at once and is never billed (우리카드(6322)체크승인 says nothing about a 우리카드 bill).
+const CARD_NAME: Record<string, RegExp> = { 국민: /KB|국민/i, 농협: /NH|농협/i, BC: /BC|비씨/i, 기업: /IBK|기업/i, 씨티: /씨티|시티/ };
+export function collectsCard(issuer: string, rawTexts: readonly (string | null | undefined)[]): boolean {
+  const name = CARD_NAME[issuer] ?? new RegExp(issuer);
+  return rawTexts.some(raw => {
+    if (!raw) return false;
+    const text = raw.normalize('NFKC'), at = text.indexOf('승인');
+    if (at < 0 || !name.test(text.slice(0, at))) return false;
+    const p = parseCardMessage(raw);
+    return !!p && p.channel === 'credit' && !p.incoming;
+  });
 }
 
 // Family-taught rules: the longest keyword contained in the merchant name wins.

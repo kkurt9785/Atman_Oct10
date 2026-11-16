@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-11",
+  "updated": "2026-11-16",
   "passed": {
     "messages": [
       "ad-coupon",
@@ -33,6 +33,8 @@
       "mileage-rate-first",
       "naverpay-push",
       "nfd-payment",
+      "nh-alimtalk-check",
+      "nh-alimtalk-installment-naverpay",
       "nh-dotted-date",
       "nh-sms-insurer",
       "point-arrived-nfd",
@@ -52,11 +54,14 @@
       "shinhan-sms-oneline",
       "shinhan-sol-push",
       "solpay-push",
+      "toss-card-bill-tomorrow",
       "toss-cashback-event",
+      "toss-credit-quiz-reward",
       "toss-push",
       "toss-push-app-prefix",
       "toss-transfer-received",
       "tossbank-check-push",
+      "won-bank-card-bill",
       "won-bank-cashback-deposit",
       "won-bank-fullwidth",
       "won-bank-pay-withdraw",

@@ -116,7 +116,7 @@ suite('card approval message parsing', () => {
 });
 
 import { readFileSync } from 'node:fs';
-import { detectChannel, fingerprintOf, nonTransactionReason, walletTransfer } from './cardsms.core';
+import { cardBill, collectsCard, detectChannel, fingerprintOf, nonTransactionReason, walletTransfer } from './cardsms.core';
 
 suite('reward promotion notifications', () => {
   it('uses the NH card header instead of the insurer name as the issuer', () => {
@@ -329,5 +329,67 @@ suite('card-app push notification parsing', () => {
     const sms = parseCardMessage('[Web발신]\nKB국민카드 1234승인\n김*한\n10,000원 일시불\n10/27 12:34\n스타벅스\n누적1,234,567원', now)!;
     const push = parseCardMessage('KB국민카드 홍*동님 10/27 12:34 스타벅스 10,000원 승인되었습니다', now)!;
     expect(fingerprintOf(sms)).toBe(fingerprintOf(push));
+  });
+});
+
+// Real layouts from the family's collected notifications (2026-11-12 ~ 11-15); names, merchants and amounts changed.
+suite('2026-11-16 audit: NH 알림톡 merchant, notices saved as payments, card bills', () => {
+  const nov = new Date(2026, 10, 16, 11, 0, 0);
+  const nh = (amount: string, when: string, merchant: string) => `NH농협카드\nNH농협카드8*6*승인\n김*한\n${amount}\n${when}\n${merchant}\n[고객센터]1588-1600`;
+  const bank = (line: string) => `우리WON뱅킹 우리WON뱅킹 입출금알림\n${line} 1002-000-000***계좌 잔액 43,046원 11/13 16:39:41`;
+
+  it('reads the merchant line of an NH 알림톡, not the customer-centre footer', () => {
+    expect(parseCardMessage(nh('150,000원 체크', '11/14 12:20', '한빛치과'), nov)).toMatchObject({ amount: 150000, date: '2026-11-14', time: '12:20', merchant: '한빛치과', issuer: '농협', category: '의료', channel: 'debit' });
+    expect(parseCardMessage(`카카오톡 ${nh('104,800원 체크', '11/14 17:42', '주식회사 한빛상사')}`, nov)).toMatchObject({ merchant: '주식회사 한빛상사', issuer: '농협', channel: 'debit' });
+  });
+  it('keeps a pay provider or an issuer-like company as the NH merchant', () => {
+    expect(parseCardMessage(`카카오톡 ${nh('61,200원 할부4개월', '11/15 19:15', '네이버페이')}`, nov)).toMatchObject({ amount: 61200, merchant: '네이버페이', issuer: '농협', category: '쇼핑', channel: 'credit', installment: '4개월' });
+    expect(parseCardMessage(`카카오톡 ${nh('25,580원 일시불', '11/15 09:10', '현대해상화재보험(주)')}`, nov)).toMatchObject({ merchant: '현대해상화재보험(주)', issuer: '농협', category: '보험' });
+  });
+  it('drops a customer-centre footer from other card messages too', () => {
+    expect(parseCardMessage('KB국민카드 1234승인\n홍*동\n10,000원 일시불\n11/15 12:34\n스타벅스\n고객센터 1588-1688', nov)).toMatchObject({ merchant: '스타벅스', issuer: '국민' });
+  });
+  it.each([
+    ['토스 카드값 안내\n내일 123,450원이 나갈 예정이에요.', '결제 예정·한도 안내'],
+    ['토스 신용 OX퀴즈\n정답 맞히면 5원 받아요.', '이벤트·리워드 안내'],
+  ])('does not save a notice as a payment: %s', (raw, reason) => {
+    expect(nonTransactionReason(raw)).toBe(reason);
+    expect(parseCardMessage(raw, nov)).toBeNull();
+  });
+  it('reads a withdrawal to a card company as an account movement from the bank, and as that card\'s bill', () => {
+    const p = parseCardMessage(bank('[출금] 삼성카드(주) 123,450원'), nov)!;
+    expect(p).toMatchObject({ amount: 123450, date: '2026-11-13', time: '16:39', merchant: '삼성카드(주)', issuer: '우리', channel: 'bank_transfer', incoming: false });
+    expect(cardBill(p)).toEqual({ issuer: '삼성', title: '삼성카드 대금' });
+    expect(matchCard(p, [card('s', '삼성카드')])).toBeNull(); // an account movement is never matched to a card
+  });
+  it.each([['신한카드', '신한'], ['케이비국민카드', '국민'], ['KB카드', '국민'], ['NH카드', '농협'], ['비씨카드', 'BC'], ['현대카드 주식회사', '현대'], ['롯데카드결제대금', '롯데']])('names the bill of %s', (merchant, issuer) => {
+    expect(cardBill({ merchant, channel: 'bank_transfer', incoming: false, cancel: false })).toEqual({ issuer, title: `${issuer}카드 대금` });
+  });
+  it('does not call these a card bill', () => {
+    expect(cardBill(parseCardMessage(bank('[입금] 삼성카드(주) 12,000원'), nov)!)).toBeNull();                      // money back from the card company
+    expect(cardBill(parseCardMessage(bank('[출금] 커피앤메이트 1,700원'), nov)!)).toBeNull();                        // an ordinary merchant
+    expect(cardBill(parseCardMessage('삼성카드 홍*동님 11/13 13:10 7,900원 승인 GS25 서초점', nov)!)).toBeNull();   // a purchase on the card
+    for (const merchant of ['현대아울렛', '삼성카드 포인트몰', '카카오페이', '카드']) expect(cardBill({ merchant, channel: 'bank_transfer', incoming: false, cancel: false })).toBeNull();
+  });
+  it('knows whether a card\'s purchases are collected one by one', () => {
+    const collected = [nh('61,200원 할부4개월', '11/15 19:15', '네이버페이'), '김기한 님, 현대 네이버 승인 \r\n76,000원 일시불, 11/14 12:53 \r\n한빛에프앤씨 \r\n누적861,226원', bank('[출금] 삼성카드(주) 123,450원'), null];
+    expect(collectsCard('농협', collected)).toBe(true);
+    expect(collectsCard('현대', collected)).toBe(true);
+    expect(collectsCard('삼성', collected)).toBe(false); // only its bill was seen: that withdrawal is the spending
+    expect(collectsCard('신한', [])).toBe(false);
+    expect(collectsCard('신한', ['[신한카드(2987)승인] 김*한\n12,300원(일시불)11/05 12:30\n가맹점명: 한빛마트 [신한카드 1544-7000]'])).toBe(true);
+    expect(collectsCard('농협', ['[Web발신]\nNH카드8*6*승인\n김*한\n25,580원 (일시불)\n10/28 17:06\n한빛보험(주)'])).toBe(true);
+  });
+  it('does not take a merchant name for a collected card (a wrong yes would hide the bill as a transfer)', () => {
+    const hyundaiAtSamsungShop = '김기한 님, 현대 네이버 승인 \r\n76,000원 일시불, 11/14 12:53 \r\n삼성디지털프라자 \r\n누적861,226원';
+    const tossAtLotteMart = '12,000원 결제\n페이스페이 (올바른POINT체크, 일시불) · 롯데마트 수원점';
+    expect(collectsCard('삼성', [hyundaiAtSamsungShop])).toBe(false);
+    expect(collectsCard('현대', [hyundaiAtSamsungShop])).toBe(true);
+    expect(collectsCard('롯데', [tossAtLotteMart])).toBe(false);
+  });
+  it('does not take a 체크카드 purchase for a billed card', () => {
+    expect(collectsCard('우리', ['[Web발신]\n우리카드(6322)체크승인\n김*한님\n148원 \n11/02 10:14\n지급가능액2,203,542원\nAmazon_AWS'])).toBe(false);
+    expect(collectsCard('농협', [nh('150,000원 체크', '11/14 12:20', '한빛치과')])).toBe(false);
+    expect(collectsCard('농협', [nh('150,000원 체크', '11/14 12:20', '한빛치과'), nh('61,200원 할부4개월', '11/15 19:15', '네이버페이')])).toBe(true);
   });
 });

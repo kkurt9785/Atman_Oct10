@@ -3,7 +3,7 @@
 //   POST /functions/v1/ingest?token=…   body: {"text": "..."} or {"title","subtitle","body","app","via"} | text/plain | form field "text"   (or header x-ingest-token)
 //   Every delivery is recorded in hg_inbox with its outcome (saved / duplicate / ignored / unparsed).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { describe, fingerprintOf, parseCardMessage, type ParsedCardMessage, matchRule, nonTransactionReason, walletTransfer } from '../_shared/cardsms.core.ts';
+import { cardBill, collectsCard, describe, fingerprintOf, parseCardMessage, type ParsedCardMessage, matchRule, nonTransactionReason, walletTransfer } from '../_shared/cardsms.core.ts';
 
 type Card = { id: string; name: string; holder: string; benefit_note: string | null; card_type: 'credit' | 'debit' | null };
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -94,11 +94,20 @@ Deno.serve(async req => {
   const payment = parsed.channel === 'bank_transfer' ? 'bank_transfer' : cardId ? 'card' : 'other';
   // Money sent through a pay wallet: to a family member's own name (토스 김기한) it is a move between pockets, to anyone else (토스 임환소) it is spending.
   const wallet = walletTransfer(text, ownNames);
-  const category = rule?.category ?? (wallet?.own ? '자금 이동' : parsed.category);
-  const title = parsed.cancel ? `취소 · ${parsed.merchant}` : wallet ? `${wallet.wallet} ${wallet.own ? '이체' : '송금'} · ${wallet.to}` : parsed.merchant;
+  // Paying a card bill ("[출금] 삼성카드(주)"): when this family's collected messages already hold purchases on that card, the bill
+  // is the same money a second time and is filed as a transfer; when they do not, the bill is the only trace of that spending.
+  const bill = cardBill(parsed);
+  let billIsTransfer = false;
+  if (bill) {
+    const since = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 10);
+    const { data: recent } = await admin.from('hg_expenses').select('raw_text').eq('family_id', owner.family_id).in('source', ['push', 'sms']).gte('date', since).not('raw_text', 'is', null).limit(1000);
+    billIsTransfer = collectsCard(bill.issuer, ((recent ?? []) as { raw_text: string | null }[]).map(r => r.raw_text));
+  }
+  const category = billIsTransfer ? '자금 이동' : rule?.category ?? (wallet?.own ? '자금 이동' : parsed.category);
+  const title = parsed.cancel ? `취소 · ${parsed.merchant}` : bill ? bill.title : wallet ? `${wallet.wallet} ${wallet.own ? '이체' : '송금'} · ${wallet.to}` : parsed.merchant;
   const row = {
     family_id: owner.family_id, created_by: owner.user_id, title, amount: parsed.amount, date: parsed.date, category,
-    kind: wallet?.own || category === '투자' ? 'transfer' : 'expense', // 투자 (stocks, funds) never counts as spending
+    kind: wallet?.own || billIsTransfer || category === '투자' ? 'transfer' : 'expense', // 투자 (stocks, funds) never counts as spending
     scope: rule?.scope ?? 'shared', cancels, payment_method: payment, card_id: cardId,
     source: /Web발신/i.test(text) ? 'sms' : payload.structured || /notif|push|android/i.test(via) ? 'push' : 'sms', reviewed: false, raw_text: text, fingerprint: fingerprintOf(parsed),
   };
