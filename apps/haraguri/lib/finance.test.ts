@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { cardProgress, learnKeyword, parseThresholds, qualifyingAmount, ruleKeyword, shiftMonth, validateQualifyingAmount } from './finance';
+import { cardProgress, categories, categoryIcon, isFixed, learnKeyword, parseThresholds, qualifyingAmount, ruleKeyword, shiftMonth, validateQualifyingAmount } from './finance';
+import { CATEGORY_LABELS } from './cardsms.core';
 
 describe('rule keyword learning (2026-11-03 audit)', () => {
   it.each([
@@ -20,6 +21,13 @@ describe('rule keyword for pay-wallet titles (2026-11-16)', () => {
   it('leaves every other title to learnKeyword', () => {
     for (const title of ['우지커피 구로한', '취소 · 스타벅스 강남점', '계좌이체', 'GS25 구로점']) expect(ruleKeyword(title)).toBe(learnKeyword(title));
   });
+});
+describe('ledger categories (2026-11-16: 대출 added next to 관리비)', () => {
+  it('keeps the app list and the collector list identical', () => { expect(categories).toEqual(CATEGORY_LABELS); });
+  it.each(['대출', '관리비'])('offers %s as a chip with its own icon and counts it as a fixed cost', c => {
+    expect(categories).toContain(c); expect(categoryIcon[c]).toBeTruthy(); expect(isFixed({ category: c })).toBe(true);
+  });
+  it('does not treat everyday spending as fixed', () => { expect(isFixed({ category: '식비' })).toBe(false); });
 });
 import type { Card, Expense } from './model';
 const card:Card={id:'card',family_id:'f',name:'test',holder:'',budget:1000000,credit_limit:3000000,performance_thresholds:[300000,500000],excluded_categories:['세금']};

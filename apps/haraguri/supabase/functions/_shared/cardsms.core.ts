@@ -1,7 +1,7 @@
 // Pure parser for Korean card/bank payment messages. No imports: the same file is copied to
 // supabase/functions/_shared/cardsms.core.ts for the ingest function (a test asserts both copies are identical).
 // '투자' is money moved into stocks/funds: it carries kind 'transfer' (never counted as spending) but keeps its own label and icon.
-export const CATEGORY_LABELS = ['식비','카페','생활','교육','교통','의료','여행','쇼핑','통신','보험','관리비','세금','상품권','투자','기타'];
+export const CATEGORY_LABELS = ['식비','카페','생활','교육','교통','의료','여행','쇼핑','통신','보험','관리비','대출','세금','상품권','투자','기타'];
 export type Channel = 'credit' | 'debit' | 'bank_transfer' | 'unknown';
 export type ParsedCardMessage = {
   amount: number; date: string; time?: string; merchant: string; issuer?: string; last4?: string;
@@ -14,6 +14,9 @@ const ISSUERS: [RegExp, string][] = [
   [/카카오페이/, '카카오페이'], [/토스/, '토스'], [/네이버페이/, '네이버페이'], [/페이코/, '페이코'], [/새마을/, '새마을'], [/수협/, '수협'],
 ];
 const CATEGORY_RULES: [RegExp, string][] = [
+  // 대출 (2026-11-16): loan repayments and interest. First, so 아파트 담보대출 is not 관리비, 보험계약대출 not 보험, 한국투자캐피탈 not 투자.
+  // Bare 이자 and 상환 stay out: 이자카야 is a restaurant, 무이자 an installment plan, and 김상환·이자영 are people a remittance may name.
+  [/대출|원리금|이자\s*납[입부]|보금자리론|주택금융공사|주택도시기금|캐피탈|카드론/, '대출'],
   [/증권|키움|미래에셋|NH투자|한국투자|삼성증권|KB증권|신한투자|대신증권|유안타|토스증권|카카오페이증권|업비트|빗썸|코인원|주식(?!회사)|펀드|ETF|적립식/i, '투자'], // 주식회사 is a company suffix, not a trade
   // 카페 is split out of 식비 (2026-11-04): coffee is the family's most frequent small spend and was invisible inside 식비.
   [/카페|커피|coffee|cafe|스타벅스|투썸|빽다방|바나프레소|메가커피|컴포즈|이디야|할리스|폴바셋|텐퍼센트|파스쿠찌|공차|던킨|배스킨|설빙|베이커리|빵|파리바게뜨|뚜레쥬르|와플|디저트|케이크|도넛|마카롱|빙수/i, '카페'],

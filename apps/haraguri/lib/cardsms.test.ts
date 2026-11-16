@@ -103,6 +103,16 @@ suite('card approval message parsing', () => {
     expect(guessCategory('GS25 수원점')).toBe('식비');
     expect(guessCategory('알 수 없는 가맹점')).toBe('기타');
   });
+  it('files loan repayments under 대출, ahead of 관리비·보험·투자 words (2026-11-16)', () => {
+    for (const m of ['대출이자', '주택담보대출 원리금', '한빛아파트 담보대출', '보험계약대출 이자', '한국투자캐피탈', '이자납입', '보금자리론', '주택도시기금']) expect(guessCategory(m)).toBe('대출');
+    // 이자카야 is a restaurant, 무이자 an installment plan, 김상환·이자영 are people a remittance may name.
+    for (const m of ['이자카야 하루', '무이자 6개월', '토스 김상환', '토스 이자영']) expect(guessCategory(m)).not.toBe('대출');
+    expect(guessCategory('아파트아이 관리비')).toBe('관리비');
+  });
+  it('reads a loan interest withdrawal from a bank push (assumed wording, in the layout of real WON pushes)', () => {
+    const p = parseCardMessage('우리WON뱅킹 입출금알림 [출금] 대출이자 152,340원 1002-000-000***계좌 잔액 99,999원 11/15 09:00:02', new Date(2026, 10, 16, 10, 0, 0))!;
+    expect(p).toMatchObject({ amount: 152340, date: '2026-11-15', time: '09:00', merchant: '대출이자', category: '대출', channel: 'bank_transfer', incoming: false });
+  });
 });
 
 import { readFileSync } from 'node:fs';
