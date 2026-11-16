@@ -17,7 +17,7 @@ const CATEGORY_RULES: [RegExp, string][] = [
   // 대출 (2026-11-16): loan repayments and interest. First, so 아파트 담보대출 is not 관리비, 보험계약대출 not 보험, 한국투자캐피탈 not 투자.
   // Bare 이자 and 상환 stay out: 이자카야 is a restaurant, 무이자 an installment plan, and 김상환·이자영 are people a remittance may name.
   [/대출|원리금|이자\s*납[입부]|보금자리론|주택금융공사|주택도시기금|캐피탈|카드론/, '대출'],
-  [/증권|키움|미래에셋|NH투자|한국투자|삼성증권|KB증권|신한투자|대신증권|유안타|토스증권|카카오페이증권|업비트|빗썸|코인원|주식(?!회사)|펀드|ETF|적립식/i, '투자'], // 주식회사 is a company suffix, not a trade
+  [/증권|키움|미래에셋|NH투자|한국투자|삼성증권|KB증권|신한투자|대신증권|유안타|토스증권|카카오페이증권|업비트|빗썸|코인원|주식(?!회)|펀드|ETF|적립식/i, '투자'], // 주식회사 is a company suffix, not a trade — and card companies cut it short ("나이스인프라 주식회", 2026-11-11)
   // 카페 is split out of 식비 (2026-11-04): coffee is the family's most frequent small spend and was invisible inside 식비.
   [/카페|커피|coffee|cafe|스타벅스|투썸|빽다방|바나프레소|메가커피|컴포즈|이디야|할리스|폴바셋|텐퍼센트|파스쿠찌|공차|던킨|배스킨|설빙|베이커리|빵|파리바게뜨|뚜레쥬르|와플|디저트|케이크|도넛|마카롱|빙수/i, '카페'],
   [/마트|식자재|편의점|GS25|CU|세븐일레븐|이마트|홈플러스|코스트코|쿠팡이츠|배달|배민|요기요|식당|음식점|치킨|피자|맥도날드|버거킹|롯데리아|맘스터치|서브웨이|교촌|BBQ|BHC|도미노|푸라닭|김밥|분식|국밥|냉면|초밥|스시|족발|보쌈|횟집|정육|과일|반찬|추어정|추어탕|고기|삼겹|갈비|한식|중식|일식|포차|술집|호프|맥주|소주/i, '식비'],
@@ -58,6 +58,22 @@ export function detectChannel(text: string): Channel {
   if (/이체|송금|출금|자동이체|계좌/.test(text) && !/카드/.test(text)) return 'bank_transfer';
   if (/카드/.test(text)) return 'credit';
   return 'unknown';
+}
+
+// 카카오톡 carries the card companies' 알림톡 ("NH농협카드 … 승인") next to every private conversation, and the phone forwards them
+// all. A conversation is none of the ledger's business, so the collector drops it before anything is stored (2026-11-16: 230 chat
+// notifications sat in hg_inbox beside 3 card approvals). Two things are kept: a notification whose sender line (the first line)
+// is a card company, bank or pay service by name, and — whoever sent it — a text carrying a transaction's own marks (a masked
+// card number with 승인, or "[출금]") together with an amount. The sender must match as a whole line: a chat room called
+// "신한카드 쓰는 사람들" or a contact saved as "보험 …" is still a conversation.
+const CHAT_APP = /카카오톡|kakao[.\s]*talk/i;
+const FINANCE_SENDER = /^\[?\s*(?:(?:NH\s*농협|농협|NH|KB\s*국민|국민|KB|신한|삼성|현대|롯데|우리|하나|BC|비씨|씨티|IBK\s*기업|IBK|기업|수협|카카오|토스|케이|네이버|SSG|스마일)\s*(?:카드|은행|뱅크|페이|pay)|(?:MG\s*)?새마을금고|신협|토스|페이코|PAYCO)\s*\]?$/i;
+const TRANSACTION_MARK = /카드\s*\(?[\d*]{2,12}\)?\s*(?:해외\s*)?승인|\[(?:출금|입금|승인(?:취소)?|결제(?:취소)?)\]/;
+export function privateChat(app: string, raw: string): boolean {
+  if (!CHAT_APP.test(app)) return false;
+  const text = raw.normalize('NFKC').replace(/\r/g, '').trim();
+  if (FINANCE_SENDER.test(text.split('\n')[0].trim())) return false;
+  return !(TRANSACTION_MARK.test(text) && (WON_AMOUNT.test(text) || CURRENCY_AMOUNT.test(text)));
 }
 
 // Benefit messages quote amounts and even "승인" (e.g. a merger approval).

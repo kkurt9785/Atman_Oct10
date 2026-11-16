@@ -116,7 +116,7 @@ suite('card approval message parsing', () => {
 });
 
 import { readFileSync } from 'node:fs';
-import { cardBill, collectsCard, detectChannel, fingerprintOf, nonTransactionReason, walletTransfer } from './cardsms.core';
+import { cardBill, collectsCard, detectChannel, fingerprintOf, nonTransactionReason, privateChat, walletTransfer } from './cardsms.core';
 
 suite('reward promotion notifications', () => {
   it('uses the NH card header instead of the insurer name as the issuer', () => {
@@ -391,5 +391,44 @@ suite('2026-11-16 audit: NH 알림톡 merchant, notices saved as payments, card 
     expect(collectsCard('우리', ['[Web발신]\n우리카드(6322)체크승인\n김*한님\n148원 \n11/02 10:14\n지급가능액2,203,542원\nAmazon_AWS'])).toBe(false);
     expect(collectsCard('농협', [nh('150,000원 체크', '11/14 12:20', '한빛치과')])).toBe(false);
     expect(collectsCard('농협', [nh('150,000원 체크', '11/14 12:20', '한빛치과'), nh('61,200원 할부4개월', '11/15 19:15', '네이버페이')])).toBe(true);
+  });
+});
+
+// 카카오톡 is a collected app only because card companies send their 알림톡 through it; a conversation must not be stored at all.
+// Names and texts are made up; the layouts follow the family's inbox (2026-11-11 ~ 11-16: 230 conversations beside 3 approvals).
+suite('2026-11-16: KakaoTalk keeps card-company notifications only', () => {
+  const nhTalk = 'NH농협카드\nNH농협카드8*6*승인\n김*한\n150,000원 체크\n11/14 12:20\n한빛치과\n[고객센터]1588-1600';
+  it('keeps a card company, bank or pay service 알림톡', () => {
+    expect(privateChat('카카오톡', nhTalk)).toBe(false);
+    for (const sender of ['NH농협카드', '신한카드', 'KB국민카드', '현대카드', '삼성카드', '롯데카드', '우리카드', '하나카드', 'BC카드', '카카오페이', '네이버페이', '카카오뱅크', '토스뱅크', '토스', 'MG새마을금고', '[NH농협카드]'])
+      expect(privateChat('카카오톡', `${sender}\n이번 달 결제 예정 금액을 확인하세요.`), sender).toBe(false);
+  });
+  it.each([
+    ['a one-to-one chat', '홍길동\n오늘 저녁 뭐 먹을까'],
+    ['a chat that mentions money', '홍길동\n어제 밥값 30,000원 보냈어'],
+    ['a chat that talks about a payment', '홍길동\n카드 결제 50,000원 했어 승인 문자 왔지?'],
+    ['a group chat', '가족방\n홍길동\n사진 3장을 보냈습니다.'],
+    ['a room named after a card', '신한카드 쓰는 사람들\n홍길동\n이번 달 혜택 뭐 있어요?'],
+    ['a contact filed under an insurer', '보험 김설계 지점장\n고객님 갱신 안내드립니다 월 35,000원입니다'],
+    ['a delivery notice', '우체국\n(우체국 배달예정) 오늘 14~16시 배달 예정입니다.'],
+    ['an order service advertisement', '토스오더\n(광고)[한빛베이커리] 3,000원 쿠폰이 도착했어요'],
+  ])('drops %s', (_label, text) => {
+    expect(privateChat('카카오톡', text)).toBe(true);
+  });
+  it('keeps a text with a transaction\'s own marks whoever sent it', () => {
+    expect(privateChat('카카오톡', '홍길동\n[신한카드(1234)승인] 김*한\n12,300원(일시불)11/05 12:30\n한빛마트')).toBe(false); // a forwarded approval
+    expect(privateChat('com.kakao.kakaotalkmac', 'NH농협카드 NH농협카드8*6*승인 김*한 150,000원 체크 11/14 12:20 한빛치과 [고객센터]1588-1600')).toBe(false); // the Mac relay joins the lines
+    expect(privateChat('카카오톡', '홍길동\n[출금] 얘기 들었어?')).toBe(true); // a mark without an amount is talk
+  });
+  it('recognises the chat app under its other names and leaves every other app alone', () => {
+    for (const app of ['카카오톡', 'KakaoTalk', 'com.kakao.talk', 'com.kakao.kakaotalkmac']) expect(privateChat(app, '홍길동\n안녕'), app).toBe(true);
+    for (const app of ['', '토스', '현대카드', '우리WON뱅킹', '카카오페이', '카카오뱅크']) expect(privateChat(app, '홍길동\n안녕'), app).toBe(false);
+  });
+  it('does not file a company whose name was cut at 주식회 under 투자', () => {
+    const cut = parseCardMessage('신한카드 [신한카드(2987)승인] 김*한\n- 승인금액: 1,000원(일시불)\n- 승인일시: 11/11 15:02\n- 가맹점명: 한빛인프라 주식회\n\n[신한카드 1544-7000]', new Date(2026, 10, 16, 11, 0, 0));
+    expect(cut).toMatchObject({ amount: 1000, merchant: '한빛인프라 주식회', issuer: '신한' });
+    expect(cut!.category).not.toBe('투자');
+    expect(guessCategory('주식회사 한빛상사')).not.toBe('투자');
+    expect(guessCategory('토스증권 해외주식')).toBe('투자');
   });
 });

@@ -307,6 +307,21 @@ try {
   const nhTalk=await post({title:'NH농협카드',body:'NH농협카드8*6*승인\n김*한\n150,000원 체크\n10/28 12:20\nQA 한빛치과\n[고객센터]1588-1600',app:'카카오톡',via:'ios-notification'});
   assert.ok(nhTalk.json.saved,`NH 알림톡 saved (${JSON.stringify(nhTalk.json)})`);
   assert.deepEqual(check(await member.db.from('hg_expenses').select('title,amount,category').eq('id',nhTalk.json.saved).single(),'NH 알림톡 row'),{title:'QA 한빛치과',amount:150000,category:'의료'});
+  // 카카오톡 is collected for the card companies' 알림톡 only: a conversation is dropped before anything is stored — no inbox row, no expense.
+  const chat=await post({title:'QA 친구',body:'QA 대화 어제 밥값 30,000원 보냈어',app:'카카오톡',via:'ios-notification'});
+  assert.equal(chat.json.inbox,'none',`a KakaoTalk conversation is not recorded (${JSON.stringify(chat.json)})`);
+  assert.equal(check(await member.db.from('hg_inbox').select('id').eq('family_id',family).like('raw','%QA 대화%'),'conversation inbox rows').length,0,'no trace of the conversation in the inbox');
+  assert.equal(check(await member.db.from('hg_expenses').select('id').eq('family_id',family).like('raw_text','%QA 대화%'),'conversation expenses').length,0,'and no expense from it');
+  assert.equal(check(await member.db.from('hg_inbox').select('status').eq('family_id',family).eq('app','카카오톡'),'kakao inbox rows').map(r=>r.status).join(),'saved','the card company 알림톡 is the only KakaoTalk row kept');
+  // A card company cuts "주식회사" short ("… 주식회"): that is not a stock trade, and the purchase must be saved rather than rejected by
+  // hg_internal_transfer_check (2026-11-11). A real 투자 read off a card message is stored the way the app stores a transfer.
+  const shinhan=(amount,time,merchant)=>post({title:'[신한카드(2987)승인] 김*한',body:`- 승인금액: ${amount}원(일시불)\n- 승인일시: 10/28 ${time}\n- 가맹점명: ${merchant}\n\n[신한카드 1544-7000]`,app:'신한카드',via:'ios-notification'});
+  const cut=await shinhan('1,000','15:02','QA인프라 주식회');
+  assert.ok(cut.json.saved,`a merchant cut at 주식회 is saved (${JSON.stringify(cut.json)})`);
+  assert.deepEqual(check(await member.db.from('hg_expenses').select('title,amount,kind').eq('id',cut.json.saved).single(),'cut merchant row'),{title:'QA인프라 주식회',amount:1000,kind:'expense'});
+  const stock=await shinhan('30,000','15:10','QA 한빛증권');
+  assert.ok(stock.json.saved,`a 투자 on a card message is saved (${JSON.stringify(stock.json)})`);
+  assert.deepEqual(check(await member.db.from('hg_expenses').select('category,kind,payment_method,card_id').eq('id',stock.json.saved).single(),'card 투자 row'),{category:'투자',kind:'transfer',payment_method:'bank_transfer',card_id:null});
   const billNotice=await post({title:'카드값 안내',body:'내일 123,450원이 나갈 예정이에요.',app:'토스',via:'ios-notification'});
   assert.equal(billNotice.json.inbox,'ignored','a next-day card-bill notice is not saved');
   const bankBill=(company,amount,time)=>post({title:'우리WON뱅킹 입출금알림',body:`[출금] ${company} ${amount}원 1002-000-000***계좌 잔액 43,046원 10/28 ${time}`,app:'우리WON뱅킹',via:'ios-notification'});

@@ -3,7 +3,7 @@
 //   POST /functions/v1/ingest?token=…   body: {"text": "..."} or {"title","subtitle","body","app","via"} | text/plain | form field "text"   (or header x-ingest-token)
 //   Every delivery is recorded in hg_inbox with its outcome (saved / duplicate / ignored / unparsed).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { cardBill, collectsCard, describe, fingerprintOf, parseCardMessage, type ParsedCardMessage, matchRule, nonTransactionReason, walletTransfer } from '../_shared/cardsms.core.ts';
+import { cardBill, collectsCard, describe, fingerprintOf, parseCardMessage, type ParsedCardMessage, matchRule, nonTransactionReason, privateChat, walletTransfer } from '../_shared/cardsms.core.ts';
 
 type Card = { id: string; name: string; holder: string; benefit_note: string | null; card_type: 'credit' | 'debit' | null };
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -54,6 +54,9 @@ Deno.serve(async req => {
   // An empty delivery still gets an inbox row: it proves the phone automation fired but passed nothing (e.g. a trigger not wired to the body field).
   if (!text) { await inbox('unparsed', '빈 전달 · 자동화는 실행됐지만 내용이 비어 있음'); return json({ error: 'empty text', inbox: 'unparsed' }, 400); }
   if (via === 'test' || /하라구리 연결 테스트/.test(text)) { await inbox('ignored', '연결 테스트 ✓'); return json({ test: true, inbox: 'ignored' }); }
+  // 카카오톡 forwards every private conversation next to the card companies' 알림톡. A conversation is dropped right here, before
+  // anything is written — no inbox row, no summary: hg_inbox keeps raw text for 60 days and the whole family can read it.
+  if (privateChat(app, text)) return json({ ignored: 'chat notification', inbox: 'none' });
   // The source app name helps name the card company when the push body itself does not (e.g. 토스·카카오페이 pushes).
   // Source label below: 'Web발신' marks a real SMS even when the shared shortcut sends it as {body}; other structured input is an app push.
   const paymentText = app ? `${app} ${text}` : text;
@@ -105,10 +108,14 @@ Deno.serve(async req => {
   }
   const category = billIsTransfer ? '자금 이동' : rule?.category ?? (wallet?.own ? '자금 이동' : parsed.category);
   const title = parsed.cancel ? `취소 · ${parsed.merchant}` : bill ? bill.title : wallet ? `${wallet.wallet} ${wallet.own ? '이체' : '송금'} · ${wallet.to}` : parsed.merchant;
+  // 투자 (stocks, funds) never counts as spending. A transfer row is an account movement by definition (hg_internal_transfer_check:
+  // positive amount, bank_transfer, no card) — the app's own form saves it that way, so a 투자 the parser read off a card message
+  // is stored the same way instead of being rejected by the database (2026-11-11: a 1,000원 approval was lost like that).
+  const transfer = (wallet?.own || billIsTransfer || category === '투자') && parsed.amount > 0;
   const row = {
     family_id: owner.family_id, created_by: owner.user_id, title, amount: parsed.amount, date: parsed.date, category,
-    kind: wallet?.own || billIsTransfer || category === '투자' ? 'transfer' : 'expense', // 투자 (stocks, funds) never counts as spending
-    scope: rule?.scope ?? 'shared', cancels, payment_method: payment, card_id: cardId,
+    kind: transfer ? 'transfer' : 'expense',
+    scope: rule?.scope ?? 'shared', cancels, payment_method: transfer ? 'bank_transfer' : payment, card_id: transfer ? null : cardId,
     source: /Web발신/i.test(text) ? 'sms' : payload.structured || /notif|push|android/i.test(via) ? 'push' : 'sms', reviewed: false, raw_text: text, fingerprint: fingerprintOf(parsed),
   };
   const inserted = await admin.from('hg_expenses').insert(row).select('id').single();
