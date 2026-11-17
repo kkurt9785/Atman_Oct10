@@ -15,7 +15,8 @@ import { InstallAppButton } from '@/components/InstallAppButton';
 import { WorkerModeBadge } from '@/components/worker/WorkerModeBadge';
 import { ModeSwitch } from '@/components/worker/ModeSwitch';
 import { GigInviteAction } from '@/components/invite/GigInviteAction';
-import { currentGigAttendances, type GigAttendanceRecord } from '@/lib/attendance-feedback';
+import { currentGigAttendances, isPastPendingCheckout, type GigAttendanceRecord } from '@/lib/attendance-feedback';
+import { parseInviteToken } from '@/lib/invite-link';
 import { upcomingGigAssignments } from '@/lib/gig-upcoming';
 import { attendanceWindow, attendanceWindowLine, type AttendanceWindowSettings } from '@/lib/attendance-window';
 
@@ -37,9 +38,8 @@ function GigLanding({ attendanceToken, facility }: { attendanceToken: string | n
   }
   function openInvite() {
     setInviteError('');
-    const value = inviteLink.trim();
-    let token: string | null = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value) ? value : null;
-    if (!token) { try { token = new URL(value).searchParams.get('token'); } catch { token = null; } }
+    // 첫 화면(/)의 붙여넣기 칸과 같은 함수로 읽는다 — 글자와 링크가 섞인 카톡 글도 받는다
+    const token = parseInviteToken(inviteLink);
     if (!token) { setInviteError('사장님이 보낸 초대 링크 전체를 붙여 넣어 주세요.'); return; }
     rememberWorkerShell('gig');
     router.push(`/gig/join?token=${encodeURIComponent(token)}`);
@@ -134,6 +134,8 @@ function GigTodayContent() {
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [attendance, setAttendance] = useState<Record<string, AttendanceState>>({});
+  // 지난 근무일의 조기 퇴근이 아직 승인 대기인 근무지 — 오늘 카드에 한 줄로만 알린다
+  const [pastPending, setPastPending] = useState<Record<string, boolean>>({});
   const [attendanceModes, setAttendanceModes] = useState<Record<string, AttendanceMode>>({});
   const [windowSettings, setWindowSettings] = useState<Record<string, AttendanceWindowSettings>>({});
   const [hasMedicalLink, setHasMedicalLink] = useState(false);
@@ -182,6 +184,7 @@ function GigTodayContent() {
       const today = kstDate();
       const currentRecords=currentGigAttendances((records ?? []) as AttendanceState[], today);
       setAttendance(currentRecords);
+      setPastPending(Object.fromEntries(((records ?? []) as AttendanceState[]).filter((row) => isPastPendingCheckout(row, today)).map((row) => [row.staff_id, true])));
       if(!qrFacility){const next=linked.find(item=>currentRecords[item.id]?.check_in_at&&!currentRecords[item.id]?.check_out_at)??linked.find(item=>isScheduledToday(item));if(next)setSelectedStaffId(next.id);}
     }
     if (legacyToken) setMessage('이전 정적 QR은 운영 종료됐어요. 사장님 화면의 동적 QR을 다시 스캔해 주세요.');
@@ -272,6 +275,7 @@ function GigTodayContent() {
                 <p className="mt-2 text-center text-[12px] leading-5 text-sub">{tapHint(mode)}</p>
               </div>
             : <p className="mt-4 rounded-xl bg-bg p-3 text-center text-[13px] text-sub">오늘은 초대받은 근무일이 아니에요.</p>}
+          {pastPending[staff.id] && <p className="mt-3 text-center text-[12px] font-bold leading-5 text-amber-700">지난 근무의 조기 퇴근은 사장님 승인을 기다리고 있어요.</p>}
         </section>
 
         {upcoming.length > 0 && <section aria-labelledby="upcoming-gig-title" className="mt-3 rounded-3xl bg-white p-5 shadow-sm">

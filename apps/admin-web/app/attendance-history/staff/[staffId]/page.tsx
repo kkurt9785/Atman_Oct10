@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui';
-import { formatShortDate } from '@/lib/format';
+import { formatShortDate, hours } from '@/lib/format';
 import { getStaffAttendanceDetail } from '@/lib/db/attendance-history';
 import { AttendanceCalendar } from './AttendanceCalendar';
 
@@ -34,8 +34,9 @@ export default async function StaffAttendancePage({params,searchParams}:{params:
     </div>
     <div className="mt-3 grid grid-cols-3 gap-2">
       <Card className="p-3"><p className="text-[0.6875rem] text-sub">근무일</p><b className="mt-1 block text-title">{summary.workDays}일</b></Card>
-      <Card className="p-3"><p className="text-[0.6875rem] text-sub">인정 근무</p><b className="mt-1 block text-title">{Math.floor(summary.workedMinutes/60)}시간</b></Card>
-      <Card className="p-3"><p className="text-[0.6875rem] text-sub">지각·조퇴</p><b className={`mt-1 block text-title ${summary.lateCount>0||summary.earlyLeaveMinutes>0?'text-warn':''}`}>{summary.lateCount}회{summary.earlyLeaveMinutes>0?` · ${summary.earlyLeaveMinutes}분`:''}</b></Card>
+      <Card className="p-3"><p className="text-[0.6875rem] text-sub">인정 근무</p><b className="mt-1 block text-title">{hours(summary.workedMinutes)}</b></Card>
+      {/* 횟수·분 모두 지각과 조퇴를 더한다 — 횟수는 지각만, 분은 조퇴만 세어 "0회 · 28분"이 됐다 */}
+      <Card className="p-3"><p className="text-[0.6875rem] text-sub">지각·조퇴</p><b className={`mt-1 block text-title ${summary.lateCount>0||summary.earlyLeaveMinutes>0?'text-warn':''}`}>{summary.lateCount+summary.earlyLeaveCount}회{summary.lateMinutes+summary.earlyLeaveMinutes>0?` · ${summary.lateMinutes+summary.earlyLeaveMinutes}분`:''}</b></Card>
     </div>
     {summary.absentCount>0&&<Card className="mt-2 border border-red-200 bg-red-50 p-3 text-[0.75rem] font-bold text-red-600">이 달 결근 {summary.absentCount}건</Card>}
     <AttendanceCalendar month={month} rows={rows} today={todayKst}/>

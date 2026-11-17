@@ -15,7 +15,7 @@ export function UnlinkWorkerButton({ staffId, name, accountName, inviteUrlBase, 
   const [inviteUrl, setInviteUrl] = useState('');
   async function unlink() {
     const who = accountName && accountName !== name ? `${name}(계정 ${accountName})` : name;
-    if (!window.confirm(`${who}님의 계정 연결을 해제할까요?\n전달받은 지급 계좌도 회수되고, 새 일회용 초대가 만들어져요. 근태·정산 기록은 남아요.`)) return;
+    if (!window.confirm(`${who}님의 계정 연결을 해제할까요?\n전달받은 지급 계좌도 회수되고, 새 일회용 초대가 만들어져요.\n근태·지급·대화 기록이 있는 근무자는 연결을 풀 수 없어요. 그때는 근무를 종료한 뒤 새로 등록해 주세요.`)) return;
     setLoading(true); setError('');
     const data = new FormData(); data.set('staff_id', staffId);
     const result = await runWorkforceAction('unlink_worker', data);

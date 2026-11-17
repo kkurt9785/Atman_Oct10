@@ -45,6 +45,10 @@ export default function GigSettlementPage() {
   const [bank, setBank] = useState<Bank | null>(null);
   const [shares, setShares] = useState<Share[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
+  // 지급 완료 알림을 누르고 들어오면 '입금 확인했어요 / 아직 안 들어왔어요'가 바로 보여야 한다 — 맨 아래 '명세 보기'를 눌러야 나왔다(2026-11-17 단기 근로 QA W1).
+  // 불러올 때 내 확인이 없던 '지급 완료' 건 가운데 가장 최근에 지급된 한 건을 맨 위에 펼쳐 둔다. 답한 뒤에도 이번 방문 동안은 결과 문구가 그 자리에 남는다.
+  // 한 건만 올린다 — 확인을 누르지 않는 근무자는 미확인 건이 계속 쌓여, 전부 펼치면 계약·계좌·달력이 화면 아래로 밀린다(나머지는 아래 지급 현황에 그대로).
+  const [confirmFirstId, setConfirmFirstId] = useState('');
   const [monthRows, setMonthRows] = useState<AttendanceRow[]>([]);
   const [attendanceError, setAttendanceError] = useState('');
   const [attendanceStaffId, setAttendanceStaffId] = useState('');
@@ -97,6 +101,7 @@ export default function GigSettlementPage() {
     setBank((bankRow as Bank | null) ?? null);
     setShares((shareRows ?? []) as Share[]);
     setPayouts((payoutRows ?? []) as Payout[]);
+    setConfirmFirstId(((payoutRows ?? []) as Payout[]).filter((item) => item.status === 'paid' && item.worker_confirm_status === null).sort((a, b) => (b.paid_at ?? '').localeCompare(a.paid_at ?? ''))[0]?.id ?? '');
     setBankOpen(!bankRow);
     setLoading(false);
   })().catch((error: unknown) => {
@@ -159,8 +164,11 @@ export default function GigSettlementPage() {
   const termsChanged = Boolean(snap && (
     Number(snap.payRate ?? 0) !== Number(staff?.pay_rate ?? 0) || (snap.startTime ?? '').slice(0, 5) !== (staff?.default_start_time ?? '').slice(0, 5)
     || (snap.endTime ?? '').slice(0, 5) !== (staff?.default_end_time ?? '').slice(0, 5) || Number(snap.breakMinutes ?? 0) !== Number(staff?.default_break_minutes ?? 0)));
-  const toStatement = (item: Payout): PayoutStatement => ({
-    facilityName: facility?.name ?? '', workerName: staff?.name ?? workerName, periodStart: item.period_start, periodEnd: item.period_end,
+  // 맨 위 입금 확인 칸에는 고른 근무지가 아닌 곳의 지급도 나온다 — 그때는 그 지급이 속한 근무지(owner)의 이름으로 명세를 만든다
+  const confirmFirst = payouts.find((item) => item.id === confirmFirstId) ?? null;
+  const confirmFirstOwner = confirmFirst ? staffList.find((row) => row.id === confirmFirst.staff_id) ?? null : null;
+  const toStatement = (item: Payout, owner: Staff | null = staff): PayoutStatement => ({
+    facilityName: (owner && facilityOf(owner)?.name) ?? '', workerName: owner?.name ?? workerName, periodStart: item.period_start, periodEnd: item.period_end,
     workedDays: item.worked_days, workedMinutes: item.worked_minutes, payBasis: item.pay_basis, payRate: item.pay_rate,
     amount: item.amount, withholdingAmount: item.withholding_amount ?? 0, netAmount: item.net_amount ?? item.amount, status: item.status, payAt: item.pay_at, paidAt: item.paid_at,
   });
@@ -205,6 +213,12 @@ export default function GigSettlementPage() {
       : loadError ? <section className="mt-3 rounded-2xl bg-white p-5"><p role="alert" className="text-[13px] text-red-600">{loadError}</p><button type="button" onClick={() => setReloadKey(key => key + 1)} className="mt-3 min-h-11 rounded-xl bg-primary px-4 text-[13px] font-bold text-white">다시 불러오기</button></section>
       : !staff ? <section className="mt-3 rounded-2xl bg-white p-8 text-center"><b className="text-ink">연결된 초대 근무가 없어요</b><p className="mt-2 text-[13px] text-sub">사장님이 보낸 초대를 먼저 수락해 주세요.</p><GigInviteAction /></section>
       : <>
+        {confirmFirst && <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
+          <h2 className="text-[18px] font-extrabold text-ink">입금 확인</h2>
+          <p className="mt-1 text-[12px] text-sub">{staffList.length > 1 && confirmFirstOwner ? `${facilityOf(confirmFirstOwner)?.name ?? '근무지'} ` : ''}사장님이 지급 완료로 기록한 건이에요.</p>
+          <PayoutDetail key={confirmFirst.id} defaultOpen statement={toStatement(confirmFirst, confirmFirstOwner)} confirm={{ status: confirmFirst.worker_confirm_status, onConfirm: (received) => confirmPayout(confirmFirst.id, received) }} right={<span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-600">지급 완료</span>} />
+        </section>}
+
         {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => setSelectedStaffId(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">

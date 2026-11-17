@@ -40,12 +40,12 @@ export type StaffAttendanceDetail={
   staff:{id:string;name:string;role:string;engagementType:string;department:string|null;defaultStart:string|null;defaultEnd:string|null}|null;
   rows:AttendanceHistoryRow[];
   firstWorkDate:string|null;
-  summary:{workDays:number;workedMinutes:number;lateCount:number;lateMinutes:number;earlyLeaveMinutes:number;absentCount:number};
+  summary:{workDays:number;workedMinutes:number;lateCount:number;lateMinutes:number;earlyLeaveCount:number;earlyLeaveMinutes:number;absentCount:number};
 };
 
 // 직원 1명의 월별 근태 상세 — 목록 페이지의 3개월 제한과 달리 전체 기간 조회 가능
 export async function getStaffAttendanceDetail(staffId:string,month:string):Promise<StaffAttendanceDetail>{
-  const empty:StaffAttendanceDetail={staff:null,rows:[],firstWorkDate:null,summary:{workDays:0,workedMinutes:0,lateCount:0,lateMinutes:0,earlyLeaveMinutes:0,absentCount:0}};
+  const empty:StaffAttendanceDetail={staff:null,rows:[],firstWorkDate:null,summary:{workDays:0,workedMinutes:0,lateCount:0,lateMinutes:0,earlyLeaveCount:0,earlyLeaveMinutes:0,absentCount:0}};
   const facilityId=await getCurrentFacilityId();const sb=adminClient();
   if(!facilityId||!sb)return empty;
   const start=`${month}-01`,end=monthEnd(month);
@@ -71,6 +71,7 @@ export async function getStaffAttendanceDetail(staffId:string,month:string):Prom
       workedMinutes:rows.reduce((s,r)=>s+r.workedMinutes,0),
       lateCount:rows.filter(r=>r.lateMinutes>0).length,
       lateMinutes:rows.reduce((s,r)=>s+r.lateMinutes,0),
+      earlyLeaveCount:rows.filter(r=>r.earlyLeaveMinutes>0).length,
       earlyLeaveMinutes:rows.reduce((s,r)=>s+r.earlyLeaveMinutes,0),
       absentCount:rows.filter(r=>r.status==='absent').length,
     },

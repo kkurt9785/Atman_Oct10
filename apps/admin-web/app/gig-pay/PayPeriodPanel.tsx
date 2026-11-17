@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { createGigPayoutsBulkAction, type BulkPayoutResult } from './actions';
+import { runGigPayAction, type BulkPayoutResult } from './actions';
 import { withholding } from '@/lib/withholding';
 import { addDays, periodChips, untilLabel } from '@/lib/gig-pay-period';
 
@@ -47,11 +47,14 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
     form.set('until', until); // 화면에 보이던 기준 그대로 — 자정을 넘겨 눌러도 같은 날짜로 다시 계산한다
     form.set('mode', kind); form.set('pay_at', payAt); form.set('note', note); form.set('withhold', withhold ? '1' : '0');
     try {
-      const { results } = await createGigPayoutsBulkAction(form);
+      // 거절 사유는 던지지 않고 결과로 받는다 — 던진 문구는 운영 빌드에서 영어 문장으로 가려진다
+      const result = await runGigPayAction('create_bulk', form);
+      if (!result.ok) { setError(result.error ?? '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+      const { results } = result.data as { results: BulkPayoutResult[] };
       setOutcome({ at: until, mode: kind, payAt, rows: results.map((row) => ({ ...row, name: names.get(row.staffId) ?? '근무자' })) });
       setMode('idle'); setNote('');
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '기록하지 못했어요. 다시 시도해 주세요.');
+    } catch {
+      setError('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     } finally {
       busy.current = false; setPending(false);
     }

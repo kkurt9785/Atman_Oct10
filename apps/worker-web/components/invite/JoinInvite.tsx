@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { loadWorkerShellContext, rememberWorkerShell } from '@/lib/worker-mode';
 import { inviteFailureAction } from '@/lib/invite-failure';
+import { isInviteToken } from '@/lib/invite-link';
 import { WorkerModeBadge } from '@/components/worker/WorkerModeBadge';
 import { Wordmark } from '@/components/brand/BrandMark';
 import { BackButton } from '@/components/BackButton';
@@ -118,7 +119,8 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
     void (async () => {
       setStatus('loading');setCanRetry(false);setDemoBlocked(false);setDemoOnly(false);setMessage('근무 초대를 확인하고 있어요...');
       try {
-      if (!token) {
+      // 주소가 깨진 링크(토큰이 UUID 모양이 아님)는 서버에 묻지 않는다 — 형식 오류가 '연결 상태를 확인하고…' 안내로 떨어져 인터넷 문제로 읽혔다
+      if (!token || !isInviteToken(token)) {
         setStatus('error');
         setMessage(`초대 링크가 올바르지 않아요. ${isGig ? '사장님께' : '관리자에게'} 새 링크를 요청해 주세요.`);
         return;

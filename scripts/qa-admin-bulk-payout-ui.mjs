@@ -37,7 +37,8 @@ const bundle = await build({
     build.onResolve({ filter: /^\.\/actions$/ }, () => ({ path: 'mock-actions', namespace: 'qa' }));
     build.onResolve({ filter: /^next\/link$/ }, () => ({ path: 'mock-link', namespace: 'qa' }));
     build.onLoad({ filter: /^mock-actions$/, namespace: 'qa' }, () => ({ contents: `
-      export const createGigPayoutsBulkAction = form => new Promise((resolve, reject) => window.calls.push({ data: Object.fromEntries(form), resolve, reject }));
+      // The panel calls runGigPayAction('create_bulk', form) and reads refusals from the result ({ ok: false, error }) instead of a thrown error.
+      export const runGigPayAction = (kind, form) => new Promise((resolve, reject) => window.calls.push({ kind, data: Object.fromEntries(form), resolve, reject }));
     ` }));
     build.onLoad({ filter: /^mock-link$/, namespace: 'qa' }, () => ({ loader: 'tsx', resolveDir: app, contents: `
       export default function Link({ href, children, ...rest }) { return <a href={href} {...rest}>{children}</a>; }
@@ -61,7 +62,7 @@ try {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const count = () => page.evaluate(() => window.calls.length);
     const last = () => page.evaluate(() => window.calls.at(-1).data);
-    const settle = (value, error) => page.evaluate(([value, error]) => { const call = window.calls.at(-1); error ? call.reject(new Error(error)) : call.resolve(value); }, [value, error]);
+    const settle = (value, error) => page.evaluate(([value, error]) => { const call = window.calls.at(-1); call.resolve(error ? { ok: false, error } : { ok: true, data: value }); }, [value, error]);
 
     // Period chips: today is the default, other chips carry ?until=, the current one is marked.
     const chips = page.getByRole('navigation', { name: '정산 기간 끝' }).getByRole('link');

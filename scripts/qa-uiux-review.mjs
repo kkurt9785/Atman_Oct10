@@ -46,9 +46,10 @@ try {
     const mocks = {
       'next/link': `import React from 'react'; export default function Link({href,children,scroll,prefetch,...props}) { return <a href={href} {...props}>{children}</a>; }`,
       'next/navigation': `export const usePathname = () => window.qaPath; export const useRouter = () => ({ refresh() {} });`,
+      '@/lib/use-staff-first': `export const useStaffFirst = () => false;`,
       '@/lib/supabase-browser': `export const supabase = { rpc() { throw Error('Backend forbidden in UI test'); } };`,
       '@/lib/db/gig-projects': `export const projectRunsOn = (_, date) => date === '2026-10-14'; export const projectScheduleText = () => '10월 14일 · 09:00~18:00';`,
-      './actions': `export const createGigPayoutAction = () => { throw Error('Payment forbidden'); }; export const markGigPayoutPaidAction = createGigPayoutAction; export const cancelGigPayoutAction = createGigPayoutAction;`,
+      './actions': `export const runGigPayAction = () => { throw Error('Payment forbidden'); };`,
     };
     const bundle = await build({ stdin: { contents, loader: 'tsx', resolveDir: app }, bundle: true, write: false, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, plugins: [{ name: 'isolated-ui', setup(b) {
       b.onResolve({ filter: /.*/ }, args => mocks[args.path] ? { path: args.path, namespace: 'qa' } : undefined);
@@ -61,7 +62,7 @@ try {
       const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: width < 500, hasTouch: width < 500 });
       page.setDefaultTimeout(10000);
       const errors = [];
-      page.on('pageerror', error => errors.push(error.message));
+      page.on('pageerror', error => { errors.push(error.message); console.error(`${kind} ${width} big=${big}: ${error.message}`); });
       await page.route('**/*', route => route.abort());
       await page.setContent(`<html lang="ko" class="${big ? 'big-text' : ''}"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div></body></html>`);
       await page.addStyleTag({ content: css });
