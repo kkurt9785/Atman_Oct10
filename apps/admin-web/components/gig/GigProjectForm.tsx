@@ -28,7 +28,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
   const [weekdays, setWeekdays] = useState<number[]>(project?.workWeekdays ?? [1, 2, 3, 4, 5]);
   // 요일을 직접 고르기 전에는 기간에 맞춰 따라간다 — 토·일 행사를 넣어도 월~금이 그대로라 근무일이 0일이 됐다(2026-11-11 단기 근로 QA)
   const [weekdaysTouched, setWeekdaysTouched] = useState(Boolean(project));
-  const changePeriod = (nextStart: string, nextEnd: string) => { setStartsOn(nextStart); setEndsOn(nextEnd); if (!weekdaysTouched) setWeekdays((current) => defaultWeekdaysFor(nextStart, nextEnd, current)); };
+  const changePeriod = (nextStart: string, nextEnd: string) => { setStartsOn(nextStart); setEndsOn(nextEnd); if (!weekdaysTouched) setWeekdays(defaultWeekdaysFor(nextStart, nextEnd)); };
   const [startTime, setStartTime] = useState(project?.startTime.slice(0, 5) ?? '10:00');
   const [endTime, setEndTime] = useState(project?.endTime.slice(0, 5) ?? '18:00');
   // 휴게는 근무시간에 맞춰 자동(근무 구간 4h↑ 30분·8h30m↑ 60분, 법정 최소 — 공용 calcBreakMinutes) — 사장님이 직접 고르면 그 값을 쓴다
@@ -61,7 +61,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
       <h3 className="text-[0.8125rem] font-extrabold text-ink">언제 하나요?</h3>
       <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="근무 일정 방식">
         <button type="button" onClick={() => { setScheduleMode('single'); setEndsOn(startsOn); }} aria-pressed={scheduleMode === 'single'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode === 'single' ? 'bg-primary text-white' : 'border border-line bg-white text-sub'}`}>하루 · 단기 행사</button>
-        <button type="button" onClick={() => { setScheduleMode('repeat'); if (!weekdaysTouched) setWeekdays((current) => defaultWeekdaysFor(startsOn, endsOn, current)); }} aria-pressed={scheduleMode === 'repeat'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode === 'repeat' ? 'bg-primary text-white' : 'border border-line bg-white text-sub'}`}>기간 · 반복 근무</button>
+        <button type="button" onClick={() => { setScheduleMode('repeat'); if (!weekdaysTouched) setWeekdays(defaultWeekdaysFor(startsOn, endsOn)); }} aria-pressed={scheduleMode === 'repeat'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode === 'repeat' ? 'bg-primary text-white' : 'border border-line bg-white text-sub'}`}>기간 · 반복 근무</button>
       </div>
       {scheduleMode === 'single' ? <div className="mt-4">
         <label className="text-label font-medium text-sub">근무 날짜<input name="starts_on" type="date" required value={startsOn} onChange={(event) => { setStartsOn(event.target.value); setEndsOn(event.target.value); }} className={inputClass} /></label>

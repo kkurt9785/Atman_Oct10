@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { cancelGigPayoutAction, createGigPayoutAction, markGigPayoutPaidAction } from './actions';
+import { runGigPayAction } from './actions';
 import { withholding } from '@/lib/withholding';
 
 function todayKST() { return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
@@ -31,11 +31,13 @@ export function CreatePayoutForm({ staffId, amount, until, disabled, disabledRea
     form.set('staff_id', staffId); form.set('mode', mode); form.set('pay_at', payAt); form.set('note', note); form.set('withhold', withhold ? '1' : '0');
     if (until) form.set('until', until); // 정산 기간 끝 — 서버가 같은 날짜로 금액을 다시 계산한다
     try {
-      await createGigPayoutAction(form);
+      // 거절 사유는 던지지 않고 결과로 받는다 — 던진 문구는 운영 빌드에서 영어 문장으로 가려진다
+      const result = await runGigPayAction('create', form);
+      if (!result.ok) { setError(result.error ?? '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
       setDone(mode === 'now' ? `실지급 ${won(tax.net)} 지급 완료로 기록했어요. 근무자 앱에서 내역을 확인할 수 있어요.` : `${payAt} 지급 예정(실지급 ${won(tax.net)})으로 기록했어요.`);
       setLater(false);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '처리하지 못했어요.');
+    } catch {
+      setError('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     } finally {
       busy.current = false;
       setPending(false);
@@ -87,20 +89,20 @@ export function PayoutRowActions({ payoutId }: { payoutId: string }) {
   const busy = useRef(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
-  async function run(action: (form: FormData) => Promise<void>, message: string) {
+  async function run(kind: 'mark_paid' | 'cancel', message: string) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
     setError('');
     setDone('');
     const form = new FormData(); form.set('payout_id', payoutId);
-    try { await action(form); setDone(message); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : '처리하지 못했어요.'); }
+    try { const result = await runGigPayAction(kind, form); if (result.ok) setDone(message); else setError(result.error ?? '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+    catch { setError('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
     finally { busy.current = false; setPending(false); }
   }
   return <div className="flex flex-wrap items-center gap-1.5" aria-busy={pending}>
-    <button type="button" disabled={pending} onClick={() => run(markGigPayoutPaidAction, '이체 완료로 기록했어요.')} className="min-h-11 rounded-lg bg-primary px-3 text-[0.75rem] font-extrabold text-white disabled:opacity-40">이체 완료 기록</button>
-    <button type="button" disabled={pending} onClick={() => run(cancelGigPayoutAction, '지급 예정을 취소했어요.')} className="min-h-11 rounded-lg bg-white px-3 text-[0.75rem] font-bold text-sub disabled:opacity-40">예정 취소</button>
+    <button type="button" disabled={pending} onClick={() => run('mark_paid', '이체 완료로 기록했어요.')} className="min-h-11 rounded-lg bg-primary px-3 text-[0.75rem] font-extrabold text-white disabled:opacity-40">이체 완료 기록</button>
+    <button type="button" disabled={pending} onClick={() => run('cancel', '지급 예정을 취소했어요.')} className="min-h-11 rounded-lg bg-white px-3 text-[0.75rem] font-bold text-sub disabled:opacity-40">예정 취소</button>
     {pending && <span role="status" className="w-full text-[0.75rem] text-sub">변경 사항을 저장 중이에요.</span>}
     {error && <span role="alert" className="w-full text-[0.75rem] font-bold text-red-600">{error}</span>}
     {done && <span role="status" className="w-full text-[0.75rem] font-bold text-emerald-600">{done}</span>}

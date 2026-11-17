@@ -29,10 +29,8 @@ const bundle = await build({
   plugins: [{ name: 'isolated-actions', setup(build) {
     build.onResolve({ filter: /^\.\/actions$/ }, () => ({ path: 'mock-actions', namespace: 'qa' }));
     build.onLoad({ filter: /.*/, namespace: 'qa' }, () => ({ contents: `
-      const run = (kind, form) => new Promise((resolve, reject) => window.calls.push({ kind, data: Object.fromEntries(form), resolve, reject }));
-      export const createGigPayoutAction = form => run('create', form);
-      export const markGigPayoutPaidAction = form => run('paid', form);
-      export const cancelGigPayoutAction = form => run('cancel', form);
+      // The forms call runGigPayAction(kind, form) and read refusals from the result ({ ok: false, error }) instead of a thrown error.
+      export const runGigPayAction = (kind, form) => new Promise((resolve, reject) => window.calls.push({ kind, data: Object.fromEntries(form), resolve, reject }));
     ` }));
     build.onResolve({ filter: /^@\// }, args => ({ path: path.join(app, args.path.slice(2) + '.ts') }));
   } }],
@@ -56,7 +54,7 @@ try {
     const count = () => page.evaluate(() => window.calls.length);
     const complete = (error) => page.evaluate(error => {
       const call = window.calls.at(-1);
-      error ? call.reject(new Error(error)) : call.resolve();
+      call.resolve(error ? { ok: false, error } : { ok: true });
     }, error);
     const now = page.getByRole('button', { name: /이체 완료 기록/ });
     await now.waitFor();

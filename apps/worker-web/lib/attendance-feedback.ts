@@ -30,12 +30,18 @@ export type GigAttendanceRecord = {
   status?: string; break_minutes?: number; missing_checkout_at?: string | null;
 };
 
+// 지난 근무일의 조기 퇴근 승인 대기 — 사장님이 처리할 일이라 지금 기록으로 잡지 않는다(잡으면 '승인 대기'만 보여 오늘 '출근하기' 버튼이 사라진다).
+// 오늘 날짜의 승인 대기는 지금 기록 그대로다. 화면은 이 값으로 오늘 카드에 한 줄만 알린다(2026-11-17 단기 근로 QA P0-3).
+export function isPastPendingCheckout(row: GigAttendanceRecord, today: string) {
+  return row.status === 'checkout_pending' && row.work_date < today;
+}
+
 export function currentGigAttendances(rows: GigAttendanceRecord[], today: string) {
   const result: Record<string, GigAttendanceRecord> = {};
   const ordered = [...rows].sort((a, b) => b.work_date.localeCompare(a.work_date));
   // 전날 시작한 야간 근무를 오늘 예정 행으로 가리지 않는다.
   // 미퇴근으로 표시된 지난 기록은 오늘 출근을 가리지 않는다(D5)
-  for (const row of ordered) if (!result[row.staff_id] && row.check_in_at && !row.check_out_at && !row.missing_checkout_at) result[row.staff_id] = row;
+  for (const row of ordered) if (!result[row.staff_id] && row.check_in_at && !row.check_out_at && !row.missing_checkout_at && !isPastPendingCheckout(row, today)) result[row.staff_id] = row;
   for (const row of ordered) if (!result[row.staff_id] && row.work_date === today) result[row.staff_id] = row;
   return result;
 }

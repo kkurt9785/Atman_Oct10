@@ -59,6 +59,15 @@ describe('관리자 운영 홈의 자정·미지급·대량 데이터', () => {
     const board = await getGigOperationsBoard('admin');
     expect(board.summary).toMatchObject({ working:1, pay:2 });
   });
+  // 2026-11-17 단기 근로 QA A2 — '초대 대기'가 일하는 사람보다 위에 나와 근무 중인 사람이 화면 두 장째로 밀렸다
+  it('목록은 확인 필요 → 근무 중 → 출근 예정 → 지급 관련 → 초대 대기 순이다', async () => {
+    state.tables.facility_staff.push(staff('early'), staff('later'), { ...staff('invited'), worker_id: null });
+    state.tables.staff_attendances.push(attendance('a9','early','checkout_pending'));
+    // 2026-10-19(월) 하루 근무. 시작 23:59 라 시험을 돌리는 시각과 상관없이 '출근 예정'이다
+    state.tables.gig_assignments = [{ id:'g1', facility_id:'site-a', staff_id:'later', title:'행사', starts_on:'2026-10-19', ends_on:'2026-10-19', work_weekdays:[1], start_time:'23:59:00', end_time:'23:59:00', status:'planned', source:'admin' }];
+    const board = await getGigOperationsBoard('admin');
+    expect(board.workers.map(row => `${row.staffId}:${row.status}`)).toEqual(['early:review','night:working','later:scheduled','owed:pay','invited:invite']);
+  });
   it('1001개 완료근태와 1001개 지급을 누락 없이 읽고 현장 범위를 지킨다', async () => {
     state.tables.staff_attendances = Array.from({length:1001},(_,i) => attendance(`a${String(i).padStart(5,'0')}`,'owed'));
     state.tables.gig_payouts = Array.from({length:1001},(_,i) => ({ id:`p${String(i).padStart(5,'0')}`, facility_id:'site-a', staff_id:'owed', status:'paid', attendance_ids:[`a${String(i).padStart(5,'0')}`] }));

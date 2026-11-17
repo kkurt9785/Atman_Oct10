@@ -92,7 +92,7 @@ export function AttendanceCalendar({ month, rows, today }: { month: string; rows
             <div className="flex justify-between"><span className="text-sub">실제 출퇴근</span><b>{dt(row.checkInAt)} → {dt(row.checkOutAt)}</b></div>
             <div className="mt-2 flex justify-between"><span className="text-sub">인정 근무</span><b>{hm(row.workedMinutes)}</b></div>
             <div className="mt-2 flex justify-between"><span className="text-sub">인증</span><b>{AUTH[row.method ?? ''] ?? row.method ?? '—'}</b></div>
-            {(row.lateMinutes > 0 || row.earlyLeaveMinutes > 0) && <p className="mt-2 text-right font-bold text-warn">{row.lateMinutes > 0 ? `지각 ${row.lateMinutes}분` : ''}{row.earlyLeaveMinutes > 0 ? ` · 조퇴 ${row.earlyLeaveMinutes}분` : ''}</p>}
+            {(row.lateMinutes > 0 || row.earlyLeaveMinutes > 0) && <p className="mt-2 text-right font-bold text-warn">{[row.lateMinutes > 0 ? `지각 ${row.lateMinutes}분` : '', row.earlyLeaveMinutes > 0 ? `조퇴 ${row.earlyLeaveMinutes}분` : ''].filter(Boolean).join(' · ')}</p>}
             {row.correctionReason && <p className="mt-2 text-[0.6875rem] text-sub">수정 사유: {row.correctionReason}</p>}
           </div>
         </div>

@@ -77,6 +77,13 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
 
   useEffect(() => { let active = true; setLoading(true); setRoomLoadFailed(false); setError(''); void (async () => {
     try {
+    // 초대 근무: 로그인이 풀렸으면 오류가 아니라 로그인 버튼이 있는 초대 근무 첫 화면으로 보낸다(근태·지급·알림·설정 화면과 같은 방식) — '다시 불러오기'만 있는 화면에 갇혔다
+    if (isGig) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active) return;
+      // 떠나는 동안 '불러오고 있어요'를 그대로 둔다(빈 대화방 안내가 잠깐 보이지 않게)
+      if (!session) { active = false; window.location.replace('/gig'); return; }
+    }
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) throw new Error('로그인 상태를 확인하지 못했어요. 다시 로그인하거나 잠시 후 다시 시도해 주세요.');
     if (!active) return;

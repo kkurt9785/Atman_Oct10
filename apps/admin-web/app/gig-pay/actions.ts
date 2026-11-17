@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 import { requireAdminContext } from '@/lib/admin-auth';
 import { adminClient } from '@/lib/supabase';
 import { amountFor, summarizeWork } from '@/lib/db/gig-payouts';
@@ -151,4 +152,21 @@ export async function cancelGigPayoutAction(form: FormData) {
   if (error) throw new Error('지급 예정을 취소하지 못했어요.');
   if (!data) throw new Error('이미 처리됐거나 지급 예정 상태가 아니에요. 화면을 새로고침해 주세요.');
   revalidatePath('/gig-pay'); revalidatePath('/');
+}
+
+// 서버 액션이 던진 문구는 운영 빌드에서 'An error occurred in the Server Components render…'로 가려진다.
+// 지급 화면(PayoutForm·PayPeriodPanel)이 거절 사유(계좌 재전달·금액 바뀜·이미 처리됨)를 그대로 보이도록 결과로 돌려준다
+// (lib/actions/facility.ts asResult·runGigProjectAction 과 같은 방식).
+export type GigPayActionKind = 'create' | 'create_bulk' | 'mark_paid' | 'cancel';
+export async function runGigPayAction(kind: GigPayActionKind, form: FormData): Promise<{ ok: boolean; error?: string; data?: unknown }> {
+  try {
+    const actions: Record<GigPayActionKind, (data: FormData) => Promise<unknown>> = {
+      create: createGigPayoutAction, create_bulk: createGigPayoutsBulkAction, mark_paid: markGigPayoutPaidAction, cancel: cancelGigPayoutAction,
+    };
+    const data = await actions[kind](form);
+    return { ok: true, data };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: error instanceof Error && error.message ? error.message : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+  }
 }

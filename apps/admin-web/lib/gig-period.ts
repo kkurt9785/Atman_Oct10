@@ -22,8 +22,11 @@ export function countWorkDays(startsOn: string, endsOn: string, weekdays: number
   return count;
 }
 
-/** 기간이 엿새 이하면 그 기간의 요일로, 그보다 길면 원래 고른 요일 그대로 — 사장님이 요일을 직접 고르기 전까지만 쓴다 */
-export function defaultWeekdaysFor(startsOn: string, endsOn: string, current: number[]): number[] {
-  const inPeriod = weekdaysInPeriod(startsOn, endsOn);
-  return inPeriod.length > 0 && inPeriod.length < 7 ? inPeriod : current;
+/**
+ * 요일 기본값 = 그 기간에 실제로 들어 있는 요일 전부(7일 이상이면 월~일) — 사장님이 요일을 직접 고르기 전까지만 쓴다.
+ * 예전에는 7일 이상이면 '지금 켜진 요일'을 돌려줬는데, 그 값이 방금 자동으로 넣은 하루짜리 요일이라
+ * 7일 팝업이 "기간 중 1일 근무"가 됐다(2026-11-17 단기 근로 QA M8).
+ */
+export function defaultWeekdaysFor(startsOn: string, endsOn: string): number[] {
+  return weekdaysInPeriod(startsOn, endsOn);
 }

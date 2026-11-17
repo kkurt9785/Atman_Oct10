@@ -5,9 +5,10 @@ import { hoursText, payoutDateKST, periodText, sharePayoutStatement, won, type P
 // 지급 한 건 — 누르면 '왜 이 금액인지'(시간 × 시급 − 공제)를 펼치고 명세를 공유한다
 export type PayoutConfirm = { status: 'received' | 'missing' | null; onConfirm: (received: boolean) => Promise<string> };
 
-export function PayoutDetail({ statement, right, confirm }: { statement: PayoutStatement; right?: React.ReactNode; confirm?: PayoutConfirm }) {
+// defaultOpen: 입금 확인을 기다리는 건처럼 처음부터 펼쳐서 보여 줄 때
+export function PayoutDetail({ statement, right, confirm, defaultOpen = false }: { statement: PayoutStatement; right?: React.ReactNode; confirm?: PayoutConfirm; defaultOpen?: boolean }) {
   const detailId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [notice, setNotice] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');

@@ -160,7 +160,8 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
       bankShared,unpaidDays:due,unreadMessages:unread.get(staff.id) ?? 0,nextDate:next?.date ?? null,
     };
   }).sort((a,b) => {
-    const priority:Record<GigOperationStatus,number>={review:0,late:1,pay:2,bank:3,invite:4,working:5,scheduled:6,completed:7,paid:8,off:9};
+    // 확인이 필요한 사람 → 근무 중 → 출근 예정 → 지급 관련 → 초대 대기. '초대 대기'가 일하는 사람보다 위에 나와 근무 중인 사람이 화면 두 장째로 밀렸다(2026-11-17 단기 근로 QA A2)
+    const priority:Record<GigOperationStatus,number>={review:0,late:1,working:2,scheduled:3,pay:4,bank:5,completed:6,paid:7,invite:8,off:9};
     return priority[a.status]-priority[b.status] || a.startTime.localeCompare(b.startTime) || a.name.localeCompare(b.name);
   });
 
