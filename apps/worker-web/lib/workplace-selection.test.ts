@@ -28,6 +28,16 @@ describe('workplace selection',()=>{
     expect(currentStaffAttendance([today],[open],'2026-11-01').staff).toEqual(open);
     expect(currentStaffAttendance([{...open,check_out_at:'done'}],[],'2026-11-01')).toEqual({});
   });
+  it('does not let yesterday’s checkout approval block today’s check-in',()=>{
+    const pending={staff_id:'staff',work_date:'2026-10-31',check_in_at:'2026-10-31T00:00:00Z',check_out_at:null,status:'checkout_pending'};
+    const today={...pending,work_date:'2026-11-01',check_in_at:null,status:'scheduled'};
+    expect(currentStaffAttendance([today,pending],[pending],'2026-11-01').staff).toEqual(today);
+    expect(currentStaffAttendance([pending],[pending],'2026-11-01')).toEqual({});
+  });
+  it('keeps today’s checkout approval visible and does not offer a second check-in',()=>{
+    const pending={staff_id:'staff',work_date:'2026-11-01',check_in_at:'2026-11-01T00:00:00Z',check_out_at:null,status:'checkout_pending'};
+    expect(currentStaffAttendance([pending],[pending],'2026-11-01').staff).toEqual(pending);
+  });
   it('shows completed and approval states before working',()=>{
     expect(staffAttendanceLabel({check_in_at:'in',check_out_at:'out'})).toBe('퇴근 완료');
     expect(staffAttendanceLabel({check_in_at:'in',check_out_at:null,status:'checkout_pending'})).toBe('퇴근 승인 대기');

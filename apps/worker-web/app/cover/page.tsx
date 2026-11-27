@@ -86,22 +86,28 @@ export default function CoverPage() {
   const [covers, setCovers] = useState<ClaimableCover[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const reload = useCallback(async () => {
-    setCovers(await listClaimableCovers());
-  }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data: { user }, error } = await supabase.auth.getUser();
       if (!user) {
+        if (error && error.name !== 'AuthSessionMissingError') throw error;
         window.localStorage.setItem('atman_auth_next', '/cover');
         router.replace('/onboarding');
         return;
       }
-      await reload();
+      setCovers(await listClaimableCovers());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
       setLoading(false);
-    })();
-  }, [router, reload]);
+    }
+  }, [router]);
+
+  useEffect(() => { void reload(); }, [reload]);
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center"><p className="text-[15px] text-sub">불러오는 중...</p></div>;
@@ -116,7 +122,12 @@ export default function CoverPage() {
         <p className="mt-1 text-[14px] leading-5 text-sub">함께 일한 사업장에서 나온 요청이에요. 같은 직군에게만 보여요.</p>
       </div>
 
-      {covers.length === 0 ? (
+      {loadFailed ? (
+        <div role="alert" className="rounded-2xl bg-white px-4 py-8 text-center">
+          <p className="text-[16px] font-bold text-ink">대타 요청을 불러오지 못했어요</p>
+          <button type="button" onClick={() => void reload()} className="mt-3 min-h-11 rounded-xl bg-bg px-4 text-[13px] font-bold text-primary">다시 불러오기</button>
+        </div>
+      ) : covers.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-12 text-center">
           <p className="text-[16px] font-bold text-ink">지금 대타를 구하는 근무가 없어요</p>
           <p className="mt-1 text-[13px] text-sub">함께 일한 사업장에서 대타를 구하면 알림으로 알려드려요.</p>

@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { requireAdminContext } from '@/lib/admin-auth';
-import { adminClient } from '@/lib/supabase';
-import { amountFor, summarizeWork } from '@/lib/db/gig-payouts';
+import { adminClient, userClient } from '@/lib/supabase';
+import { summarizeWork } from '@/lib/db/gig-payouts';
 import { readAllRows } from '@/lib/db/read-all-rows';
 import { isGigStaff } from '@/lib/facility-mode';
 import { withholding } from '@/lib/withholding';
@@ -97,12 +97,12 @@ async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, e
   const { data: activeBank } = await sb.from('worker_bank_accounts').select('id').eq('id', bankShare.bank_account_id)
     .eq('worker_id', staff.worker_id).eq('is_primary', true).is('deleted_at', null).maybeSingle();
   if (!activeBank) throw new Error('근무자가 변경한 지급 계좌를 다시 전달해야 해요.');
-  if (!staff.pay_basis || !staff.pay_rate) throw new Error('먼저 급여 기준(시급·일급)을 설정해 주세요.');
-  if (staff.pay_basis === 'monthly') throw new Error('월급은 근무 건별로 반복 지급할 수 없어요. 월 급여를 별도로 검토해 주세요.');
   const since = '2020-01-01';
   const work = await summarizeWork(sb, context.facilityId, staffId, since, until, { payouts: payouts as PayoutCoverage[] });
-  const amount = amountFor(staff.pay_basis, Number(staff.pay_rate), work.minutes, work.days);
+  const amount = work.amount;
   if (work.days === 0) throw new Error(until < today ? `${until}까지 지급할 근무가 없어요.` : '마지막 지급 이후 완료된 근무가 없어요.');
+  if (work.unresolvedWork.length > 0 || !work.items.length) throw new Error('급여 기준 확인이 필요한 근무가 있어요. 지급 관리에서 확인한 뒤 다시 기록해 주세요.');
+  const pay = work.items[0];
   if (amount <= 0) throw new Error('인정 근무가 0분이라 지급액이 0원이에요. 휴게시간 설정을 확인해 주세요.');
   if (expectedAmount !== String(amount)) throw new Error('근태 또는 급여가 바뀌었어요. 화면을 새로고침해 금액을 확인한 뒤 다시 기록해 주세요.');
   const tax = withholding(amount, withhold);
@@ -110,7 +110,7 @@ async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, e
   const { data: created, error } = await sb.from('gig_payouts').insert({
     facility_id: context.facilityId, staff_id: staffId, period_start: work.firstDate ?? since, period_end: work.lastDate ?? until, covered_until: work.lastCheckOut,
     attendance_ids: work.attendanceIds,
-    worked_minutes: work.minutes, worked_days: work.days, pay_basis: staff.pay_basis, pay_rate: staff.pay_rate, amount,
+    worked_minutes: work.minutes, worked_days: work.days, pay_basis: pay.payBasis, pay_rate: pay.payRate, calculation_items: work.items, amount,
     withholding_rate: tax.rate, withholding_amount: tax.total, net_amount: tax.net,
     status: mode === 'now' ? 'paid' : 'scheduled', pay_at: mode === 'now' ? today : payAt,
     paid_at: mode === 'now' ? new Date().toISOString() : null, note, created_by: context.user.id,
@@ -154,14 +154,32 @@ export async function cancelGigPayoutAction(form: FormData) {
   revalidatePath('/gig-pay'); revalidatePath('/');
 }
 
+export async function confirmGigAttendanceTermsAction(form: FormData) {
+  const context = await requireAdminContext(['owner', 'operator', 'super']);
+  if (!context.canViewPayroll) throw new Error('급여 관리 권한이 없어요.');
+  const sb = userClient(context.accessToken);
+  if (!sb) throw new Error('서버 설정을 확인해 주세요.');
+  const id = text(form, 'attendance_id'), basis = text(form, 'pay_basis'), rate = Number(text(form, 'pay_rate'));
+  const assignment = text(form, 'assignment_id'), reason = text(form, 'reason');
+  if (!id || !['hourly', 'daily'].includes(basis) || !Number.isSafeInteger(rate) || rate <= 0 || rate > 2147483647 || reason.length < 5 || reason.length > 500) {
+    throw new Error('급여 기준·금액·확인 사유를 다시 확인해 주세요.');
+  }
+  const { error } = await sb.rpc('confirm_gig_attendance_terms', {
+    p_facility_id: context.facilityId, p_attendance_id: id, p_pay_basis: basis,
+    p_pay_rate: rate, p_assignment_id: assignment || null, p_reason: reason,
+  });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : '급여 기준을 저장하지 못했어요. 다시 확인해 주세요.');
+  revalidatePath('/gig-pay'); revalidatePath('/attendance-history'); revalidatePath('/');
+}
+
 // 서버 액션이 던진 문구는 운영 빌드에서 'An error occurred in the Server Components render…'로 가려진다.
 // 지급 화면(PayoutForm·PayPeriodPanel)이 거절 사유(계좌 재전달·금액 바뀜·이미 처리됨)를 그대로 보이도록 결과로 돌려준다
 // (lib/actions/facility.ts asResult·runGigProjectAction 과 같은 방식).
-export type GigPayActionKind = 'create' | 'create_bulk' | 'mark_paid' | 'cancel';
+export type GigPayActionKind = 'create' | 'create_bulk' | 'mark_paid' | 'cancel' | 'confirm_terms';
 export async function runGigPayAction(kind: GigPayActionKind, form: FormData): Promise<{ ok: boolean; error?: string; data?: unknown }> {
   try {
     const actions: Record<GigPayActionKind, (data: FormData) => Promise<unknown>> = {
-      create: createGigPayoutAction, create_bulk: createGigPayoutsBulkAction, mark_paid: markGigPayoutPaidAction, cancel: cancelGigPayoutAction,
+      confirm_terms: confirmGigAttendanceTermsAction, create: createGigPayoutAction, create_bulk: createGigPayoutsBulkAction, mark_paid: markGigPayoutPaidAction, cancel: cancelGigPayoutAction,
     };
     const data = await actions[kind](form);
     return { ok: true, data };

@@ -16,11 +16,13 @@ const mocks={
  '@/components/BackButton':"export const BackButton=()=>null;",
  '@/components/invite/LinkedNotice':"export const LinkedNotice=()=>null;export const LINKED_NOTICE_KEY='qa-linked';",
  '@/components/attendance/MyAttendanceCalendar':"export const MyAttendanceCalendar=()=>null;",
- '@/lib/worker-mode':"export const loadWorkerShellContext=async()=>({hasGig:false,staffFirst:false});export const isGigLink=row=>row.worker_kind==='gig';export const rememberWorkerShell=()=>{};export const setGigworkerModePreference=()=>{};",
+ '@/components/worker/ModeSwitch':"export const ModeSwitch=()=>null;",
+ '@/components/safety/MessageSafetyActions':"export const MessageSafetyActions=()=>null;",
+ '@/lib/worker-mode':"export const isGigKind=kind=>kind==='gig';export const getLinkKinds=rows=>rows.map(row=>row.worker_kind);export const hasMedicalContext=()=>false;export const loadWorkerShellContext=async()=>({hasGig:false,staffFirst:false});export const isGigLink=row=>row.worker_kind==='gig';export const rememberWorkerShell=()=>{};export const setGigworkerModePreference=()=>{};",
  '@/components/worker/WorkerModeBadge':"export const WorkerModeBadge=()=>null;",
- '@/lib/demo-session':"export const useDemoSession=()=>false;export const demoKindOf=()=>null;export const leaveDemo=async()=>{};",
+ '@/lib/demo-session':"export const useDemoSession=()=>false;export const demoKindOf=()=>null;export const leaveDemo=async()=>{};export const openDemoSession=async()=>{};",
  '@/components/DemoSignup':"export const DemoEndSheet=()=>null;",
- '@/lib/kakao-login':"export const startKakaoLogin=()=>{};",
+ '@/lib/kakao-login':"export const startKakaoLogin=()=>{};export const KakaoGlyph=()=>null;",
  '@/components/InstallAppButton':"export const InstallAppButton=()=>null;",
  '@/lib/push-subscribe':"export const getExistingSubscription=async()=>null;export const unsubscribeFromPush=async()=>{};",
  '@/lib/consents':"export const isLocationAllowed=async()=>false;",
@@ -30,20 +32,69 @@ const staff=['a','b'].map(id=>({id:'staff-'+id,name:'근무자 '+id,worker_kind:
 window.client={auth:{getUser:async()=>({data:{user:{id:'user'}}}),getSession:async()=>({data:{session:null}})},
 from(table){const query=new Proxy({},{get(_,key){if(key==='then')return resolve=>{window.calls.push(table);const result=window.fail&&table==='facility_staff'?{data:null,error:{message:'offline'}}:{error:null,data:table==='facility_staff'?(window.scenario==='shift'?[{...staff[0],worker_kind:'gig'}]:staff):table==='facility_attendance_settings'?[{facility_id:'a',authentication_mode:'admin'},{facility_id:'b',authentication_mode:'admin'}]:table==='workers'?{id:'worker'}:table==='worker_bank_accounts'?null:table==='shift_applications'&&window.scenario==='shift'?[{id:'shift-app',status:'accepted',checked_in_at:new Date().toISOString(),checked_out_at:null,shifts:{shift_date:new Date(Date.now()+32400000).toISOString().slice(0,10),start_time:'09:00',end_time:'18:00',facilities:{id:'a',name:'공고 현장'}}}]:[]};return Promise.resolve(result).then(resolve);};return()=>query;}});return query;},
 rpc:async(name,args)=>{window.calls.push(name);if(name==='get_facility_staff_invite_preview')return window.fail?{error:{message:'offline'},data:null}:{error:null,data:{ok:true,isGigworker:window.scenario==='gig',facilityName:'테스트 현장',workerName:'테스트 워커',contractStart:'2026-10-01',contractEnd:'2026-12-31',workWeekdays:[1,2,3,4,5],startTime:'09:00',endTime:'18:00'}};if(name==='claim_facility_staff_invite')throw Error('transport failed');if(name==='get_my_attendance_policy')return {data:{mode:'qr',qrFallback:true,facilityId:'a'},error:null};if(name==='record_unified_attendance')throw Error('must not record mismatched facility');return {data:null,error:null};}};`;
+// Two contracts in a single authenticated browser tab. Every backend call stays in memory.
+const gigSiteTransport = `
+  window.fail = false;
+  const siteParams = new URLSearchParams(location.search);
+  const activeUser = { id: siteParams.get('user') || 'worker-one' };
+  window.client.auth.getUser = async () => ({ data: { user: activeUser } });
+  window.client.auth.getSession = async () => ({ data: { session: { user: activeUser } } });
+  staff.forEach(row => { row.worker_kind = 'gig'; });
+  if (siteParams.has('removed')) staff.pop();
+  const defaultRpc = window.client.rpc;
+  window.client.rpc = async (name, args) => name === 'get_my_workrooms_v2'
+    ? { data: staff.map(row => ({ facility_id: row.facilities.id, facility_name: row.facilities.name, staff_id: row.id, worker_kind: 'gig' })), error: null }
+    : defaultRpc(name, args);
+  const channel = { on: () => channel, subscribe: () => channel };
+  window.client.channel = () => channel;
+  window.client.removeChannel = () => {};
+`;
 async function bundle(kind){
  const isDemo=kind==='medicalDemo'||kind==='gigDemo';
  const demoTransport=`window.destination='';window.preparations=0;window.savedSessions=0;window.signOuts=0;window.gigResume=false;window.fail=true;window.client={auth:{getSession:async()=>({data:{session:{user:{email:'real@example.test'}}},error:null}),setSession:async()=>{window.savedSessions++;return {error:null};},signOut:async()=>{window.signOuts++;return {error:null};}}};window.fetch=async()=>{window.preparations++;return {ok:!window.fail,json:async()=>window.fail?{error:'테스트 준비 실패'}:{accessToken:'mock',refreshToken:'mock',gigInviteToken:'mock-invite',gigResume:window.gigResume}};};`;
- const component=isDemo?`import Page from './app/${kind==='gigDemo'?'gig/demo':'demo'}/page';createRoot(document.getElementById('root')).render(<Page/>);`:kind==='workplace'?"import Page from './app/workplace/page';createRoot(document.getElementById('root')).render(<Page/>);":(kind==='invite'||kind==='gigInvite')?"import {JoinInvite} from './components/invite/JoinInvite';createRoot(document.getElementById('root')).render(<JoinInvite variant={new URLSearchParams(location.search).get('scenario')==='gig'?'gig':'medical'}/>);":"import{TouchToCheckButton}from'./components/attendance/AttendanceActionButton';createRoot(document.getElementById('root')).render(<TouchToCheckButton targetType='staff' targetId='staff-a' action='check_in' qrToken='token'/>);";
- const result=await build({stdin:{contents:"import React from 'react';import{createRoot}from'react-dom/client';"+(isDemo?demoTransport:transport)+component,loader:'tsx',resolveDir:app},bundle:true,write:false,platform:'browser',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"','process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN':'"1"','process.env':'{}'},plugins:[{name:'mock',setup(b){b.onResolve({filter:/.*/},a=>{const key=a.path==='./supabase'&&a.importer.startsWith(path.join(app,'lib')+path.sep)?'@/lib/supabase':a.path;return Object.hasOwn(mocks,key)&&!(isDemo&&key==='@/lib/demo-session')?{path:key,namespace:'mock'}:undefined;});b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:app,contents:mocks[a.path]}));}}]});
+ const gigPages = {
+   gigToday: "import Page from './app/gig/page';",
+   gigSettlement: "import Page from './app/gig/settlement/page';",
+   gigRoom: "import Page from './app/gig/workroom/page';",
+ };
+ const component=Object.hasOwn(gigPages,kind) ? gigPages[kind]+"createRoot(document.getElementById('root')).render(<Page/>);" : isDemo?`import Page from './app/${kind==='gigDemo'?'gig/demo':'demo'}/page';createRoot(document.getElementById('root')).render(<Page/>);`:kind==='workplace'?"import Page from './app/workplace/page';createRoot(document.getElementById('root')).render(<Page/>);":(kind==='invite'||kind==='gigInvite')?"import {JoinInvite} from './components/invite/JoinInvite';createRoot(document.getElementById('root')).render(<JoinInvite variant={new URLSearchParams(location.search).get('scenario')==='gig'?'gig':'medical'}/>);":"import{TouchToCheckButton}from'./components/attendance/AttendanceActionButton';createRoot(document.getElementById('root')).render(<TouchToCheckButton targetType='staff' targetId='staff-a' action='check_in' qrToken='token'/>);";
+ const result=await build({stdin:{contents:"import React from 'react';import{createRoot}from'react-dom/client';"+(isDemo?demoTransport:transport)+(Object.hasOwn(gigPages,kind)?gigSiteTransport:'')+component,loader:'tsx',resolveDir:app},bundle:true,write:false,platform:'browser',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"','process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN':'"1"','process.env':'{}'},plugins:[{name:'mock',setup(b){b.onResolve({filter:/.*/},a=>{const key=a.path==='./supabase'&&a.importer.startsWith(path.join(app,'lib')+path.sep)?'@/lib/supabase':a.path;return Object.hasOwn(mocks,key)&&!(isDemo&&key==='@/lib/demo-session')?{path:key,namespace:'mock'}:undefined;});b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:app,contents:mocks[a.path]}));}}]});
  return result.outputFiles[0].text;
 }
-const bundles=Object.fromEntries(await Promise.all(['workplace','invite','gigInvite','attendance','medicalDemo','gigDemo'].map(async kind=>[kind,await bundle(kind)])));
+const bundles=Object.fromEntries(await Promise.all(['workplace','invite','gigInvite','attendance','medicalDemo','gigDemo','gigToday','gigSettlement','gigRoom'].map(async kind=>[kind,await bundle(kind)])));
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try {for(const width of [360,390]){
  const page=await browser.newPage({viewport:{width,height:844},timezoneId:'America/Los_Angeles'});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error('worker recovery:',error.message);});
  // Explicitly reject all external requests. Mock tests never touch production.
  await page.route('**/*',route=>route.request().url().startsWith('http://localhost:31999/')?route.fulfill({contentType:'text/html',body:'<html><body style="margin:0"><div id="root"></div></body></html>'}):route.abort());
  async function mount(kind,query=''){await page.goto('http://localhost:31999/'+query);await page.addStyleTag({content:css});await page.addScriptTag({content:bundles[kind]});}
+ await mount('gigToday');
+ const workplace = page.getByRole('combobox', { name: '근무지 선택' });
+ const room = page.getByRole('combobox', { name: '대화할 근무지' });
+ await workplace.selectOption('staff-b');
+ await mount('gigSettlement');
+ assert.equal(await workplace.inputValue(), 'staff-b');
+ await mount('gigRoom');
+ assert.equal(await room.inputValue(), 'b');
+ await room.selectOption('a');
+ await mount('gigToday');
+ assert.equal(await workplace.inputValue(), 'staff-a');
+ await mount('gigSettlement');
+ await workplace.selectOption('staff-b');
+ await mount('gigToday');
+ assert.equal(await workplace.inputValue(), 'staff-b');
+ await mount('gigRoom', '?facility=a');
+ assert.equal(await room.inputValue(), 'a');
+ await room.selectOption('b');
+ await mount('gigToday', '?facility=a');
+ assert.equal(await workplace.inputValue(), 'staff-a');
+ await workplace.selectOption('staff-b');
+ await mount('gigSettlement', '?user=another');
+ assert.equal(await workplace.inputValue(), 'staff-a');
+ await mount('gigRoom', '?removed=1');
+ await page.getByText('현장 a', {exact:true}).waitFor();
+ assert.equal(await room.count(), 0);
+ console.log('PASS gig home, settlement and named room selector retain the chosen workplace', width);
  await mount('workplace');
  await page.getByRole('alert').filter({hasText:'근태 정보를 확인하지 못했어요'}).waitFor();
  assert.equal(await page.getByRole('button',{name:'길게 눌러 출근 기록'}).count(),0);

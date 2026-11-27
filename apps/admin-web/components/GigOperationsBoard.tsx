@@ -47,6 +47,19 @@ export function GigOperationsBoard({ board, projects, facilityId, facilityName, 
   const sendingRef=useRef(false);
   const dialogRef=useRef<HTMLElement>(null);
   useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible')router.refresh();};
+    const interval=window.setInterval(refresh,30_000);
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('focus',refresh);
+    window.addEventListener('pageshow',refresh);
+    return ()=>{
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange',refresh);
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('pageshow',refresh);
+    };
+  },[facilityId,router]);
+  useEffect(()=>{
     if(!compose)return;
     const previous=document.activeElement;
     const onKey=(event:KeyboardEvent)=>{

@@ -12,6 +12,7 @@ import { ManageBackLink } from '@/components/ManageBackLink';
 import { JobPostingAddonButton } from './JobPostingAddonButton';
 import { PlanContact } from './PlanContact';
 import { StaffCapacitySummary } from '@/components/StaffCapacitySummary';
+import { getEstimateSites } from '@/lib/db/temporary-estimate';
 import { UsagePricing } from './UsagePricing';
 import { getGigBetaStatus, type GigBetaStatus } from '@/lib/billing-gates';
 
@@ -74,6 +75,7 @@ export default async function MembershipPage({searchParams}:{searchParams:Promis
   const betaSb = isGigworker ? adminClient() : null;
   const beta: GigBetaStatus | null = betaSb ? await getGigBetaStatus(betaSb, context.facilityId).catch(() => null) : null;
   const betaLimit = Number(plans.find((plan:any)=>plan.code==='gigworker_trial')?.included_attendance_slots ?? 10);
+  const estimateSites = isGigworker && tab === 'plans' ? await getEstimateSites(context.user.id).catch(() => null) : [];
   const md = (day: string | null) => day ? `${Number(day.slice(5,7))}/${Number(day.slice(8,10))}` : '';
   return <main className="px-4 pb-28">
     <ManageBackLink href="/settings" label="사업장 설정" />
@@ -85,7 +87,7 @@ export default async function MembershipPage({searchParams}:{searchParams:Promis
       ? [{key:'plans',label:'이용 현황'},{key:'usage',label:'사용량'}]
       : [{key:'plans',label:'요금제'},{key:'usage',label:'사용량'},{key:'invoices',label:'청구서',count:unpaidInvoices,warn:true}]}/>
     {tab==='plans'&&<>
-    {isGigworker && <><UsagePricing/><h2 className="mb-3 px-1 text-title font-extrabold">현재 적용되는 요금·이용 조건</h2></>}
+    {isGigworker && <><UsagePricing sites={estimateSites} currentSite={context.facilityId} today={todayKST()}/><h2 className="mb-3 px-1 text-title font-extrabold">현재 적용되는 요금·이용 조건</h2></>}
     <PlanCards plans={plans} currentPlanCode={subscription?.plan_code}/>
     <StaffCapacitySummary facilityId={context.facilityId}/>
     {canPay&&<PlanContact plans={plans} facilityId={context.facilityId} gig={isGigworker}/>}

@@ -18,6 +18,43 @@ export const DEDUCTION_STATUS_LABEL: Record<string, string> = { unconfirmed: '�
 
 export type StaffExportStats = { attendDays: number; lateCount: number; earlyLeaveCount: number; absentDays: number };
 
+type StaffSchedule = { work_weekdays: number[]; updated_at: string };
+
+type ApprovedLeave = {
+  start_date: string; end_date: string; created_at: string; requested_minutes: number;
+  facility_staff: StaffSchedule | StaffSchedule[] | null;
+};
+
+// 신청 당시 DB의 종일 휴가 단위는 근무요일마다 480분이다. 부분 휴가와 시간차는 하루 안에서만 신청한다.
+export function approvedLeaveMinutesInMonth(leave: ApprovedLeave, monthStart: string, monthEnd: string): number | null {
+  const start = leave.start_date > monthStart ? leave.start_date : monthStart;
+  const end = leave.end_date < monthEnd ? leave.end_date : monthEnd;
+  if (start > end) return 0;
+  if (start === leave.start_date && end === leave.end_date) return leave.requested_minutes;
+
+  const dayMs = 86_400_000;
+  const first = Date.parse(leave.start_date);
+  const last = Date.parse(leave.end_date);
+  const from = Date.parse(start);
+  const through = Date.parse(end);
+  // 옛 종일 휴가가 달력 날짜 전부를 차감했거나 매일 근무한 경우, 요일 이력이 없어도 배분할 수 있다.
+  if (leave.requested_minutes === ((last - first) / dayMs + 1) * 480) {
+    return ((through - from) / dayMs + 1) * 480;
+  }
+
+  const schedule = Array.isArray(leave.facility_staff) ? leave.facility_staff[0] : leave.facility_staff;
+  // 승인 총분만 저장된 기록에는 수정 전 근무요일이 없다. 같은 합계라도 월별 배분이 다를 수 있다.
+  if (!schedule || !(Date.parse(schedule.updated_at) <= Date.parse(leave.created_at))) return null;
+  let total = 0;
+  let inMonth = 0;
+  for (let day = first; day <= last; day += dayMs) {
+    if (!schedule.work_weekdays.includes(new Date(day).getUTCDay() || 7)) continue;
+    total += 480;
+    if (day >= from && day <= through) inMonth += 480;
+  }
+  return total === leave.requested_minutes ? inMonth : null;
+}
+
 // 휴가 사용일: 승인된 휴가 시간을 8시간 = 1일로 바꿔 소수 첫째 자리까지
 export function leaveDaysText(minutes: number): number {
   return Math.round((Math.max(0, minutes) / 480) * 10) / 10;
@@ -26,13 +63,13 @@ export function leaveDaysText(minutes: number): number {
 export function staffExportRow(
   row: Pick<StaffWagePaymentRow, 'saved' | 'status' | 'needsProration' | 'grossAmount' | 'netAmount' | 'periodMonth' | 'workerName' | 'workedMinutes' | 'excludedRecords' | 'bankName' | 'accountLast4'>,
   stats: StaffExportStats | undefined,
-  leaveMinutes: number,
+  leaveMinutes: number | null = 0,
 ): Array<string | number> {
   const amounts = staffExportAmounts(row);
   return [
     '사업장 등록 직원', row.periodMonth.slice(0, 7), row.workerName,
     `${Math.floor(row.workedMinutes / 60)}시간 ${row.workedMinutes % 60}분`,
-    stats?.attendDays ?? 0, stats?.lateCount ?? 0, stats?.earlyLeaveCount ?? 0, stats?.absentDays ?? 0, leaveDaysText(leaveMinutes), row.excludedRecords,
+    stats?.attendDays ?? 0, stats?.lateCount ?? 0, stats?.earlyLeaveCount ?? 0, stats?.absentDays ?? 0, leaveMinutes === null ? '월별 사용일 확인 필요' : leaveDaysText(leaveMinutes), row.excludedRecords,
     amounts.gross, amounts.net, '사업장 확인 필요', PAYROLL_STATUS_LABEL[row.status] ?? row.status, '', row.bankName ?? '', row.accountLast4 ?? '', '', amounts.basis,
   ];
 }

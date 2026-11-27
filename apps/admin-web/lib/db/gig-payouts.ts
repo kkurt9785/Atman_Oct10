@@ -1,3 +1,4 @@
+import { calculateRecordedPay, withLedgerTerms, type LedgerRateCoverage, type PayItem, type PayRecord } from '../shared/gig-pay/recorded-pay';
 import { roundPay } from '../shared/gig-pay/shift-pay';
 import { adminClient, userClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
@@ -17,6 +18,7 @@ export type GigPayout = {
   /** 이 지급에 포함된 마지막 퇴근 시각 — 다음 지급은 이 시각 이후 완료분부터 */
   coveredUntil: string | null;
   attendanceIds: string[] | null;
+  calculationItems?: PayItem[];
   /** 근무자 입금 확인(received) / 못 받음(missing) */
   workerConfirmStatus: 'received' | 'missing' | null; workerConfirmedAt: string | null;
 };
@@ -29,10 +31,15 @@ export type GigPayoutStaff = {
   unpaidSince: string; unpaidUntil: string; unpaidMinutes: number; unpaidDays: number; unpaidAmount: number;
   /** 이번 미지급 계산에서 차감한 휴게 합계 */
   unpaidBreakMinutes: number;
+  unpaidItems: PayItem[];
+  unresolvedWork: UnresolvedWork[];
+  rateReviewCount: number;
+  assignments: WorkAssignment[];
   /** 같은 근무들의 예정 시간 합계(예정이 없는 근무가 섞이면 null) · 예정보다 길게 찍힌 근무 수 · 긴 근무인데 휴게 기록이 없는 근무 수 */
   unpaidScheduledMinutes: number | null; unpaidOverScheduleRows: number; unpaidNoBreakRows: number;
   /** 이번 주(월~일) 인정 근무 분 — 주휴수당 안내용 */
   weekMinutes: number;
+  weekHourlyRate?: number | null;
   /** 전날 시작한 야간근무 포함, 아직 퇴근 전인 근무가 있다 */
   openToday: boolean;
   payouts: GigPayout[];
@@ -47,8 +54,10 @@ export function amountFor(basis: string | null, rate: number | null, minutes: nu
   return 0; // 월급은 근무 건마다 반복 지급할 수 없으므로 별도 급여 검토가 필요하다.
 }
 
-export type WorkSummary = { attendanceIds: string[]; minutes: number; days: number; breakMinutes: number; firstDate: string | null; lastDate: string | null; lastCheckOut: string | null; scheduledMinutes: number | null; overScheduleRows: number; noBreakRows: number };
-const EMPTY_WORK: WorkSummary = { attendanceIds: [], minutes: 0, days: 0, breakMinutes: 0, firstDate: null, lastDate: null, lastCheckOut: null, scheduledMinutes: 0, overScheduleRows: 0, noBreakRows: 0 };
+export type WorkAssignment = { id: string; title: string; starts_on: string; ends_on: string; work_weekdays: number[] };
+export type UnresolvedWork = { id: string; workDate: string; assignmentId: string | null; confirmable: boolean };
+export type WorkSummary = { amount: number; items: PayItem[]; unresolvedWork: UnresolvedWork[]; attendanceIds: string[]; minutes: number; days: number; breakMinutes: number; firstDate: string | null; lastDate: string | null; lastCheckOut: string | null; scheduledMinutes: number | null; overScheduleRows: number; noBreakRows: number };
+const EMPTY_WORK: WorkSummary = { amount: 0, items: [], unresolvedWork: [], attendanceIds: [], minutes: 0, days: 0, breakMinutes: 0, firstDate: null, lastDate: null, lastCheckOut: null, scheduledMinutes: 0, overScheduleRows: 0, noBreakRows: 0 };
 
 // 완료된 근무 기록을 묶어 시간·일수를 센다. 서버 액션도 같은 함수로 다시 계산한다 (클라이언트 값은 믿지 않는다).
 // 지급에 실제로 포함한 근태 ID로 제외한다. 중간 지급 취소·늦게 등록한 근태도 다시 계산한다.
@@ -56,11 +65,11 @@ export async function summarizeWork(
   sb: NonNullable<ReturnType<typeof adminClient>>, facilityId: string, staffId: string, since: string, until: string,
   options: { payouts?: PayoutCoverage[]; defaultBreakMinutes?: number | null } = {},
 ): Promise<WorkSummary> {
-  const { data, error } = await readAllRows(() => sb.from('staff_attendances').select('id,work_date,check_in_at,check_out_at,break_minutes,status,scheduled_start,scheduled_end')
+  const { data, error } = await readAllRows(() => sb.from('staff_attendances').select('id,work_date,check_in_at,check_out_at,break_minutes,status,scheduled_start,scheduled_end,gig_assignment_id,pay_basis_snapshot,pay_rate_snapshot,pay_terms_source')
     .eq('facility_id', facilityId).eq('staff_id', staffId).eq('status', 'completed').gte('work_date', since).lte('work_date', until));
   if (error) throw new Error('근태를 불러오지 못해 지급 계산을 중단했어요. 다시 시도해 주세요.');
-  const out: WorkSummary = { ...EMPTY_WORK, attendanceIds: [] }; const days = new Set<string>();
-  for (const row of (data ?? []) as Array<{ id: string; work_date: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null; scheduled_start: string | null; scheduled_end: string | null }>) {
+  const out: WorkSummary = { ...EMPTY_WORK, attendanceIds: [], items: [], unresolvedWork: [] }; const eligible: PayRecord[] = []; const days = new Set<string>();
+  for (const row of (data ?? []) as Array<{ id: string; work_date: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null; scheduled_start: string | null; scheduled_end: string | null; status: string; gig_assignment_id: string | null; pay_basis_snapshot: string | null; pay_rate_snapshot: number | null }>) {
     if (!row.check_in_at || !row.check_out_at) continue;
     const checkedOut = Date.parse(row.check_out_at);
     if (isAttendanceCovered(row, options.payouts ?? [])) continue;
@@ -73,11 +82,15 @@ export async function summarizeWork(
     out.scheduledMinutes = out.scheduledMinutes === null || review.scheduled === null ? null : out.scheduledMinutes + review.scheduled;
     if (review.overSchedule) out.overScheduleRows += 1;
     if (review.noBreak) out.noBreakRows += 1;
+    eligible.push(row);
     out.attendanceIds.push(row.id);
     if (!out.firstDate || row.work_date < out.firstDate) out.firstDate = row.work_date;
     if (!out.lastDate || row.work_date > out.lastDate) out.lastDate = row.work_date;
     if (!out.lastCheckOut || checkedOut > Date.parse(out.lastCheckOut)) out.lastCheckOut = row.check_out_at;
   }
+  const calculation = calculateRecordedPay(eligible);
+  out.amount = calculation.amount; out.items = calculation.items;
+  out.unresolvedWork = eligible.filter(row => calculation.unresolvedIds.includes(row.id ?? '')).map(row => ({ id: row.id!, workDate: row.work_date, assignmentId: (row as PayRecord & { gig_assignment_id?: string | null }).gig_assignment_id ?? null, confirmable: row.pay_basis_snapshot == null || row.pay_rate_snapshot == null || (row as PayRecord & { pay_terms_source?: string }).pay_terms_source === 'review' }));
   out.days = days.size;
   return out;
 }
@@ -91,7 +104,7 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
   const periodEnd = until && until <= today ? until : today;
   const [{ data: staff, error: staffError }, { data: payouts, error: payoutError }] = await Promise.all([
     // 병원·약국에서는 직원과 긱 근무자가 섞여 있다 — 지급 보드는 긱 근무자만 다룬다
-    readAllRows(() => sb.from('facility_staff').select('id,name,worker_id,pay_basis,pay_rate,contract_start,status,default_break_minutes')
+    readAllRows(() => sb.from('facility_staff').select('id,name,worker_id,pay_basis,pay_rate,contract_start,status,default_break_minutes,gig_assignments(id,title,starts_on,ends_on,work_weekdays)')
       .eq('facility_id', facilityId).eq('worker_kind', 'gig')),
     readAllRows(() => sb.from('gig_payouts').select('*').eq('facility_id', facilityId).neq('status', 'cancelled')),
   ]);
@@ -115,6 +128,7 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
       note: (row.note as string | null) ?? null, createdAt: row.created_at as string,
       coveredUntil: (row.covered_until as string | null) ?? null,
       attendanceIds: (row.attendance_ids as string[] | null) ?? null,
+      calculationItems: (row.calculation_items as PayItem[] | null) ?? [],
       workerConfirmStatus: (row.worker_confirm_status as 'received' | 'missing' | null) ?? null, workerConfirmedAt: (row.worker_confirmed_at as string | null) ?? null,
     };
     (byStaff.get(item.staffId) ?? byStaff.set(item.staffId, []).get(item.staffId)!).push(item);
@@ -130,7 +144,7 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
   const week = currentWeekRangeKST();
   const defaultBreakByStaff = new Map(((staff ?? []) as Array<{ id: string; default_break_minutes: number | null }>).map((item) => [item.id, Number(item.default_break_minutes ?? 0)]));
   const { data: weekRows } = staffIds.length
-    ? await readAllRows(() => sb.from('staff_attendances').select('id,staff_id,check_in_at,check_out_at,break_minutes').eq('facility_id', facilityId).eq('status', 'completed').gte('work_date', week.start).lte('work_date', week.end))
+    ? await readAllRows(() => sb.from('staff_attendances').select('id,staff_id,work_date,status,check_in_at,check_out_at,break_minutes,pay_basis_snapshot,pay_rate_snapshot').eq('facility_id', facilityId).eq('status', 'completed').gte('work_date', week.start).lte('work_date', week.end))
     : { data: [] as Array<{ staff_id: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null }> };
   const weekMinutesByStaff = new Map<string, number>();
   for (const row of (weekRows ?? []) as Array<{ staff_id: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null }>) {
@@ -150,6 +164,9 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
     const sharedBank = bankByStaff.get(staffId);
     const basis = (row.pay_basis as GigPayoutStaff['payBasis']) ?? null;
     const rate = row.pay_rate == null ? null : Number(row.pay_rate);
+    const weekPay = calculateRecordedPay(((weekRows ?? []) as Array<PayRecord & { staff_id: string }>).filter(item => item.staff_id === staffId)
+      .map(item => withLedgerTerms(item, ((payouts ?? []) as Array<LedgerRateCoverage & { staff_id: string }>).filter(payout => payout.staff_id === staffId))));
+    const weekHourlyRate = !weekPay.unresolvedIds.length && weekPay.items.length === 1 && weekPay.items[0].payBasis === 'hourly' ? weekPay.items[0].payRate : null;
     rows.push({
       staffId, name: row.name as string, workerLinked: Boolean(row.worker_id),
       status: row.status as GigPayoutStaff['status'],
@@ -161,8 +178,9 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
       bankSharedAt: sharedBank?.shared_at ?? null,
       unpaidSince: work.firstDate ?? since, unpaidUntil: work.lastDate ?? periodEnd, unpaidMinutes: work.minutes, unpaidDays: work.days,
       unpaidScheduledMinutes: work.scheduledMinutes, unpaidOverScheduleRows: work.overScheduleRows, unpaidNoBreakRows: work.noBreakRows,
-      unpaidBreakMinutes: work.breakMinutes, weekMinutes: weekMinutesByStaff.get(staffId) ?? 0, openToday: openTodayIds.has(staffId),
-      unpaidAmount: amountFor(basis, rate, work.minutes, work.days),
+      unpaidBreakMinutes: work.breakMinutes, weekMinutes: weekMinutesByStaff.get(staffId) ?? 0, weekHourlyRate, openToday: openTodayIds.has(staffId),
+      unpaidAmount: work.amount, unpaidItems: work.items, unresolvedWork: work.unresolvedWork, rateReviewCount: work.unresolvedWork.length,
+      assignments: (row.gig_assignments ?? []) as WorkAssignment[],
       payouts: list,
     });
   }

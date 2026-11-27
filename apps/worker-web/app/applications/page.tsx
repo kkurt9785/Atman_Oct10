@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BankNudge } from '@/components/settings/BankAccountRow';
 import { WorkAgenda } from '@/components/worker/WorkAgenda';
 import Link from 'next/link';
@@ -234,7 +234,7 @@ function ApplicationCard({
   onCancelCover,
 }: {
   app: Application;
-  cover?: MyCover;
+  cover?: MyCover | null;
   onCancel: (id: string) => Promise<void>;
   onInvitation: (id: string, accept: boolean) => void;
   onAttendanceSuccess: (id: string, action: 'check_in' | 'check_out', response?: AttendanceResult) => void;
@@ -254,6 +254,8 @@ function ApplicationCard({
   const applyClosed = isApplyClosed(app);
   const { label, description, className } = coveredByOther
     ? { label: '대타 확정', description: `${cover?.claimer_name ?? '동료'}님이 이 근무를 맡았어요. 빠지셔도 돼요.`, className: 'bg-[#E5FAF4] text-success' }
+    : app.status === 'cancelled' && cover === null && !shiftCancelled
+      ? { label: '근무 취소', description: '이 근무는 일정에서 빠졌어요. 대타 여부는 요청 내역에서 확인할 수 있어요.', className: 'bg-bg text-sub' }
     : shiftCancelled
       ? { label: '근무 취소', description: '사업장 사정으로 근무가 취소됐어요.', className: 'bg-[#F2F4F6] text-tertiary' }
       : applyClosed
@@ -341,7 +343,7 @@ function ApplicationCard({
               </p>
             </div>
           )}
-          {canSeekCover && <CoverPanel app={app} cover={cover} onRequest={onRequestCover} onCancel={onCancelCover} />}
+          {canSeekCover && cover !== null && <CoverPanel app={app} cover={cover} onRequest={onRequestCover} onCancel={onCancelCover} />}
           <Link
             href={`/chat/${app.id}`}
             className="mt-2 w-full h-11 border border-primary/30 rounded-btn text-[14px] font-semibold text-primary flex items-center justify-center gap-1.5 active:bg-primary/5"
@@ -390,7 +392,9 @@ export default function ApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [actionNotice, setActionNotice] = useState('');
   const [activityFilter,setActivityFilter]=useState<ActivityFilter>('active');
-  const [covers, setCovers] = useState<MyCover[]>([]);
+  const [covers, setCovers] = useState<MyCover[] | null>(null);
+  const [coverLoadFailed, setCoverLoadFailed] = useState(false);
+  const coverReadVersion = useRef(0);
   const [loadError, setLoadError] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
   // 직원으로 연결된 사람에게 이 화면의 주인공은 위쪽 일정이다 — 지원 내역 문구가 '공고에 지원해 보세요'라고 다그치지 않게
@@ -411,6 +415,18 @@ export default function ApplicationsPage() {
     document.addEventListener('click', onClick);
     return () => { window.removeEventListener('hashchange', onHash); document.removeEventListener('click', onClick); };
   }, [loading]);
+
+  async function reloadCovers() {
+    const version = ++coverReadVersion.current;
+    setCovers(null);
+    setCoverLoadFailed(false);
+    try {
+      const rows = await listMyCovers();
+      if (version === coverReadVersion.current) setCovers(rows);
+    } catch {
+      if (version === coverReadVersion.current) setCoverLoadFailed(true);
+    }
+  }
 
   // 워커 ID + 지원 현황 초기 로드
   useEffect(() => {
@@ -433,7 +449,7 @@ export default function ApplicationsPage() {
 
       setWorkerId(worker.id);
 
-      void listMyCovers().then(setCovers);
+      void reloadCovers();
       const { data, error } = await supabase
         .from('shift_applications')
         .select(`
@@ -484,20 +500,20 @@ export default function ApplicationsPage() {
     const result = await requestCover(applicationId, reason);
     if (!result.ok) { setActionNotice(result.message); return false; }
     setActionNotice('');
-    setCovers(await listMyCovers());
+    await reloadCovers();
     return true;
   }
 
   async function handleCancelCover(coverId: string): Promise<void> {
     const result = await cancelCover(coverId);
     if (!result.ok) { setActionNotice(result.message); return; }
-    setCovers(await listMyCovers());
+    await reloadCovers();
   }
 
   // 한 근무에 대타 기록이 여러 개일 수 있다(취소 후 재요청). 진행 중 > 승인 > 그 외 순으로 하나만 보여준다.
   const COVER_RANK: Record<string, number> = { open: 3, claimed: 3, approved: 2 };
   const coverByApp = new Map<string, MyCover>();
-  for (const cover of covers) {
+  for (const cover of covers ?? []) {
     const current = coverByApp.get(cover.application_id);
     if (!current || (COVER_RANK[cover.status] ?? 0) > (COVER_RANK[current.status] ?? 0)) coverByApp.set(cover.application_id, cover);
   }
@@ -559,6 +575,13 @@ export default function ApplicationsPage() {
         {([['active','진행 중',activityCounts.active],['accepted','확정 근무',activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`h-10 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
       </div>}
 
+      {covers === null && apps.some(app => app.status === 'accepted' || app.status === 'cancelled') && (
+        coverLoadFailed ? <div role="alert" className="mb-3 rounded-xl bg-amber-50 p-4">
+          <p className="text-sm font-bold">내 대타 요청을 불러오지 못했어요.</p>
+          <button type="button" onClick={() => void reloadCovers()} className="mt-1 min-h-11 text-sm font-bold text-primary">대타 내역 다시 불러오기</button>
+        </div> : <p role="status" className="mb-3 text-sm text-sub">내 대타 요청을 확인하고 있어요…</p>
+      )}
+
       {actionNotice && (
         <p id="application-action-notice" role="alert" className="mb-3 scroll-mt-4 rounded-xl bg-amber-50 text-amber-700 text-[13px] font-bold px-3 py-2">{actionNotice}</p>
       )}
@@ -571,7 +594,7 @@ export default function ApplicationsPage() {
           </div>
         ) : visibleApps.length===0?<div className="rounded-2xl bg-white py-12 text-center"><p className="text-[15px] font-bold text-ink">이 상태의 근무가 없어요</p><button type="button" onClick={()=>setActivityFilter('all')} className="mt-2 text-[13px] font-bold text-primary">전체 내역 보기</button></div> : (
           visibleApps.map((a) => (
-            <ApplicationCard key={a.id} app={a} cover={coverByApp.get(a.id)} onCancel={handleCancel} onInvitation={handleInvitation} onAttendanceSuccess={handleAttendanceSuccess} onRequestCover={handleRequestCover} onCancelCover={handleCancelCover} />
+            <ApplicationCard key={a.id} app={a} cover={covers === null ? null : coverByApp.get(a.id)} onCancel={handleCancel} onInvitation={handleInvitation} onAttendanceSuccess={handleAttendanceSuccess} onRequestCover={handleRequestCover} onCancelCover={handleCancelCover} />
           ))
         ))}
       </details>

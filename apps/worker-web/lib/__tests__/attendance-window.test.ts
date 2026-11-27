@@ -9,12 +9,13 @@ describe('attendanceWindow — record_unified_attendance TIME_NOT_ALLOWED 와 �
     expect(attendanceWindow('09:30', '17:00', { check_in_before_minutes: 30, check_in_after_minutes: 15, check_out_before_minutes: 0, check_out_after_minutes: null }))
       .toEqual({ checkIn: '09:00~09:45', checkOut: '17:00~19:00' });
   });
-  it('근무일(한국 시간 하루) 밖으로 넘치는 부분은 잘린다 — 자정 넘으면 서버가 다음 근무일로 본다', () => {
+  it('퇴근은 출근 기록 기준이므로 자정 뒤 허용 시간도 표시한다', () => {
     expect(attendanceWindow('00:30', '09:00', null)).toEqual({ checkIn: '00:00~01:30', checkOut: '08:00~11:00' });
-    expect(attendanceWindow('14:00', '23:00', null)).toEqual({ checkIn: '13:00~15:00', checkOut: '22:00~23:59' });
+    expect(attendanceWindow('14:00', '23:00', null)).toEqual({ checkIn: '13:00~15:00', checkOut: '22:00~01:00' });
   });
-  it('밤샘 근무는 종료 시각 전까지 전날 근무 — 퇴근은 종료 시각 직전까지만', () => {
-    expect(attendanceWindow('22:00', '06:00', null)).toEqual({ checkIn: '21:00~23:00', checkOut: '05:00~05:59' });
+  it('밤샘 근무도 예정 종료 뒤 허용 시간까지 퇴근 창을 표시한다', () => {
+    expect(attendanceWindow('22:00', '06:00', null)).toEqual({ checkIn: '21:00~23:00', checkOut: '05:00~08:00' });
+    expect(attendanceWindow('22:00', '02:00', null)?.checkOut).toBe('01:00~04:00');
   });
   it('시간이 없거나 이상하면 null', () => {
     expect(attendanceWindow(null, '18:00', null)).toBeNull();

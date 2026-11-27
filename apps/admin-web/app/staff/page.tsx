@@ -28,13 +28,13 @@ const TYPE: Record<string,string> = { regular:'상시 직원', fixed_term:'기�
 const SOURCE: Record<string,string> = { direct:'직접 등록', atman:'잇닿 채용', imported:'가져오기' };
 const PAY:Record<string,string>={monthly:'월급',hourly:'시급',daily:'일급'};
 
-type StaffView='all'|'regular'|'contract'|'shift';
+type StaffView='all'|'regular'|'contract'|'shift'|'gig';
 
 export default async function StaffPage({searchParams}:{searchParams:Promise<{view?:string;entry?:string}>}) {
   const params=await searchParams;
   const requested=params.view;
   const isGigworkerEntry=params.entry==='gigworker';
-  const view:StaffView=['regular','contract','shift'].includes(requested??'')?requested as StaffView:'all';
+  const view:StaffView=['regular','contract','shift','gig'].includes(requested??'')?requested as StaffView:'all';
   const context = await getAdminContext();
   const [clinicStaff, shiftStaff, shop] = await Promise.all([getClinicStaff(), getStaff(), getShop()]);
   // 면허 심사는 실제 운영 계정만 — 시연 사업장은 공용 super 계정이라 섹션 자체를 숨긴다
@@ -44,9 +44,13 @@ export default async function StaffPage({searchParams}:{searchParams:Promise<{vi
   // 초대 링크는 워커 앱의 해당 셸(/gig/join 또는 /workplace/join)로 열린다
   const contractCount = clinicStaff.filter((s)=>['fixed_term','temporary','daily'].includes(s.engagementType)).length;
   const regularCount=clinicStaff.filter((s)=>s.engagementType==='regular').length;
-  const visibleStaff=view==='regular'?clinicStaff.filter((s)=>s.engagementType==='regular')
+  const visibleStaff=view==='gig'?clinicStaff.filter((s)=>s.workerKind==='gig')
+    :view==='regular'?clinicStaff.filter((s)=>s.engagementType==='regular')
     :view==='contract'?clinicStaff.filter((s)=>['fixed_term','temporary','daily'].includes(s.engagementType))
     :view==='shift'?[]:clinicStaff;
+  const shiftWorkerIds = new Set(shiftStaff.map(person => person.id));
+  const allPeople = new Set([...shiftWorkerIds].map(id => `worker:${id}`));
+  for (const person of clinicStaff) allPeople.add(person.workerId ? `worker:${person.workerId}` : `staff:${person.id}`);
   const today=todayKST();
   // 요일별로 시간이 다른 직원은 '토 09:00~13:00' 처럼 한 줄로 보여 준다
   const customHoursText=(s:(typeof clinicStaff)[number])=>Object.entries(s.weekdayHours).filter(([day])=>s.workWeekdays.includes(Number(day))).map(([day,hours])=>`${WEEKDAY_LABELS[Number(day)-1]} ${hours.start}~${hours.end}`).join(' · ');
@@ -58,10 +62,11 @@ export default async function StaffPage({searchParams}:{searchParams:Promise<{vi
     <div className="mt-3 mb-4 px-1">
       <div className="flex items-center gap-3">
         <Link href="/" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-[1.3125rem] text-ink shadow-sm active:bg-bg" aria-label="홈으로 돌아가기">←</Link>
-        <div><p className="text-label font-bold text-primary">{gigworkerMode?'직접 초대한 단기 근무자':'우리 직원 · 계약 인력'}</p><h1 className="text-display font-extrabold text-ink">{gigworkerMode?'근무자 관리':'직원 관리'}</h1></div>
+        <div><p className="text-label font-bold text-primary">{gigworkerMode||view==='gig'?shop?.name:'우리 직원 · 계약 인력'}</p><h1 className="text-display font-extrabold text-ink">{gigworkerMode?'근무자 관리':'직원 관리'}</h1></div>
       </div>
       {gigworkerMode&&<p className="text-label text-sub mt-1">근무 일정만 등록하고 링크나 QR로 초대해요. 서로 전화번호를 몰라도 돼요.</p>}
       {gigworkerMode&&<GigWorkTabs active="people" />}
+      {!gigworkerMode&&(isGigworkerEntry||view==='gig'||view==='contract'||clinicStaff.some(s=>s.workerKind==='gig'))&&<Link href="/staff/sites" className="inline-flex min-h-11 items-center font-bold text-primary">현장별 근무자 보기 →</Link>}
     </div>
 
     {!gigworkerMode&&!isGigworkerEntry&&await isGuidePeriod()&&<BetaGuide id="admin-staff" title="직원 등록은 이렇게 해요" steps={[
@@ -77,7 +82,7 @@ export default async function StaffPage({searchParams}:{searchParams:Promise<{vi
     </div>}
 
     {!gigworkerMode&&<nav aria-label="직원 유형" className="grid grid-cols-4 gap-1 rounded-2xl bg-white p-1.5 shadow-sm">
-      {([['all','전체',clinicStaff.length+shiftStaff.length],['regular','상시',regularCount],['contract','계약·임시',contractCount],['shift','오늘 단기',shiftStaff.length]] as const).map(([key,label,count])=><Link key={key} href={`/staff?view=${key}`} aria-current={view===key?'page':undefined} className={`flex min-h-11 flex-col items-center justify-center rounded-xl text-[0.6875rem] font-bold ${view===key?'bg-primary text-white':'text-sub'}`}><span>{label}</span><span className={`mt-0.5 text-[0.6875rem] ${view===key?'text-white/70':'text-tertiary'}`}>{count}명</span></Link>)}
+      {([['all','전체',allPeople.size],['regular','상시',regularCount],['contract','계약·임시',contractCount],['shift','오늘 단기',shiftWorkerIds.size]] as const).map(([key,label,count])=><Link key={key} href={`/staff?view=${key}`} aria-current={view===key?'page':undefined} className={`flex min-h-11 flex-col items-center justify-center rounded-xl text-[0.6875rem] font-bold ${view===key?'bg-primary text-white':'text-sub'}`}><span>{label}</span><span className={`mt-0.5 text-[0.6875rem] ${view===key?'text-white/70':'text-tertiary'}`}>{count}명</span></Link>)}
     </nav>}
 
     <div className={`${gigworkerMode?'grid-cols-1':'grid-cols-2'} grid gap-2 mt-3`}>
@@ -99,7 +104,7 @@ export default async function StaffPage({searchParams}:{searchParams:Promise<{vi
       <StaffRegistrationForm facilityType={shop?.facilityType} initialEngagementType={isGigworkerEntry?'temporary':undefined} workerOrigin={workerOrigin} workerKind={gigworkerMode||isGigworkerEntry?'gig':'staff'} today={today}/>
     </details>
 
-    {view!=='shift'&&<><SectionTitle>{gigworkerMode?'등록한 근무자':view==='regular'?'상시 직원':view==='contract'?'계약·임시 직원':'관리 중인 직원'}</SectionTitle>
+    {view!=='shift'&&<section id="staff-list" className="scroll-mt-20"><SectionTitle>{view==='gig'?'등록한 단기 근무자':gigworkerMode?'등록한 근무자':view==='regular'?'상시 직원':view==='contract'?'계약·임시 직원':'관리 중인 직원'}</SectionTitle>
     {visibleStaff.length===0 ? <Card className="py-9 text-center"><p className="font-bold">{gigworkerMode?'아직 등록한 근무자가 없어요':'해당 유형의 직원이 없어요'}</p><p className="text-label text-sub mt-1">{gigworkerMode?'위에서 이름과 일정을 넣고 초대 링크를 보내 주세요.':'위 등록 메뉴에서 직원을 추가할 수 있어요.'}</p></Card> :
       <Card className="divide-y divide-line p-0">{visibleStaff.map((s)=><div key={s.id} className="px-5 py-4">
         <div className="flex items-start justify-between gap-3"><div><div className="flex gap-2 items-center"><p className="font-bold">{s.name}</p><span className="shrink-0 whitespace-nowrap text-[0.6875rem] rounded bg-bg px-1.5 py-0.5 text-sub">{SOURCE[s.source]}</span></div><p className="text-label text-sub mt-1">{gigworkerMode?(s.department??'단기 근무'):`${ROLE[s.role]??s.role} · ${s.department??'부서 미지정'}`}</p><p className="text-[0.75rem] text-sub mt-0.5">{TYPE[s.engagementType]}{s.contractStart?` · ${formatShortDate(s.contractStart)}`:''}{s.contractEnd&&s.contractEnd!==s.contractStart?`~${formatShortDate(s.contractEnd)}`:''} · {(gigworkerMode?s.defaultStart:s.baseStart).slice(0,5)}~{(gigworkerMode?s.defaultEnd:s.baseEnd).slice(0,5)}{gigworkerMode&&s.payBasis&&s.payRate?` · ${PAY[s.payBasis]} ${s.payRate.toLocaleString('ko-KR')}원`:''}</p>{!gigworkerMode&&customHoursText(s)&&<p className="text-[0.75rem] text-sub mt-0.5">요일별 시간 · {customHoursText(s)}</p>}</div>
@@ -109,9 +114,9 @@ export default async function StaffPage({searchParams}:{searchParams:Promise<{vi
         {!gigworkerMode&&s.workerKind!=='gig'&&<details className="mt-2 rounded-xl bg-bg group"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-[0.75rem] font-bold"><span>정보 수정</span><span className="text-sub">이름·직종·근무시간·휴게·요일 ›</span></summary><StaffEditForm staff={{id:s.id,name:s.name,role:s.role,department:s.department,phone:s.phone,engagementType:s.engagementType,baseStart:s.baseStart,baseEnd:s.baseEnd,workWeekdays:s.workWeekdays,weekdayHours:s.weekdayHours,hireDate:s.hireDate,defaultBreakMinutes:s.defaultBreakMinutes}} facilityType={shop?.facilityType} today={today}/></details>}
         {!gigworkerMode&&s.workerKind!=='gig'&&!s.phone?.startsWith('DEMO-')&&<details className="mt-2 rounded-xl bg-bg group"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-[0.75rem] font-bold text-sub"><span>퇴사 처리</span><span>›</span></summary><StaffRetireForm staffId={s.id} name={s.name} today={today}/></details>}
         {gigworkerMode&&<details className="mt-3 rounded-xl bg-bg group"><summary className="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-[0.75rem] font-bold text-sub"><span>근무 종료·교체</span><span>›</span></summary><div className="px-3 pb-3"><p className="text-[0.6875rem] leading-5 text-sub">종료하면 대화방 참여가 끝나고 무료 베타의 한 자리가 비어요. 기존 근태와 미지급 정산 기록은 그대로 남아요.</p><WorkforceActionForm kind="end_staff" values={{staff_id:s.id}} successMessage="근무를 종료했어요. 새 근무자를 등록할 수 있어요."><button className="mt-2 h-10 w-full rounded-xl border border-red-200 bg-white text-[0.75rem] font-extrabold text-red-600">이 근무자 종료하기</button></WorkforceActionForm></div></details>}
-      </div>)}</Card>}</>}
+      </div>)}</Card>}</section>}
 
-    {!gigworkerMode&&(view==='all'||view==='shift')&&<><SectionTitle>오늘 확정된 단기근무</SectionTitle>{shiftStaff.length===0?<Card className="py-8 text-center text-label text-sub">오늘 확정된 단기근무가 없어요.</Card>:<Card className="divide-y divide-line p-0">{shiftStaff.map((s)=>{const managed=clinicStaff.some((staff)=>staff.workerId===s.id); return <div key={s.id} className="px-5 py-4"><div className="flex justify-between"><div><p className="font-bold">{s.name}</p><p className="text-label text-sub">{s.job}</p></div><span className="text-label font-bold text-primary">{s.todayStatus}</span></div>{managed?<p className="text-[0.75rem] text-success font-bold mt-2">직원 관리에 연결됨</p>:clinicStaff.some((staff)=>!staff.workerId&&staff.source==='atman'&&Boolean(s.phone)&&staff.phone===s.phone)?<p className="text-[0.75rem] text-warn font-bold mt-2">직원 전환 초대 수락 대기 · 위 직원 목록에서 링크 보내기</p>:<ConvertWorkerForm workerId={s.id} workerOrigin={workerOrigin}/>}</div>})}</Card>}</>}
+    {!gigworkerMode&&(view==='all'||view==='shift')&&<section id="shift-list" className="scroll-mt-20"><SectionTitle>오늘 확정된 단기근무</SectionTitle>{shiftStaff.length===0?<Card className="py-8 text-center text-label text-sub">오늘 확정된 단기근무가 없어요.</Card>:<Card className="divide-y divide-line p-0">{shiftStaff.map((s)=>{const managed=clinicStaff.some((staff)=>staff.workerId===s.id); return <div key={s.shiftId} className="px-5 py-4"><div className="flex justify-between"><div><p className="font-bold">{s.name}</p><p className="text-label text-sub">{s.job}</p></div><span className="text-label font-bold text-primary">{s.todayStatus}</span></div>{managed?<p className="text-[0.75rem] text-success font-bold mt-2">직원 관리에 연결됨</p>:clinicStaff.some((staff)=>!staff.workerId&&staff.source==='atman'&&Boolean(s.phone)&&staff.phone===s.phone)?<p className="text-[0.75rem] text-warn font-bold mt-2">직원 전환 초대 수락 대기 · 위 직원 목록에서 링크 보내기</p>:<ConvertWorkerForm workerId={s.id} workerOrigin={workerOrigin}/>}</div>})}</Card>}</section>}
 
     {canReviewWorkers&&!gigworkerMode&&<><SectionTitle>플랫폼 면허 심사</SectionTitle>{pending.length===0?<Card className="py-7 text-center text-label text-sub">승인 대기 근무자가 없어요.</Card>:<Card className="divide-y divide-line p-0">{pending.map((w)=><WorkerApprovalCard key={w.id} worker={w}/>)}</Card>}</>}
   </main>;

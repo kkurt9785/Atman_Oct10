@@ -84,13 +84,13 @@ export function CreatePayoutForm({ staffId, amount, until, disabled, disabledRea
   </div>;
 }
 
-export function PayoutRowActions({ payoutId }: { payoutId: string }) {
+export function PayoutRowActions({ payoutId, needsRateReview = false }: { payoutId: string; needsRateReview?: boolean }) {
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   async function run(kind: 'mark_paid' | 'cancel', message: string) {
-    if (busy.current) return;
+    if (busy.current || (kind === 'mark_paid' && needsRateReview)) return;
     busy.current = true;
     setPending(true);
     setError('');
@@ -101,8 +101,9 @@ export function PayoutRowActions({ payoutId }: { payoutId: string }) {
     finally { busy.current = false; setPending(false); }
   }
   return <div className="flex flex-wrap items-center gap-1.5" aria-busy={pending}>
-    <button type="button" disabled={pending} onClick={() => run('mark_paid', '이체 완료로 기록했어요.')} className="min-h-11 rounded-lg bg-primary px-3 text-[0.75rem] font-extrabold text-white disabled:opacity-40">이체 완료 기록</button>
+    <button type="button" disabled={pending || needsRateReview} onClick={() => run('mark_paid', '이체 완료로 기록했어요.')} className="min-h-11 rounded-lg bg-primary px-3 text-[0.75rem] font-extrabold text-white disabled:opacity-40">이체 완료 기록</button>
     <button type="button" disabled={pending} onClick={() => run('cancel', '지급 예정을 취소했어요.')} className="min-h-11 rounded-lg bg-white px-3 text-[0.75rem] font-bold text-sub disabled:opacity-40">예정 취소</button>
+    {needsRateReview && <span role="status" className="w-full text-xs font-bold text-amber-700">이전 지급 예정은 취소한 뒤 근무별 급여 기준을 확인하고 다시 기록해 주세요.</span>}
     {pending && <span role="status" className="w-full text-[0.75rem] text-sub">변경 사항을 저장 중이에요.</span>}
     {error && <span role="alert" className="w-full text-[0.75rem] font-bold text-red-600">{error}</span>}
     {done && <span role="status" className="w-full text-[0.75rem] font-bold text-emerald-600">{done}</span>}
