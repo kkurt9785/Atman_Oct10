@@ -40,35 +40,25 @@ async function getFacilityPlan(sb: SupabaseClient, facilityId: string): Promise<
   return { code: free.code, name: free.name, features: free.features ?? {}, includedAttendanceSlots: free.included_attendance_slots ?? 0, trialEndsAt: null };
 }
 
-// ── 단기·행사 무료 베타 기간 (2026-11-05 사용자 결정: 10명 · 한 달 뒤 기능 잠금) ──────────────
-// 기간은 service_plans.features.beta_days(기본 30일), 시작은 구독 시작일. 이 규칙 이전에 시작한 현장은
-// beta_lock_from(기본 2026-11-05)부터 센다 — 이미 쓰던 곳이 배포 즉시 잠기지 않게.
-// 잠기면 근무 만들기·근무자 등록·초대는 막고, 기록은 보관하며 이미 한 근무의 지급 기록은 계속 할 수 있다.
-// 시연 사업장은 잠그지 않는다. 유료로 넘어가면 plan_code 가 바뀌어 이 규칙에서 빠진다.
-export const GIG_BETA_ENDED_MESSAGE = '단기·행사 무료 베타 한 달이 끝났어요. 기록은 그대로 보관돼요. 계속 쓰시려면 이용 현황에서 문의해 주세요.';
+// ── 단기·행사 무료 베타 (2026-12-04 사용자 결정: 관리 대상 10명까지 기간 제한 없이 무료) ──────────
+// 11/05 에는 '10명 · 한 달 뒤 기능 잠금'이었고(service_plans.features.beta_days·beta_lock_from, 첫 잠금일 12/05),
+// 12/04 에 기간을 없앴다. 한도는 관리 대상 10명(service_plans.included_attendance_slots)뿐이라 locked 는 늘 false 다.
+// 잠금 배선(FacilityModeGuard·requireGigBetaActive·이용 현황의 '종료' 문구)은 그대로 두었다 —
+// 기간이나 다른 종료 조건을 다시 두게 되면 getGigBetaStatus 만 고치면 된다. 시연 사업장은 베타로 치지 않는다.
+export const GIG_BETA_ENDED_MESSAGE = '단기·행사 무료 베타 이용이 끝났어요. 기록은 그대로 보관돼요. 계속 쓰시려면 이용 현황에서 문의해 주세요.';
 export type GigBetaStatus = { inBeta: boolean; locked: boolean; lockDate: string | null; lastDay: string | null; daysLeft: number | null };
 const NOT_IN_BETA: GigBetaStatus = { inBeta: false, locked: false, lockDate: null, lastDay: null, daysLeft: null };
-const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 export async function getGigBetaStatus(sb: SupabaseClient, facilityId: string): Promise<GigBetaStatus> {
   const [{ data: facility }, { data: subscription, error }] = await Promise.all([
     sb.from('facilities').select('is_demo').eq('id', facilityId).maybeSingle(),
-    sb.from('facility_subscriptions').select('plan_code,current_period_start,created_at,service_plans(features)')
+    sb.from('facility_subscriptions').select('plan_code')
       .eq('facility_id', facilityId).in('status', ['active', 'past_due', 'pending'])
       .order('updated_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (error) throw new Error('구독 정보를 확인하지 못했어요.');
   if (facility?.is_demo || subscription?.plan_code !== 'gigworker_trial') return NOT_IN_BETA;
-  const joined = Array.isArray((subscription as any).service_plans) ? (subscription as any).service_plans[0] : (subscription as any).service_plans;
-  const features = (joined?.features ?? {}) as Record<string, unknown>;
-  const betaDays = Number(features.beta_days) > 0 ? Number(features.beta_days) : 30;
-  const lockFrom = typeof features.beta_lock_from === 'string' ? features.beta_lock_from : '2026-11-05';
-  const started = subscription.current_period_start ?? String(subscription.created_at ?? '').slice(0, 10);
-  const start = started && started > lockFrom ? started : lockFrom;
-  const lockDate = addDays(start, betaDays);
-  const today = todayKST();
-  const daysLeft = Math.max(0, Math.round((Date.parse(`${lockDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000));
-  return { inBeta: true, locked: today >= lockDate, lockDate, lastDay: addDays(lockDate, -1), daysLeft };
+  return { inBeta: true, locked: false, lockDate: null, lastDay: null, daysLeft: null };
 }
 
 export async function requireGigBetaActive(sb: SupabaseClient, facilityId: string): Promise<void> {

@@ -62,10 +62,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
   if (isGigworker) {
     const [gigBoard,gigProjects]=await Promise.all([getGigOperationsBoard(context.user.id),listGigProjects()]);
-    // 무료 베타 한 달(10명). 시연 사업장은 기간이 없다.
+    // 무료 베타: 10명까지 기간 제한 없이 무료(2026-12-04 결정). 날짜 줄은 기간이 다시 생길 때만 쓰인다.
     const betaSb=shop.isDemo?null:adminClient();
     const beta=betaSb?await getGigBetaStatus(betaSb,context.facilityId).catch(()=>null):null;
-    const betaLine=beta?.inBeta&&beta.lastDay?`무료 베타 · 10명까지 · ${Number(beta.lastDay.slice(5,7))}/${Number(beta.lastDay.slice(8,10))}까지 (${beta.daysLeft}일 남음)`:'무료 베타 · 10명까지 · 한 달 (초대 대기 포함)';
+    const betaLine=beta?.inBeta&&beta.lastDay?`무료 베타 · 10명까지 · ${Number(beta.lastDay.slice(5,7))}/${Number(beta.lastDay.slice(8,10))}까지 (${beta.daysLeft}일 남음)`:'무료 베타 · 10명까지 기간 제한 없이 무료 (초대 대기 포함)';
     return <main className="px-4 pb-32">
       <GigOperationsBoard board={canViewPayroll?gigBoard:{...gigBoard,summary:{...gigBoard.summary,pay:0},workers:gigBoard.workers.map(row=>({...row,unpaidDays:0,bankShared:false,...(['pay','bank','paid'].includes(row.status)?{status:'off' as const,statusLabel:'근무 기록 확인'}:{})}))}} projects={canViewPayroll?gigProjects:gigProjects.map(project=>({...project,payRate:null}))} facilityId={context.facilityId} facilityName={shop.name} canViewPayroll={canViewPayroll}/>
       <section className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">

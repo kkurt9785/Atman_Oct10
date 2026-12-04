@@ -67,7 +67,7 @@ export function UsagePricing({ sites, currentSite, today }: { sites: EstimateSit
   }
   return <section aria-labelledby="usage-pricing-title" className="mb-5 rounded-2xl border border-primary/20 bg-white p-4">
     <h2 id="usage-pricing-title" className="text-title font-extrabold">단기근무 예상 견적</h2>
-    <p className="mt-1 text-sm text-sub">판매 전 검토 중인 금액이에요. 무료 베타는 현장당 10명까지 30일간 이용해요.</p>
+    <p className="mt-1 text-sm text-sub">판매 전 검토 중인 금액이에요. 지금은 무료 베타라 청구하지 않고, 현장당 10명까지 기간 제한 없이 쓸 수 있어요.</p>
     <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="인원 계산 방식">
       {['근무표로 계산', '인원 직접 입력'].map((label, i) => <button type="button" key={label} aria-pressed={manual === Boolean(i)} onClick={() => setManual(Boolean(i))}
         className={`min-h-11 rounded-xl border text-sm font-bold ${manual === Boolean(i) ? 'border-primary bg-primary/5 text-primary' : 'border-line text-sub'}`}>{label}</button>)}

@@ -182,12 +182,12 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
         <div className="mt-4 rounded-card border border-line p-5">
           <ul className="space-y-2.5 text-[13px] leading-5 text-sub">
             <ForGigKind
-              gig={<li>· 단기·행사 근태는 <b className="text-ink">한 달 무료 베타</b>로 현장별 근무자 <b className="text-ink">10명</b>까지 써 볼 수 있어요. 더 많은 인원이나 계속 쓰실 땐 <a href="tel:01090455699" className="font-bold text-primary underline">010-9045-5699</a>로 문의해 주세요.</li>}
+              gig={<li>· 단기·행사 근태는 <b className="text-ink">무료 베타</b>로 현장별 근무자 <b className="text-ink">10명</b>까지 기간 제한 없이 무료예요. 더 많은 인원이 필요하면 <a href="tel:01090455699" className="font-bold text-primary underline">010-9045-5699</a>로 문의해 주세요.</li>}
               other={<li>· 의료 사업장 관리자 가입 시 <b className="text-ink">30일 무료 체험</b>을 제공하며, 자동으로 유료 전환되지 않아요. 단기근무 요금·제공 범위는 해당 앱의 이용 안내를 확인해 주세요.</li>}
             />
-            {/* 단기 무료 베타는 한 달(2026-11-05 결정) — 병원 쪽 '시범 사업장 3개월'과 섞이지 않게 단기에선 기간 뒤 처리를 알린다 */}
+            {/* 단기 무료 베타는 기간이 없다(2026-12-04 결정) — 병원 쪽 '시범 사업장 3개월'과 섞이지 않게 단기에선 기록 보관만 알린다 */}
             <ForGigKind
-              gig={<li>· 한 달이 지나면 근무 만들기·초대는 잠기고, 근무지와 출퇴근 기록은 <b className="text-ink">그대로 보관</b>돼요</li>}
+              gig={<li>· 근무지와 출퇴근 기록은 <b className="text-ink">그대로 보관</b>돼요</li>}
               other={<li>· 도입을 함께하는 <b className="text-ink">시범 사업장</b>은 초기 세팅과 3개월 이용을 지원해요</li>}
             />
             <li>· 채용이 성사돼도 <b className="text-ink">채용 수수료는 0원</b>이에요</li>
