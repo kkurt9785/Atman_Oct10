@@ -1,7 +1,7 @@
 # 잇닿 근무자 인증·재사용 검증 (2026-12-04)
 
 > 모드: **전체**(지난 `worker-verify.md` 없음). 운영 배포본 `https://itdot.co.kr`, 375×667, 시연 입구만 사용.
-> 측정 스크립트 `docs/review/2026-12-04/worker-measure.mjs` → 결과 `worker-measure.json`, 스크린샷 `shots/worker/*.png`.
+> 측정 스크립트 `scripts/review/worker-measure.mjs` → 결과 `worker-measure.json`, 스크린샷 `shots/worker/*.png`.
 > 같은 스크립트를 **2회 연속** 돌렸고(2026-12-04 14:17 KST), 이탈 위험은 두 번 모두 나온 것만 '재현됨'으로 적었다. 브라우저로 확인할 수 없어 코드로 판단한 것은 '코드 기준'으로 표시했다.
 > 쓰기 동작(가입 완료·지원 확정·초대 수락·출퇴근·입금 확인·계좌/면허 저장)은 누르지 않았다. 이 버튼들은 탭 수로만 세었다.
 
@@ -157,7 +157,7 @@
 - 시연 계정 로그인 세션(리프레시 토큰): 공용 계정이고 데이터가 바뀌지 않아 그대로 두었다.
 - 파일:
   - `docs/review/2026-12-04/worker-verify.md`
-  - `docs/review/2026-12-04/worker-measure.mjs`
+  - `scripts/review/worker-measure.mjs`
   - `docs/review/2026-12-04/worker-measure.json`
   - `docs/review/2026-12-04/shots/worker/*.png` 15장
 - 이 밖의 레포 파일은 건드리지 않았다.

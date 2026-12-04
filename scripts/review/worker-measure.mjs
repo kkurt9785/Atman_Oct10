@@ -9,21 +9,20 @@
 //   주의: '/gig/demo → 시연 계정으로 시작'은 서버가 공용 시연 초대를 초기화하거나(최근 1시간 진행 없을 때) 이어 보여 준다.
 //         이것은 시연 입구의 정해진 동작이다(DEMO_GUIDE 0절). 그 밖의 DB 쓰기는 없다.
 //
-// 실행: node docs/review/2026-12-04/worker-measure.mjs [playwright-core 경로] [스크린샷 폴더] [결과 JSON] [반복 횟수]
-//   또는 PLAYWRIGHT_CORE=… SHOTS_DIR=… OUT_JSON=… RUNS=2 node docs/review/2026-12-04/worker-measure.mjs
-//   기본: playwright-core 는 require 탐색, 스크린샷 docs/review/2026-12-04/shots/worker, 결과 docs/review/2026-12-04/worker-measure.json, 반복 2
-//   이 PC: node docs/review/2026-12-04/worker-measure.mjs ~/lumenix/main/node_modules/playwright-core
+// 실행: node scripts/review/worker-measure.mjs <결과 폴더> [반복 횟수, 기본 2]
+//   예: node scripts/review/worker-measure.mjs docs/review/2026-12-05
+//   결과 <결과 폴더>/worker-measure.json, 스크린샷 <결과 폴더>/shots/worker/. 결과 JSON 이 이미 있으면 멈춘다(지난 결과 = 기준값).
+//   지난번과 비교: node scripts/review/measure-diff.mjs <지난 JSON> <이번 JSON>
+//   playwright-core·실행 인자 규칙은 measure-common.mjs
 // 반복(기본 2회)은 '이탈 위험은 두 번 재현된 것만' 규칙용이다. summary.signals 의 reproduced 가 반복 횟수와 같으면 재현된 것.
-import {createRequire} from 'node:module';
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {loadChromium, resolveOut, closeAndExit} from './measure-common.mjs';
 
-const require=createRequire(import.meta.url);
-const {chromium}=require(process.argv[2]||process.env.PLAYWRIGHT_CORE||'playwright-core');
-const HERE=path.dirname(new URL(import.meta.url).pathname);
-const SHOTS=path.resolve(process.argv[3]||process.env.SHOTS_DIR||path.join(HERE,'shots/worker'));
-const OUT=path.resolve(process.argv[4]||process.env.OUT_JSON||path.join(HERE,'worker-measure.json'));
-const RUNS=Math.max(1,Number(process.argv[5]||process.env.RUNS||2));
+const chromium=loadChromium();
+const {json:OUT,shots:SHOTS}=resolveOut('worker');
+const REPO=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..','..');
+const RUNS=Math.max(1,Number(process.argv[3]||process.env.RUNS||2));
 const BASE=process.env.WORKER_BASE||'https://itdot.co.kr';
 const VIEW={width:375,height:667};
 const SLOW_MS=3000;
@@ -58,7 +57,7 @@ async function stats(page,cta){
 async function shot(page,name){
  const file=path.join(SHOTS,`${name}.png`);
  await page.screenshot({path:file}).catch(()=>{});
- return path.relative(path.resolve(HERE,'..','..','..'),file);
+ return path.relative(REPO,file);
 }
 
 // 화면이 '확인하고 있어요…' 같은 로딩 문구를 걷어낼 때까지 기다린다(최대 12초)
@@ -215,7 +214,8 @@ try{
   await flowSignup(run);await flowMedical(run);await flowGig(run);
   result.runs.push(run);
  }
-}finally{await browser.close();}
+}catch(e){console.error('측정 중 오류:',e.message.split('\n')[0]);process.exitCode=1;}
+if(!result.runs.length){console.error('한 회차도 끝내지 못해 결과를 쓰지 않았어요.');await closeAndExit(browser);}
 
 // 요약: 단계별 탭 합계와 이탈 신호(두 번 재현 규칙)
 const sum=(flow,names)=>result.runs[0].flows[flow]?.filter(s=>!names||names.includes(s.step)).reduce((a,s)=>a+(s.taps||0),0)??null;
@@ -236,6 +236,12 @@ result.summary={
  signals:Object.fromEntries(Object.entries(signals).map(([k,v])=>[k,{...v,status:v.reproduced>=RUNS&&RUNS>=2?'재현됨':'재현 1회'}])),
 };
 result.summary.firstWorkMedical.total=Object.values(result.summary.firstWorkMedical).reduce((a,b)=>a+(b||0),0);
+// 보고서 맨 위 숫자와 같은 정의. withBank = 가입 + 근무 찾기·지원 + 내 근무 열기 + 출근·퇴근 + 지급 확인 + 계좌(면허 제외),
+// withBankAndLicense = 거기에 내 정보 열기 + 면허 사진까지. firstWorkMedical.total 은 계좌와 '내 근무 열기'를 뺀 값이라
+// 보고서 숫자(2026-12-04 보고서의 31·36)와 다르다 — 지난 결과와 비교하려고 그대로 둔다.
+const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','bank']);
+result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['settings','license'])};
 await writeFile(OUT,JSON.stringify(result,null,1));
 console.log(JSON.stringify(result.summary,null,1));
 console.log(`결과 ${OUT} · 스크린샷 ${SHOTS}`);
+await closeAndExit(browser); // 결과를 쓴 뒤에 닫는다(이유는 measure-common.mjs)

@@ -12,7 +12,7 @@
 판정은 스크롤 없이 보이는지만 본다(○ 보임 · △ 일부 · ✕ 없음).
 
 - 방법: 운영 화면(itdot.co.kr · admin.itdot.co.kr)을 비로그인으로 **읽기만** 열었다. 375×667은 아이폰 UA @2x, 1280×800은 데스크톱 UA다. 클릭·시연 로그인·발송은 하지 않았다. 5초 판정은 평가자 1명이 읽은 결과이며 사용자 테스트가 아니다. 요금·한도는 `docs/pricing_policy.md`(작업 폴더의 미커밋 수정본)와 마이그레이션 기준이고, 운영 DB는 조회하지 않았다.
-- 다시 재기: `node docs/review/2026-12-04/marketing-measure.mjs <스크린샷 폴더> [결과.json]`. 첫 화면 제목·버튼 문구·핵심 문구 y 위치·og 메타·스크린샷 경로를 JSON으로 낸다. 이번 기준값은 `docs/review/2026-12-04/marketing-measure.json`이다. 스킬 폴더(`.claude/skills/itdot-marketing-hooks/scripts/measure.mjs`)에 쓰는 것은 권한에서 막혀 여기에 사본을 두었다.
+- 다시 재기: `node scripts/review/marketing-measure.mjs <결과 폴더>`. 첫 화면 제목·버튼 문구·핵심 문구 y 위치·og 메타·스크린샷 경로를 JSON으로 낸다. 이번 기준값은 `docs/review/2026-12-04/marketing-measure.json`이다. 스킬 폴더(`.claude/skills/itdot-marketing-hooks/scripts/measure.mjs`)에 쓰는 것은 권한에서 막혀 여기에 사본을 두었다.
 
 | 화면 | 크기 | 무엇 | 누구용 | 왜 | 다음 행동 | 가리는 것 | 스크린샷 |
 |---|---|---|---|---|---|---|---|

@@ -1,19 +1,18 @@
 // itdot-marketing-hooks 재측정용 — 첫 화면 5초 테스트 캡처(읽기 전용: 운영 화면을 열고 찍기만, 클릭·로그인·발송 없음).
-// 놓을 자리: .claude/skills/itdot-marketing-hooks/scripts/measure.mjs (2026-12-04 작업에선 쓰기 권한이 막혀 docs/review/2026-12-04/ 에 사본을 둠)
-// 사용: node measure.mjs <스크린샷 폴더> [결과 JSON 경로]   — JSON 경로를 빼면 표준 출력. playwright-core 위치는 PLAYWRIGHT_CORE 로 바꿀 수 있다.
+// 실행: node scripts/review/marketing-measure.mjs <결과 폴더>
+//   예: node scripts/review/marketing-measure.mjs docs/review/2026-12-05
+//   결과 <결과 폴더>/marketing-measure.json, 스크린샷 <결과 폴더>/shots/marketing/. 결과 JSON 이 이미 있으면 멈춘다(지난 결과 = 기준값).
+//   지난번과 비교: node scripts/review/measure-diff.mjs <지난 JSON> <이번 JSON>
+//   playwright-core·실행 인자 규칙은 measure-common.mjs
 // 내는 것(화면 × 크기마다): 스크롤 없이 보이는 제목(h1~h3)·버튼/링크 문구(완전히 보임 / 첫 화면 끝에 걸림)와 그 개수,
 //   '왜' 판단용 핵심 문구의 세로 위치(y — 첫 화면 높이보다 크면 스크롤해야 보임, null 은 페이지에 없음), og 메타, 스크린샷 경로.
 // 첫 측정 결과: docs/review/2026-12-04/marketing-hooks.md
-import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { loadChromium, resolveOut, closeAndExit, CHROME } from './measure-common.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/kihankim/lumenix/main/node_modules/playwright-core');
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const SHOTS = process.argv[2];
-if (!SHOTS) { console.error('사용: node measure.mjs <스크린샷 폴더> [결과 JSON 경로]'); process.exit(2); }
-mkdirSync(SHOTS, { recursive: true });
+const chromium = loadChromium();
+const { json: OUT, shots: SHOTS } = resolveOut('marketing');
 
 const UA = {
   mobile: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
@@ -32,7 +31,7 @@ const SIZES = [
   { w: 1280, h: 800, ua: UA.desktop, mobile: false },
 ];
 // '왜(얻는 것)'·오퍼·금지어 문구가 어디 있는지 — 화면 문구가 바뀌면 여기만 고친다
-const KEY_PHRASES = ['전화·엑셀', '버튼 몇 번', '채용 수수료', '30일 무료', '한 달 무료', '결원은 전화 대신', '시간과 금액', '소개'];
+const KEY_PHRASES = ['전화·엑셀', '버튼 몇 번', '채용 수수료', '30일 무료', '한 달 무료', '기간 제한 없이', '결원은 전화 대신', '시간과 금액', '소개'];
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const results = [];
@@ -85,9 +84,10 @@ try {
       await ctx.close();
     }
   }
-} finally {
-  await browser.close();
+} catch (e) {
+  console.error('측정 중 오류:', e.message.split('\n')[0]); process.exitCode = 1;
 }
 const out = JSON.stringify({ measuredAt: new Date().toISOString(), viewports: SIZES.map((s) => `${s.w}x${s.h}`), results }, null, 2);
-if (process.argv[3]) { writeFileSync(process.argv[3], out); console.error(`저장: ${process.argv[3]} (${results.length}건)`); }
-else console.log(out);
+writeFileSync(OUT, out);
+console.log(`결과 ${OUT} (${results.length}건) · 스크린샷 ${SHOTS}`);
+await closeAndExit(browser); // 결과를 쓴 뒤에 닫는다(이유는 measure-common.mjs)

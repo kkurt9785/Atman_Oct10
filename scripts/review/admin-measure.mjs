@@ -2,17 +2,16 @@
 // 운영 배포본 admin.itdot.co.kr 에 공개 시연 입구(?demo=care / ?demo=gigworker)로만 들어가 375×667 에서 과업 T1~T6 경로를 누르고
 // 과업별 클릭·화면·입력 칸·스크린샷 경로를 JSON 으로 낸다.
 // 쓰기 동작(등록·제출·승인·발송·삭제·취소)은 누르지 않는다. 마지막 저장 버튼은 '누를 버튼'으로만 세고(planned) 실제로 누르지 않는다.
-// 실행: node docs/review/2026-12-04/admin-measure.mjs [playwright-core 경로] [스크린샷 폴더] [결과 JSON]
-//   또는 PLAYWRIGHT_CORE=… SHOTS_DIR=… node docs/review/2026-12-04/admin-measure.mjs
-//   기본: 스크린샷 docs/review/2026-12-04/shots/admin/measure, 결과 docs/review/2026-12-04/admin-measure.json
-import {createRequire} from 'node:module';
+// 실행: node scripts/review/admin-measure.mjs <결과 폴더>
+//   예: node scripts/review/admin-measure.mjs docs/review/2026-12-05
+//   결과 <결과 폴더>/admin-measure.json, 스크린샷 <결과 폴더>/shots/admin/. 결과 JSON 이 이미 있으면 멈춘다(지난 결과 = 기준값).
+//   지난번과 비교: node scripts/review/measure-diff.mjs <지난 JSON> <이번 JSON>
+//   playwright-core·실행 인자 규칙은 measure-common.mjs
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
-const require=createRequire(import.meta.url);
-const {chromium}=require(process.argv[2]||process.env.PLAYWRIGHT_CORE||'playwright-core');
-const HERE=path.dirname(new URL(import.meta.url).pathname);
-const SHOTS=path.resolve(process.argv[3]||process.env.SHOTS_DIR||path.join(HERE,'shots/admin/measure'));
-const OUT=path.resolve(process.argv[4]||process.env.OUT_JSON||path.join(HERE,'admin-measure.json'));
+import {loadChromium, resolveOut, closeAndExit} from './measure-common.mjs';
+const chromium=loadChromium();
+const {json:OUT,shots:SHOTS}=resolveOut('admin');
 const BASE=process.env.ADMIN_BASE||'https://admin.itdot.co.kr';
 const VIEW={width:375,height:667};
 await mkdir(SHOTS,{recursive:true});
@@ -30,7 +29,15 @@ function meter(task,page){
  const r={clicks:0,plannedClicks:0,inputs:0,screens:[],screenshots:[],steps:[],findings:{},ok:true};
  const where=()=>{const u=new URL(page.url());return u.pathname+u.search;};
  const screen=(label)=>{const k=label??where();if(r.screens.at(-1)!==k)r.screens.push(k);};
- const settle=async()=>{await page.waitForLoadState('networkidle',{timeout:30000}).catch(()=>{});await page.waitForTimeout(300);screen();};
+ // 화면이 '불러오는 중…'인 채로 세면 있는 것도 없다고 나온다(2026-12-04 재측정에서 T5 가 그렇게 틀렸다). 사라질 때까지 기다리고,
+ // 3초 넘게 걸린 화면은 slowLoads 에 경로만 남긴다(그 자체가 사장님이 기다리는 화면이다).
+ const settle=async()=>{
+  await page.waitForLoadState('networkidle',{timeout:30000}).catch(()=>{});
+  const t=Date.now();
+  await page.getByText('불러오는 중').first().waitFor({state:'hidden',timeout:30000}).catch(()=>{r.ok=false;r.error=`30초가 지나도 불러오는 중: ${where()}`;});
+  if(Date.now()-t>3000){r.findings.slowLoads??=[];if(!r.findings.slowLoads.includes(where()))r.findings.slowLoads.push(where());}
+  await page.waitForTimeout(300);screen();
+ };
  return {r,screen,settle,
   async click(loc,label,{nav=true}={}){await loc.first().waitFor({state:'visible',timeout:20000});await loc.first().scrollIntoViewIfNeeded();const before=page.url();await loc.first().click();r.clicks++;r.steps.push(`클릭 ${label}`);if(nav){await page.waitForURL(u=>u.toString()!==before,{timeout:8000}).catch(()=>{});await settle();}},
   planned(label){r.plannedClicks++;r.steps.push(`(누를 버튼, 안 누름) ${label}`);},
@@ -140,7 +147,13 @@ try{
   m.set('earlyCheckoutApproveButtons',await page.getByRole('button',{name:'퇴근 승인'}).count());
   await m.shot('timesheet');m.planned('퇴근 승인');
   await m.click(page.locator('a[href="/attendance-history"]').first(),'전체 근태 내역');
-  const det=page.locator('details').filter({has:page.locator('summary',{hasText:'기록 수정'})}).first();
+  // 수정할 기록이 있는지는 시연 자료·잰 시각에 달렸다. 없으면 '클릭이 줄었다'가 아니라 '못 쟀다'로 남긴다(partial).
+  const dets=page.locator('details').filter({has:page.locator('summary',{hasText:'기록 수정'})});
+  m.set('editableRows',await dets.count());
+  m.set('historyHead',(await page.locator('main').innerText().catch(()=>'')).replace(/\s+/g,' ').slice(0,160));
+  await m.shot('history');
+  const det=dets.first();
+  if(!(await det.count()))m.r.partial='수정할 근태 기록이 화면에 없어 「기록 수정 펼치기 → 사유와 함께 수정」 단계를 못 쟀다(클릭이 준 것이 아님)';
   if(await det.count()){
    await m.click(det.locator('summary'),'기록 수정 펼치기',{nav:false});m.screen('기록 수정 폼');
    const f=det.locator('form');
@@ -170,8 +183,8 @@ try{
   m.set('note','지난달이 마감 전이면 지급 승인은 오류(근태 내역에서 해당 월을 먼저 마감) — 실측 2026-12-04 T6. 이 스크립트는 누르지 않는다');
   m.planned('근태 탭→전체 근태 내역→‹ 지난달→마감 메모→마감하기 (마감 전일 때)');m.planned('지급 승인');m.planned('이체 준비 완료 표시');m.planned('지급 완료 표시');
  });
-}finally{
- await browser.close();
- await writeFile(OUT,JSON.stringify(results,null,1));
- console.log('결과',OUT);
-}
+}catch(e){console.error('측정 중 오류:',e.message.split('\n')[0]);process.exitCode=1;}
+// 결과를 먼저 쓰고 닫는다(이유는 measure-common.mjs closeAndExit)
+await writeFile(OUT,JSON.stringify(results,null,1));
+console.log('결과',OUT);
+await closeAndExit(browser);

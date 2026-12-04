@@ -1,7 +1,7 @@
 # 잇닿 관리자 사용성 검증 (2026-12-04, 운영 배포본·시연 계정)
 
 - 대상: `https://admin.itdot.co.kr`, 375×667(아이폰 SE), 공개 시연 입구만 사용(요양병원 `sales-demo-3` 우선, 일괄 초대만 단기·행사 시연). 실측 시각 13:50~14:15 KST.
-- 측정 코드: `docs/review/2026-12-04/scripts/admin-audit.mjs`(실측·쓰기 포함, 이번 1회용), 재측정용 읽기 전용 정리본 `docs/review/2026-12-04/admin-measure.mjs` → 결과 `admin-measure.json`(스크린샷 `shots/admin/measure/`).
+- 측정 코드: `docs/review/2026-12-04/scripts/admin-audit.mjs`(실측·쓰기 포함, 이번 1회용), 재측정용 읽기 전용 정리본 `scripts/review/admin-measure.mjs` → 결과 `admin-measure.json`(스크린샷 `shots/admin/measure/`).
 - 클릭 = 버튼·링크·체크 칸을 누른 횟수, 입력 칸 = 글자를 넣거나 값을 고른 칸 수, 화면 수 = 주소가 바뀐 화면 + 바닥 시트(같은 화면을 다시 가면 다시 셈).
 
 ## 먼저 고칠 것 3개
