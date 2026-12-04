@@ -76,7 +76,7 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
   const [assignmentResult,attendanceResult,inviteResult,bankResult,payoutResult,messageResult,readResult,graceResult] = await Promise.all([
     readAllRows(() => sb.from('gig_assignments').select('id,staff_id,title,starts_on,ends_on,work_weekdays,start_time,end_time,status,source')
       .eq('facility_id', facilityId).lte('starts_on', until).gte('ends_on', addDays(today, -1)).in('status', ['planned','active'])),
-    readAllRows(() => sb.from('staff_attendances').select('id,staff_id,work_date,status,check_in_at,check_out_at,missing_checkout_at')
+    readAllRows(() => sb.from('staff_attendances').select('id,staff_id,work_date,status,check_in_at,check_out_at,missing_checkout_at,gig_assignment_id,scheduled_start,scheduled_end,work_title_snapshot')
       .eq('facility_id', facilityId).lte('work_date', today).or(`work_date.eq.${today},status.in.(working,late,checkout_pending)`)),
     sb.from('facility_staff_invites').select('staff_id').eq('facility_id', facilityId).eq('status', 'pending').gt('expires_at', new Date().toISOString()).in('staff_id', staffIds),
     sb.from('gig_bank_account_shares').select('staff_id').eq('facility_id', facilityId).in('staff_id', staffIds),
@@ -92,7 +92,7 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
   const assignments = ((assignmentResult.data ?? []) as AssignmentRow[]).sort((a,b) => a.starts_on.localeCompare(b.starts_on));
   const assignmentsByStaff = new Map<string, AssignmentRow[]>();
   for (const row of assignments) (assignmentsByStaff.get(row.staff_id) ?? assignmentsByStaff.set(row.staff_id, []).get(row.staff_id)!).push(row);
-  const attendances = (attendanceResult.data ?? []) as Array<{ staff_id:string;work_date:string;status:string;check_in_at:string|null;check_out_at:string|null;missing_checkout_at?:string|null }>;
+  const attendances = (attendanceResult.data ?? []) as Array<{ staff_id:string;work_date:string;status:string;check_in_at:string|null;check_out_at:string|null;missing_checkout_at?:string|null;gig_assignment_id?:string|null;scheduled_start?:string|null;scheduled_end?:string|null;work_title_snapshot?:string|null }>;
   // Keep yesterday's overnight work and unresolved checkout visible after midnight.
   const todayAttendance = new Map<string, typeof attendances[number]>();
   const attendancePriority = (row: typeof attendances[number]) => row.status === 'checkout_pending' ? 0 : ['working','late'].includes(row.status) && !row.check_out_at ? 1 : 2;
@@ -129,7 +129,8 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
   const workers: GigOperationWorker[] = (staffRows ?? []).map((staff) => {
     const rows = assignmentsByStaff.get(staff.id) ?? [];
     const attendance = todayAttendance.get(staff.id);
-    const assignment = assignmentOn(rows, attendance?.work_date ?? today);
+    const assignment = (attendance?.gig_assignment_id ? rows.find(row => row.id === attendance.gig_assignment_id) : null)
+      ?? assignmentOn(rows, attendance?.work_date ?? today);
     const next = rows.flatMap((row) => Array.from({length:7},(_,index)=>addDays(today,index)).filter((date)=>assignmentOn([row],date)).map((date)=>({date,row}))).sort((a,b)=>a.date.localeCompare(b.date))[0] ?? null;
     const linked = Boolean(staff.worker_id);
     const bankShared = bankSet.has(staff.id);
@@ -152,10 +153,10 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
     }
     else if (due > 0) { status=bankShared?'pay':'bank';statusLabel=bankShared?'지급 확인 필요':'계좌 전달 대기'; }
     return {
-      staffId: staff.id,assignmentId: assignment?.id ?? next?.row.id ?? null,name: staff.name,
-      title: assignment?.title ?? next?.row.title ?? staff.department ?? '단기 근무',workerLinked:linked,invitePending:inviteSet.has(staff.id),
-      startTime:(assignment?.start_time ?? next?.row.start_time ?? staff.default_start_time).slice(0,5),
-      endTime:(assignment?.end_time ?? next?.row.end_time ?? staff.default_end_time).slice(0,5),
+      staffId: staff.id,assignmentId: attendance?.gig_assignment_id ?? assignment?.id ?? next?.row.id ?? null,name: staff.name,
+      title: attendance?.work_title_snapshot ?? assignment?.title ?? next?.row.title ?? staff.department ?? '단기 근무',workerLinked:linked,invitePending:inviteSet.has(staff.id),
+      startTime:(attendance?.scheduled_start ?? assignment?.start_time ?? next?.row.start_time ?? staff.default_start_time).slice(0,5),
+      endTime:(attendance?.scheduled_end ?? assignment?.end_time ?? next?.row.end_time ?? staff.default_end_time).slice(0,5),
       status,statusLabel,checkInAt:attendance?.check_in_at ?? null,checkOutAt:attendance?.check_out_at ?? null,
       bankShared,unpaidDays:due,unreadMessages:unread.get(staff.id) ?? 0,nextDate:next?.date ?? null,
     };

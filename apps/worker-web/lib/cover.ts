@@ -43,12 +43,14 @@ function failure(error: { message?: string } | null, fallback: string): CoverRes
 
 export async function listMyCovers(): Promise<MyCover[]> {
   const { data, error } = await supabase.rpc('list_my_shift_covers');
-  return error ? [] : ((data ?? []) as MyCover[]);
+  if (error) throw error;
+  return (data ?? []) as MyCover[];
 }
 
 export async function listClaimableCovers(): Promise<ClaimableCover[]> {
   const { data, error } = await supabase.rpc('list_claimable_shift_covers');
-  return error ? [] : ((data ?? []) as ClaimableCover[]);
+  if (error) throw error;
+  return (data ?? []) as ClaimableCover[];
 }
 
 export async function requestCover(applicationId: string, reason: string): Promise<CoverResult> {

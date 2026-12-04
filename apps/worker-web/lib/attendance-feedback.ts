@@ -28,6 +28,8 @@ export function attendanceFailureText(message: string | undefined, gig: boolean)
 export type GigAttendanceRecord = {
   staff_id: string; work_date: string; check_in_at: string | null; check_out_at: string | null;
   status?: string; break_minutes?: number; missing_checkout_at?: string | null;
+  gig_assignment_id?: string | null; scheduled_start?: string | null; scheduled_end?: string | null;
+  pay_basis_snapshot?: string | null; pay_rate_snapshot?: number | null; work_title_snapshot?: string | null;
 };
 
 // 지난 근무일의 조기 퇴근 승인 대기 — 사장님이 처리할 일이라 지금 기록으로 잡지 않는다(잡으면 '승인 대기'만 보여 오늘 '출근하기' 버튼이 사라진다).

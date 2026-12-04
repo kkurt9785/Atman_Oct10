@@ -1,6 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
-import { hoursText, payoutDateKST, periodText, sharePayoutStatement, won, type PayoutStatement } from '@/lib/pay-statement';
+import { payItemLabel, hoursText, payoutDateKST, periodText, sharePayoutStatement, won, type PayoutStatement } from '@/lib/pay-statement';
 
 // 지급 한 건 — 누르면 '왜 이 금액인지'(시간 × 시급 − 공제)를 펼치고 명세를 공유한다
 export function PayoutDetail({ statement, right }: { statement: PayoutStatement; right?: React.ReactNode }) {
@@ -23,7 +23,7 @@ export function PayoutDetail({ statement, right }: { statement: PayoutStatement;
     {right && <div className="mt-2 flex flex-wrap items-center gap-2">{right}</div>}
     {open && <div id={detailId} className="mt-3 rounded-xl bg-bg p-3 text-[0.8125rem] leading-5 text-ink">
       <dl className="divide-y divide-line">
-        <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">계산</dt><dd className="text-right font-bold">{s.payBasis === 'hourly' ? `시급 ${won(s.payRate)} × ${hoursText(s.workedMinutes)}` : s.payBasis === 'daily' ? `일급 ${won(s.payRate)} × ${s.workedDays}일` : `월 정액 ${won(s.payRate)}`}</dd></div>
+        <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">계산</dt><dd className="text-right font-bold">{s.calculationItems?.length ? s.calculationItems.map((item, index) => <div key={index}>{payItemLabel(item)}<span className="ml-2">{won(item.amount)}</span></div>) : s.payBasis === 'hourly' ? `시급 ${won(s.payRate)} × ${hoursText(s.workedMinutes)}` : s.payBasis === 'daily' ? `일급 ${won(s.payRate)} × ${s.workedDays}일` : `월 정액 ${won(s.payRate)}`}</dd></div>
         <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">세전</dt><dd className="font-bold">{won(s.amount)}</dd></div>
         <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">공제</dt><dd className={`font-bold ${s.withholdingAmount > 0 ? 'text-red-600' : ''}`}>{s.withholdingAmount > 0 ? `사업소득 3.3% −${won(s.withholdingAmount)}` : '없음'}</dd></div>
         <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">실지급</dt><dd className="text-[0.9375rem] font-extrabold text-primary">{won(s.netAmount)}</dd></div>

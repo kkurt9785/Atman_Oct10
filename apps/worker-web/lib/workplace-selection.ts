@@ -17,9 +17,10 @@ export function selectWorkplaceShift<T extends Shift>(rows: T[], today: string, 
 export function isOpenAttendance(row: { check_in_at: string | null; check_out_at: string | null; missing_checkout_at?: string | null }) {
   return Boolean(row.check_in_at && !row.check_out_at && !row.missing_checkout_at);
 }
-export function currentStaffAttendance<T extends { staff_id: string; check_in_at: string | null; check_out_at: string | null; work_date: string; missing_checkout_at?: string | null }>(monthly: T[], open: T[], today: string) {
+export function currentStaffAttendance<T extends { staff_id: string; check_in_at: string | null; check_out_at: string | null; work_date: string; missing_checkout_at?: string | null; status?: string }>(monthly: T[], open: T[], today: string) {
   const result: Record<string,T> = {};
-  for (const row of open) if (isOpenAttendance(row) && !result[row.staff_id]) result[row.staff_id] = row;
+  // 지난 조기 퇴근은 관리자 승인 대상이다. 오늘 출근을 가리지 않되 정상 야간 근무는 계속 퇴근할 수 있다.
+  for (const row of open) if (isOpenAttendance(row) && !(row.status === 'checkout_pending' && row.work_date < today) && !result[row.staff_id]) result[row.staff_id] = row;
   for (const row of monthly) if (row.work_date === today && !result[row.staff_id]) result[row.staff_id] = row;
   return result;
 }

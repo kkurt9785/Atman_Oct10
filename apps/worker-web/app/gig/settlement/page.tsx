@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { roundPay } from '@/lib/shared/gig-pay/shift-pay';
+import { calculateRecordedPay, withLedgerTerms, type PayItem } from '@/lib/shared/gig-pay/recorded-pay';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { GigInviteAction } from '@/components/invite/GigInviteAction';
+import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { isGigLink } from '@/lib/worker-mode';
 import { BankAccount, type BankAccountValue } from '@/components/onboarding/BankAccount';
 import { MyAttendanceCalendar } from '@/components/attendance/MyAttendanceCalendar';
@@ -22,13 +23,14 @@ type Staff = {
   terms_snapshot?: { payBasis?: string | null; payRate?: number | null; startTime?: string | null; endTime?: string | null; breakMinutes?: number | null; acceptedAt?: string | null } | null;
   terms_snapshot_at?: string | null;
 };
-type AttendanceRow = { work_date: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null; status: string };
+type AttendanceRow = { id: string; pay_basis_snapshot?: string | null; pay_rate_snapshot?: number | null; work_date: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null; status: string };
 type Bank = { id: string; bank_name: string | null; account_number_last4: string | null };
 type Share = { staff_id: string; bank_account_id: string; shared_at: string };
 type Payout = {
   id: string; staff_id: string; period_start: string; period_end: string; worked_days: number; worked_minutes: number;
   pay_basis: string; pay_rate: number; amount: number; withholding_amount: number | null; net_amount: number | null;
   status: 'scheduled' | 'paid' | 'cancelled'; pay_at: string | null; paid_at: string | null;
+  attendance_ids: string[] | null; covered_until: string | null; calculation_items?: PayItem[];
   worker_confirm_status: 'received' | 'missing' | null; worker_confirmed_at: string | null;
 };
 const WEEKDAY = ['', '월', '화', '수', '목', '금', '토', '일'];
@@ -40,6 +42,7 @@ const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 export default function GigSettlementPage() {
   const [staffList, setStaffList] = useState<Staff[]>([]);
+  const [userId, setUserId] = useState('');
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [workerName, setWorkerName] = useState('');
   const [bank, setBank] = useState<Bank | null>(null);
@@ -84,7 +87,9 @@ export default function GigSettlementPage() {
     if (workerError || staffError) throw new Error('근무지 정보를 불러오지 못했어요. 다시 시도해 주세요.');
     const linked = ((staffRows ?? []) as Staff[]).filter(isGigLink);
     setStaffList(linked);
-    setSelectedStaffId(linked[0]?.id ?? '');
+    setUserId(user.id);
+    const savedId = selectedGigStaff(user.id);
+    setSelectedStaffId(linked.find(item => item.id === savedId)?.id ?? linked[0]?.id ?? '');
     setWorkerName(worker?.name ?? user.user_metadata?.profile_nickname ?? '');
     if (!worker?.id || linked.length === 0) { setLoading(false); return; }
     const staffIds = linked.map((item) => item.id);
@@ -92,7 +97,7 @@ export default function GigSettlementPage() {
       supabase.from('worker_bank_accounts').select('id,bank_name,account_number_last4')
         .eq('worker_id', worker.id).eq('is_primary', true).is('deleted_at', null).maybeSingle(),
       supabase.from('gig_bank_account_shares').select('staff_id,bank_account_id,shared_at').in('staff_id', staffIds),
-      supabase.from('gig_payouts').select('id,staff_id,period_start,period_end,worked_days,worked_minutes,pay_basis,pay_rate,amount,withholding_amount,net_amount,status,pay_at,paid_at,worker_confirm_status,worker_confirmed_at')
+      supabase.from('gig_payouts').select('id,staff_id,period_start,period_end,worked_days,worked_minutes,pay_basis,pay_rate,amount,withholding_amount,net_amount,status,pay_at,paid_at,worker_confirm_status,worker_confirmed_at,attendance_ids,covered_until,calculation_items')
         .in('staff_id', staffIds).neq('status', 'cancelled').order('created_at', { ascending: false }),
     ]);
     if (!active) return;
@@ -127,7 +132,7 @@ export default function GigSettlementPage() {
     let active = true;
     setAttendanceError('');
     setAttendanceStaffId('');
-    void supabase.from('staff_attendances').select('work_date,check_in_at,check_out_at,break_minutes,status')
+    void supabase.from('staff_attendances').select('id,work_date,check_in_at,check_out_at,break_minutes,status,pay_basis_snapshot,pay_rate_snapshot')
       .eq('staff_id', staff.id).gte('work_date', attendanceStart).lte('work_date', attendanceEnd)
       .then(({ data, error }) => {
         if (!active) return;
@@ -140,8 +145,9 @@ export default function GigSettlementPage() {
   }, [staff?.id, attendanceStart, attendanceEnd, reloadKey]);
   const month = useMemo(() => {
     const { minutes, days } = summarizeAttendancePeriod(monthRows, monthStart, monthEnd);
-    const rate = Number(staff?.pay_rate ?? 0);
-    const expected = staff?.pay_basis === 'hourly' ? roundPay(minutes, rate) : staff?.pay_basis === 'daily' ? days * rate : 0;
+    const recordedRows = monthRows.map(row => withLedgerTerms(row, selectedPayouts));
+    const calculated = calculateRecordedPay(recordedRows.filter(row => row.work_date >= monthStart && row.work_date <= monthEnd));
+    const expected = calculated.unresolvedIds.length ? null : calculated.amount;
     const received = selectedPayouts.filter((p) => {
       const date = payoutDateKST(p.paid_at, p.pay_at);
       return p.status === 'paid' && date >= monthStart && date <= monthEnd;
@@ -149,7 +155,8 @@ export default function GigSettlementPage() {
     // Include the entire week even at a month boundary; this is a reference,
     // not a determination of contractual hours or holiday-pay eligibility.
     const { minutes: weekMinutes } = summarizeAttendancePeriod(monthRows, week.start, week.end);
-    const holiday = staff?.pay_basis === 'hourly' ? weeklyHolidayPay(weekMinutes, rate) : 0;
+    const weekPay = calculateRecordedPay(recordedRows.filter(row => row.work_date >= week.start && row.work_date <= week.end));
+    const holiday = !weekPay.unresolvedIds.length && weekPay.items.length === 1 && weekPay.items[0].payBasis === 'hourly' ? weeklyHolidayPay(weekMinutes, weekPay.items[0].payRate) : 0;
     return { minutes, days, expected, received, weekMinutes, holiday };
   }, [monthRows, staff, selectedPayouts, monthStart, monthEnd, week.start, week.end]);
   // 입금 확인 — 사장님 지급 화면에 ✓/⚠ 로 표시된다
@@ -170,7 +177,7 @@ export default function GigSettlementPage() {
   const toStatement = (item: Payout, owner: Staff | null = staff): PayoutStatement => ({
     facilityName: (owner && facilityOf(owner)?.name) ?? '', workerName: owner?.name ?? workerName, periodStart: item.period_start, periodEnd: item.period_end,
     workedDays: item.worked_days, workedMinutes: item.worked_minutes, payBasis: item.pay_basis, payRate: item.pay_rate,
-    amount: item.amount, withholdingAmount: item.withholding_amount ?? 0, netAmount: item.net_amount ?? item.amount, status: item.status, payAt: item.pay_at, paidAt: item.paid_at,
+    calculationItems: item.calculation_items ?? [], amount: item.amount, withholdingAmount: item.withholding_amount ?? 0, netAmount: item.net_amount ?? item.amount, status: item.status, payAt: item.pay_at, paidAt: item.paid_at,
   });
 
   async function saveBank(value: BankAccountValue) {
@@ -219,7 +226,7 @@ export default function GigSettlementPage() {
           <PayoutDetail key={confirmFirst.id} defaultOpen statement={toStatement(confirmFirst, confirmFirstOwner)} confirm={{ status: confirmFirst.worker_confirm_status, onConfirm: (received) => confirmPayout(confirmFirst.id, received) }} right={<span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-600">지급 완료</span>} />
         </section>}
 
-        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => setSelectedStaffId(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
+        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => { rememberGigStaff(userId, event.target.value); setSelectedStaffId(event.target.value); }} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <p className="text-[11px] font-extrabold text-primary">기본 계약 조건</p>
@@ -236,7 +243,7 @@ export default function GigSettlementPage() {
             : attendanceError ? <div className="mt-4"><p role="alert" className="text-[12px] text-red-600">{attendanceError}</p><button type="button" onClick={() => setReloadKey(key => key + 1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[12px] font-bold">다시 불러오기</button></div> : <>
           <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-bg p-3 text-center">
             <div><p className="text-[11px] text-sub">이번 달 근무</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{hoursText(month.minutes)}</p><p className="text-[10px] text-sub">{month.days}일</p></div>
-            <div><p className="text-[11px] text-sub">예상 세전</p><p className="mt-0.5 text-[13px] font-extrabold text-primary">{won(month.expected)}</p><p className="text-[10px] text-sub">{staff.pay_basis === 'hourly' ? '시간 × 시급' : staff.pay_basis === 'daily' ? '일수 × 일급' : '-'}</p></div>
+            <div><p className="text-[11px] text-sub">예상 세전</p><p className="mt-0.5 text-[13px] font-extrabold text-primary">{month.expected === null ? '급여 기준 확인 중' : won(month.expected)}</p><p className="text-[10px] text-sub">근무별 적용 단가 합산</p></div>
             <div><p className="text-[11px] text-sub">지급 완료 기록</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{won(month.received)}</p><p className="text-[10px] text-sub">실제 입금은 별도 확인</p></div>
           </div>
           {month.holiday > 0

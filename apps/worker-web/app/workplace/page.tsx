@@ -24,7 +24,7 @@ type FacilityRef={id:string;name:string};
 type Staff = { id:string; name:string; default_start_time:string; default_end_time:string; weekday_hours?:WeekdayHours|null; facilities:FacilityRef|FacilityRef[] };
 const STAFF_FIELDS='id,name,worker_kind,default_start_time,default_end_time,facilities!facility_id(id,name)';
 type Leave = { id:string; leave_type:string; start_date:string; end_date:string; requested_minutes:number; status:string; half_day_period?:string|null };
-type AttendanceState={staff_id:string;check_in_at:string|null;check_out_at:string|null;work_date:string;status?:string;break_minutes?:number;missing_checkout_at?:string|null};
+type AttendanceState={scheduled_start?:string|null;scheduled_end?:string|null;staff_id:string;check_in_at:string|null;check_out_at:string|null;work_date:string;status?:string;break_minutes?:number;missing_checkout_at?:string|null};
 type ShiftAttendanceRef={checkout_requested_at:string|null};
 type ShiftTarget={id:string;checked_in_at:string|null;checked_out_at:string|null;shift_attendances?:ShiftAttendanceRef|ShiftAttendanceRef[];shifts:{shift_date:string;start_time:string;end_time:string;facilities:FacilityRef|FacilityRef[]}|Array<{shift_date:string;start_time:string;end_time:string;facilities:FacilityRef|FacilityRef[]}>};
 // 근무 시작·종료까지 남은 분(지났으면 음수). 종료가 시작보다 이르면 익일(야간) 근무라 종료를 다음 날로 본다.
@@ -55,6 +55,9 @@ function WorkplaceContent() {
   const [leaveType,setLeaveType]=useState('annual');
   const [leaves,setLeaves]=useState<Leave[]>([]);
   const [leaveMinutes,setLeaveMinutes]=useState(0);
+  const [leaveStaffId,setLeaveStaffId]=useState('');
+  const [leaveLoadError,setLeaveLoadError]=useState('');
+  const [leaveRetry,setLeaveRetry]=useState(0);
   const [attendance,setAttendance]=useState<Record<string,AttendanceState>>({});
   const [shiftTarget,setShiftTarget]=useState<ShiftTarget|null>(null);
   const [attendanceModes,setAttendanceModes]=useState<Record<string,AttendanceMode>>({});
@@ -107,7 +110,7 @@ function WorkplaceContent() {
       const kstNow=new Date(Date.now()+9*60*60*1000);
       const since=new Date(Date.UTC(kstNow.getUTCFullYear(),kstNow.getUTCMonth(),1)).toISOString().slice(0,10);
       const todayStr=kstNow.toISOString().slice(0,10);
-      const fields='staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at';
+      const fields='staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at,scheduled_start,scheduled_end';
       const [monthly,open]=await Promise.all([
         supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).gte('work_date',since).order('work_date',{ascending:false}),
         supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).not('check_in_at','is',null).is('check_out_at',null).order('work_date',{ascending:false}),
@@ -191,30 +194,45 @@ function WorkplaceContent() {
     setMessage('연차 신청을 취소했어요. 기록은 내역에 남아 있어요.');
   }
 
-  useEffect(()=>{void (async()=>{
-    if(!selectedStaffId){setLeaveMinutes(0);setLeaves([]);return;}
-    const year=new Date().getFullYear();
-    const [{data:balance},{data:requests}]=await Promise.all([
-      supabase.from('staff_leave_balances').select('granted_minutes,used_minutes').eq('staff_id',selectedStaffId).eq('leave_year',year).maybeSingle(),
-      supabase.from('staff_leave_requests').select('*').eq('staff_id',selectedStaffId).order('created_at',{ascending:false}).limit(5),
-    ]);
-    setLeaveMinutes(Math.max(0,Number(balance?.granted_minutes??0)-Number(balance?.used_minutes??0)));
-    setLeaves((requests??[]) as Leave[]);
-  })();},[selectedStaffId]);
+  useEffect(()=>{
+    let active=true;
+    setLeaveStaffId('');setLeaveLoadError('');setLeaveMinutes(0);setLeaves([]);setCancelTarget('');
+    if(!selectedStaffId)return;
+    void (async()=>{
+      try {
+        const year=Number(new Date(Date.now()+9*60*60*1000).toISOString().slice(0,4));
+        const [{data:balance,error:balanceError},{data:requests,error:requestsError}]=await Promise.all([
+          supabase.from('staff_leave_balances').select('granted_minutes,used_minutes').eq('staff_id',selectedStaffId).eq('leave_year',year).maybeSingle(),
+          supabase.from('staff_leave_requests').select('*').eq('staff_id',selectedStaffId).order('created_at',{ascending:false}).limit(5),
+        ]);
+        if(!active)return;
+        if(balanceError||requestsError)throw balanceError??requestsError;
+        setLeaveMinutes(Math.max(0,Number(balance?.granted_minutes??0)-Number(balance?.used_minutes??0)));
+        setLeaves((requests??[]) as Leave[]);
+      } catch {
+        if(active)setLeaveLoadError('연차 정보를 불러오지 못했어요. 연결 상태를 확인하고 다시 불러와 주세요.');
+      } finally {
+        if(active)setLeaveStaffId(selectedStaffId);
+      }
+    })();
+    return()=>{active=false;};
+  },[selectedStaffId,leaveRetry]);
 
   const staff=staffList.find(item=>item.id===selectedStaffId)??null;
   const staffFacility=staff ? facilityOf(staff) : null;
   const facility=staffFacility?.name??'';
   const staffAttendanceMode=staffFacility?.id?attendanceModes[staffFacility.id]??'gps_or_qr':'gps_or_qr';
+  const workroomHref=staffFacility?.id?`/workroom?facility=${encodeURIComponent(staffFacility.id)}`:'/workroom';
+  const leaveCurrent=leaveStaffId===selectedStaffId;
   const currentAttendance=staff?attendance[staff.id]:null;
   // 오늘(열린 기록이 있으면 그 근무일) 예정 시간. 요일별 시간이 있으면 그 값 — 서버 판정과 같은 순서(근무일은 기본 시간으로, 시간은 그 요일 값으로)
   const todayHours=staff?staffHoursOn(staff,currentAttendance?.work_date??staffWorkDate(staff)):null;
   const staffWindowLine=staff&&todayHours&&staffFacility?.id&&!currentAttendance?.check_out_at&&currentAttendance?.status!=='checkout_pending'&&staffAttendanceMode!=='admin'
-    ?attendanceWindowLine(attendanceWindow(todayHours.start,todayHours.end,windowSettings[staffFacility.id]),currentAttendance?.check_in_at?'check_out':'check_in'):null;
+    ?attendanceWindowLine(attendanceWindow(currentAttendance?.scheduled_start??todayHours.start,currentAttendance?.scheduled_end??todayHours.end,windowSettings[staffFacility.id]),currentAttendance?.check_in_at?'check_out':'check_in'):null;
   // 워크룸·급여 바로가기는 출퇴근 버튼 아래에 둔다 — 들어오자마자 버튼이 보여야 한다(2026-11-10 근태 화면 정리).
   // 직원에게 급여는 여기서 한 번에 닿아야 한다 — 예전엔 내 정보 > 급여로만 갔고 그마저 단기 근무 지급만 보였다(11/10 치과 QA P1-11)
   const quickLinks=staffList.length>0?<div className="mt-3 grid grid-cols-2 gap-3">
-    <Link href="/workroom" className="flex min-h-[64px] flex-col justify-center rounded-2xl bg-white px-4 py-3 shadow-sm active:bg-bg"><b className="text-[14px] text-ink">사업장 대화방 <span className="text-primary">→</span></b><span className="mt-0.5 text-[11px] text-sub">공지·근무 대화</span></Link>
+    <Link href={workroomHref} className="flex min-h-[64px] flex-col justify-center rounded-2xl bg-white px-4 py-3 shadow-sm active:bg-bg"><b className="text-[14px] text-ink">사업장 대화방 <span className="text-primary">→</span></b><span className="mt-0.5 text-[11px] text-sub">공지·근무 대화</span></Link>
     <Link href="/earnings" className="flex min-h-[64px] flex-col justify-center rounded-2xl bg-white px-4 py-3 shadow-sm active:bg-bg"><b className="text-[14px] text-ink">이번 달 예상 급여 <span className="text-primary">→</span></b><span className="mt-0.5 text-[11px] text-sub">확정 근태 기준 · 세전</span></Link>
   </div>:null;
   return <main className="min-h-screen bg-bg px-4 pt-4 pb-28">
@@ -236,7 +254,7 @@ function WorkplaceContent() {
         <section className="mt-5 bg-white rounded-2xl p-5 shadow-sm"><p className="font-extrabold text-[18px]">{facility}</p><p className="text-[13px] text-sub mt-1">{staff.name} · {todayHours?.custom?'오늘 근무':'기본 근무'} {(todayHours?.start??staff.default_start_time).slice(0,5)}~{(todayHours?.end??staff.default_end_time).slice(0,5)}</p>
           {staffList.length>1&&<label className="block mt-4 text-[12px] text-sub">출퇴근할 직장<select value={selectedStaffId} onChange={e=>setSelectedStaffId(e.target.value)} className="mt-1 w-full h-11 rounded-xl border border-line bg-white px-3">{staffList.map(item=>{const name=facilityOf(item)?.name;return <option key={item.id} value={item.id}>{name??'사업장'} · {item.name}</option>;})}</select></label>}
           <div className="mt-4 rounded-xl bg-bg p-3"><p className="text-[17px] font-extrabold text-ink">{staffAttendanceFact(currentAttendance)}</p>{staffWindowLine&&<p className="mt-1 text-[13px] font-bold text-primary">{staffWindowLine}</p>}{attendancePolicyNote(staffAttendanceMode)&&<p className="mt-1 text-[12px] leading-5 text-sub">{attendancePolicyNote(staffAttendanceMode)}</p>}</div>
-          {!currentAttendance?.check_out_at&&currentAttendance?.status!=='checkout_pending'&&<TouchToCheckButton key={staff.id+':'+(currentAttendance?.check_in_at?'check_out':'check_in')} targetType="staff" targetId={staff.id} action={currentAttendance?.check_in_at?'check_out':'check_in'} qrToken={attendanceToken} mode={staffAttendanceMode} onSuccess={(response:AttendanceResult)=>{const now=new Date().toISOString();const checkingOut=Boolean(currentAttendance?.check_in_at);setAttendance(current=>({...current,[staff.id]:{...(current[staff.id]??{staff_id:staff.id,work_date:new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10),check_in_at:null,check_out_at:null}),...(checkingOut?(response.status==='pending'?{status:'checkout_pending'}:{check_out_at:response.checkOutAt??now,status:'completed'}):{check_in_at:response.checkInAt??now,status:'working'})}}));setRefreshKey(k=>k+1);}}/>}
+          {!currentAttendance?.check_out_at&&currentAttendance?.status!=='checkout_pending'&&<TouchToCheckButton key={staff.id+':'+(currentAttendance?.check_in_at?'check_out':'check_in')} targetType="staff" targetId={staff.id} action={currentAttendance?.check_in_at?'check_out':'check_in'} qrToken={attendanceToken} mode={staffAttendanceMode} helpHref={workroomHref} onSuccess={(response:AttendanceResult)=>{const now=new Date().toISOString();const checkingOut=Boolean(currentAttendance?.check_in_at);setAttendance(current=>({...current,[staff.id]:{...(current[staff.id]??{staff_id:staff.id,work_date:new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10),check_in_at:null,check_out_at:null}),...(checkingOut?(response.status==='pending'?{status:'checkout_pending'}:{check_out_at:response.checkOutAt??now,status:'completed'}):{check_in_at:response.checkInAt??now,status:'working'})}}));setRefreshKey(k=>k+1);}}/>}
           {currentAttendance?.status==='checkout_pending'&&<p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] font-bold text-amber-700">조기 퇴근 승인 대기 중이에요. 관리자가 승인하면 근무시간이 확정돼요.</p>}
           {currentAttendance?.check_out_at&&<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-[13px] font-bold text-emerald-700">오늘 출퇴근이 완료됐어요.</p>}
           {attendanceToken&&<p className="mt-2 text-center text-[11px] font-bold text-primary">QR을 확인했어요. 아직 기록 전이에요. 위 버튼을 1초 길게 눌러 주세요.</p>}
@@ -251,7 +269,8 @@ function WorkplaceContent() {
           <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey}/></div>
           <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청하세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
         </section>}
-        {tab==='leave'&&<section className="mt-3 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{formatLeaveAmount(leaveMinutes)}</b></div></div>
+        {tab==='leave'&&<section className="mt-3 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
+          {!leaveCurrent?<p role="status" className="mt-4 text-[13px] text-sub">연차 정보를 확인하고 있어요...</p>:leaveLoadError?<div className="mt-4"><p role="alert" className="text-[13px] text-red-600">{leaveLoadError}</p><button type="button" onClick={()=>setLeaveRetry(value=>value+1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[13px] font-bold text-primary">다시 불러오기</button></div>:<>
           <form action={requestLeave} className="grid grid-cols-2 gap-3 mt-4">
             <label className="col-span-2 text-[12px] text-sub">유형<select name="leave_type" value={leaveType} onChange={e=>setLeaveType(e.target.value)} className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
             {leaveType==='hourly'&&<label className="col-span-2 text-[12px] text-sub">사용 시간<select name="hourly_minutes" className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{[1,2,3,4,5,6,7].map(h=><option key={h} value={h*60}>{h}시간</option>)}</select></label>}
@@ -262,6 +281,7 @@ function WorkplaceContent() {
           </form>
           {leaves.length>0&&<div className="mt-5 border-t border-line pt-4"><p className="text-[13px] font-bold">최근 신청</p><div className="mt-2 divide-y divide-line">{leaves.map(l=><div key={l.id} className="py-2.5 text-[12px]"><div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{leaveRequestLine(l)}</span><span className="flex shrink-0 items-center gap-2"><b className={l.status==='approved'?'text-success':l.status==='rejected'?'text-red-600':l.status==='cancelled'?'text-sub':'text-amber-600'}>{l.status==='approved'?'승인':l.status==='rejected'?'반려':l.status==='cancelled'?'취소됨':'대기'}</b>{l.status==='pending'&&cancelTarget!==l.id&&<button type="button" onClick={()=>setCancelTarget(l.id)} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-[12px] font-bold text-sub">취소</button>}</span></div>
             {l.status==='pending'&&cancelTarget===l.id&&<div role="group" aria-label="연차 신청 취소 확인" className="mt-2 rounded-xl bg-bg p-3"><p className="font-bold text-ink">이 휴가 신청을 취소할까요?</p><p className="mt-1 text-sub">취소하면 관리자 승인 대기에서 빠져요. 필요하면 다시 신청할 수 있어요.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>setCancelTarget('')} className="min-h-11 rounded-xl border border-line bg-white text-[13px] font-bold text-sub">그대로 두기</button><button type="button" onClick={()=>void cancelLeave(l.id)} className="min-h-11 rounded-xl bg-ink text-[13px] font-bold text-white">신청 취소</button></div></div>}</div>)}</div></div>}
+          </>}
         </section>}
       </>}
       {!staff&&quickLinks}

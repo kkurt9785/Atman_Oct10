@@ -1,7 +1,7 @@
 // 출퇴근 버튼을 누를 수 있는 시간 — 서버 record_unified_attendance 의 TIME_NOT_ALLOWED 판정을 그대로 옮긴다.
-//  · 기준 시각은 facility_staff.default_start_time / default_end_time (근무 건 시간이 아니다 — 서버가 그렇게 판정한다)
+//  · 출근은 고른 배정의 시간, 퇴근은 출근 기록에 저장된 예정 시간을 넣는다
 //  · 허용 폭은 facility_attendance_settings 의 분 단위 값, 행이 없으면 서버 기본값 60/60/60/120
-//  · 근무일은 한국 시간 하루. 밤샘 근무(종료 ≤ 시작)는 종료 시각 전까지 전날 근무로 친다 — 그래서 창이 근무일 밖으로 넘치면 잘린다
+//  · 퇴근 가능 시간은 출근 기록에 이어지므로 자정이나 예정 종료 시각에서 자르지 않는다
 export type AttendanceWindowSettings = {
   check_in_before_minutes?: number | null;
   check_in_after_minutes?: number | null;
@@ -42,7 +42,7 @@ export function attendanceWindow(startTime: string | null | undefined, endTime: 
   };
   return {
     checkIn: range(start - setting(settings, 'check_in_before_minutes'), start + setting(settings, 'check_in_after_minutes')),
-    checkOut: range(endAt - setting(settings, 'check_out_before_minutes'), endAt + setting(settings, 'check_out_after_minutes')),
+    checkOut: `${clock(endAt - setting(settings, 'check_out_before_minutes'))}~${clock(endAt + setting(settings, 'check_out_after_minutes'))}`,
   };
 }
 

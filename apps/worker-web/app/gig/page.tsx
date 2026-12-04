@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { getSignedInUser } from '@/lib/auth-user';
 import { LinkedNotice } from '@/components/invite/LinkedNotice';
 import { TouchToCheckButton, type AttendanceMode, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
@@ -83,10 +84,11 @@ function GigLanding({ attendanceToken, facility }: { attendanceToken: string | n
 type FacilityRef = { id: string; name: string };
 type GigAssignment = {
   id: string; title: string; starts_on: string; ends_on: string; work_weekdays: number[];
-  start_time: string; end_time: string; status: string; source?: string;
+  start_time: string; end_time: string; pay_basis?: string | null; pay_rate?: number | null; status: string; source?: string;
 };
 type Staff = {
   id: string; name: string; default_start_time: string; default_end_time: string; worker_kind?: string | null;
+  pay_basis?: string | null; pay_rate?: number | null;
   contract_start?: string | null; contract_end?: string | null; work_weekdays?: number[] | null;
   facilities: FacilityRef | FacilityRef[];
   gig_assignments?: GigAssignment[] | null;
@@ -132,7 +134,9 @@ function GigTodayContent() {
   const qrFacility = params.get('facility');
   const legacyToken = params.get('token');
   const [staffList, setStaffList] = useState<Staff[]>([]);
+  const [userId, setUserId] = useState('');
   const [selectedStaffId, setSelectedStaffId] = useState('');
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
   const [attendance, setAttendance] = useState<Record<string, AttendanceState>>({});
   // 지난 근무일의 조기 퇴근이 아직 승인 대기인 근무지 — 오늘 카드에 한 줄로만 알린다
   const [pastPending, setPastPending] = useState<Record<string, boolean>>({});
@@ -151,6 +155,7 @@ function GigTodayContent() {
     try {
     const user = await getSignedInUser();
     if (!user) { setSignedOut(true); setLoading(false); return; }
+    setUserId(user.id);
     // 긱 셸 알림함은 탭에 없다 — 헤더 종 아이콘이 유일한 입구라 안 읽은 긱 알림 수를 같이 보여 준다
     void Promise.all([supabase.rpc('get_my_notifications', { p_limit: 30 }), loadWorkerShellContext(user).catch(() => null)])
       .then(([{ data: notices }, context]) => {
@@ -158,14 +163,17 @@ function GigTodayContent() {
         setUnreadCount(((notices ?? []) as Notice[]).filter((row) => !row.read_at && noticeBelongsTo(classifyNotice(row, context), 'gig')).length);
       }).catch(() => undefined);
     const { data, error: staffError } = await supabase.from('facility_staff')
-      .select('id,name,worker_kind,default_start_time,default_end_time,contract_start,contract_end,work_weekdays,facilities!facility_id(id,name),gig_assignments(id,title,starts_on,ends_on,work_weekdays,start_time,end_time,status,source)')
+      .select('id,name,worker_kind,pay_basis,pay_rate,default_start_time,default_end_time,contract_start,contract_end,work_weekdays,facilities!facility_id(id,name),gig_assignments(id,title,starts_on,ends_on,work_weekdays,start_time,end_time,pay_basis,pay_rate,status,source)')
       .neq('status', 'ended').order('created_at', { ascending: false });
     if(staffError)throw staffError;
     const all = (data ?? []) as Staff[];
     const linked = all.filter(isGigLink);
     setStaffList(linked);
     const requested = linked.find(item=>facilityOf(item)?.id===qrFacility);
-    setSelectedStaffId(requested?.id ?? linked[0]?.id ?? '');
+    const savedId = selectedGigStaff(user.id);
+    const preferred = requested ?? linked.find(item => item.id === savedId);
+    setSelectedStaffId(preferred?.id ?? linked[0]?.id ?? '');
+    if (requested) rememberGigStaff(user.id, requested.id);
     if(qrFacility&&!requested)setMessage('이 QR 현장에 연결된 근무가 없어요. 현장 이름과 초대 수락 여부를 확인해 주세요.');
     const { data: workerRow, error: workerError } = await supabase.from('workers').select('role').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle();
     if(workerError)throw workerError;
@@ -175,7 +183,7 @@ function GigTodayContent() {
       const [{ data: settings, error: settingsError }, { data: records, error: recordsError }] = await Promise.all([
         // 출퇴근 가능 시간(분)도 같은 행에서 읽는다 — 서버 판정과 같은 값으로 버튼 위에 미리 보여 준다
         supabase.from('facility_attendance_settings').select('facility_id,authentication_mode,check_in_before_minutes,check_in_after_minutes,check_out_before_minutes,check_out_after_minutes').in('facility_id', facilityIds),
-        supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at')
+        supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at,gig_assignment_id,scheduled_start,scheduled_end,pay_basis_snapshot,pay_rate_snapshot,work_title_snapshot')
           .in('staff_id', linked.map((item) => item.id)).gte('work_date', new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString().slice(0, 10)).order('work_date', { ascending: false }),
       ]);
       if(settingsError||recordsError)throw settingsError??recordsError;
@@ -185,7 +193,7 @@ function GigTodayContent() {
       const currentRecords=currentGigAttendances((records ?? []) as AttendanceState[], today);
       setAttendance(currentRecords);
       setPastPending(Object.fromEntries(((records ?? []) as AttendanceState[]).filter((row) => isPastPendingCheckout(row, today)).map((row) => [row.staff_id, true])));
-      if(!qrFacility){const next=linked.find(item=>currentRecords[item.id]?.check_in_at&&!currentRecords[item.id]?.check_out_at)??linked.find(item=>isScheduledToday(item));if(next)setSelectedStaffId(next.id);}
+      if(!qrFacility&&!preferred){const next=linked.find(item=>currentRecords[item.id]?.check_in_at&&!currentRecords[item.id]?.check_out_at)??linked.find(item=>isScheduledToday(item));if(next)setSelectedStaffId(next.id);}
     }
     if (legacyToken) setMessage('이전 정적 QR은 운영 종료됐어요. 사장님 화면의 동적 QR을 다시 스캔해 주세요.');
     } catch { setLoadError(true); }
@@ -195,16 +203,23 @@ function GigTodayContent() {
   const staff = staffList.find((item) => item.id === selectedStaffId) ?? staffList[0] ?? null;
   const facility = staff ? facilityOf(staff) : null;
   const current = staff ? attendance[staff.id] : null;
-  const assignment=staff?assignmentFor(staff,current?.work_date??kstDate()):null;
+  const workDate = current?.work_date ?? kstDate();
+  const workWeekday = new Date(`${workDate}T00:00:00Z`).getUTCDay() || 7;
+  const assignments = staff ? scheduleAssignments(staff).filter(item => ['planned', 'active'].includes(item.status) && item.starts_on <= workDate && item.ends_on >= workDate && item.work_weekdays.includes(workWeekday)) : [];
+  const assignment = current?.check_in_at ? (staff?.gig_assignments?.find(item => item.id === current.gig_assignment_id) ?? null)
+    : assignments.find(item => item.id === selectedAssignmentId) ?? assignments[0] ?? null;
+  const clockStart = current?.scheduled_start ?? assignment?.start_time ?? staff?.default_start_time;
+  const clockEnd = current?.scheduled_end ?? assignment?.end_time ?? staff?.default_end_time;
+  const appliedRate = current?.check_in_at ? current.pay_rate_snapshot : assignment?.pay_rate ?? staff?.pay_rate;
+  const appliedBasis = current?.check_in_at ? current.pay_basis_snapshot : assignment?.pay_rate ? assignment.pay_basis : staff?.pay_basis;
   const mode = facility?.id ? attendanceModes[facility.id] ?? 'gps_or_qr' : 'gps_or_qr';
   const scheduledToday = Boolean(staff && isScheduledToday(staff));
   const canRecord = Boolean(current?.check_in_at) || scheduledToday;
   const done = Boolean(current?.check_out_at);
   const pending = current?.status === 'checkout_pending';
-  // 누르기 전에 출퇴근 가능 시간을 알린다. 서버(record_unified_attendance)는 근무 건 시간이 아니라 근무자 기본 시간
-  // (default_start/end_time)과 근무지 설정의 앞뒤 허용 분으로 판정하므로 같은 값으로 계산한다.
-  const windowLine = staff && facility && canRecord && !done && !pending && mode !== 'admin'
-    ? attendanceWindowLine(attendanceWindow(staff.default_start_time, staff.default_end_time, windowSettings[facility.id]), current?.check_in_at ? 'check_out' : 'check_in')
+  // 출근은 고른 배정, 퇴근은 출근 때 저장한 예정 시간으로 안내한다.
+  const windowLine = staff && facility && clockStart && clockEnd && canRecord && !done && !pending && mode !== 'admin'
+    ? attendanceWindowLine(attendanceWindow(clockStart, clockEnd, windowSettings[facility.id]), current?.check_in_at ? 'check_out' : 'check_in')
     : null;
   const upcoming = staffList.flatMap(item => upcomingGigAssignments(item.gig_assignments ?? [], kstDate()).map(shift => ({ ...shift, staffId: item.id, facilityName: facilityOf(item)?.name ?? '근무지' })))
     .sort((a, b) => a.nextDate.localeCompare(b.nextDate) || a.start_time.localeCompare(b.start_time));
@@ -242,13 +257,15 @@ function GigTodayContent() {
           <GigInviteAction />
         </section>
       : <>
-        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => {setSelectedStaffId(event.target.value);setMessage('');}} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
+        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => {rememberGigStaff(userId, event.target.value);setSelectedStaffId(event.target.value);setMessage('');}} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 
         <section className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
-            <div><p className="text-[11px] font-extrabold tracking-[0.1em] text-primary">{scheduledToday || current?.check_in_at ? assignment?.title??'근무 예정' : '오늘 일정 없음'}</p><h2 className="mt-1 text-[20px] font-extrabold text-ink">{facility?.name ?? '근무지'}</h2>{(scheduledToday || current?.check_in_at) && <p className="mt-1 text-[13px] text-sub">{(assignment?.start_time??staff.default_start_time).slice(0, 5)} – {(assignment?.end_time??staff.default_end_time).slice(0, 5)}{assignment?.ends_on?` · ${assignment.ends_on}까지`:staff.contract_end?` · ${staff.contract_end}까지`:''}</p>}</div>
+            <div><p className="text-[11px] font-extrabold tracking-[0.1em] text-primary">{scheduledToday || current?.check_in_at ? current?.work_title_snapshot ?? assignment?.title ?? '근무 예정' : '오늘 일정 없음'}</p><h2 className="mt-1 text-[20px] font-extrabold text-ink">{facility?.name ?? '근무지'}</h2>{(scheduledToday || current?.check_in_at) && <p className="mt-1 text-[13px] text-sub">{(clockStart ?? '').slice(0, 5)} – {(clockEnd ?? '').slice(0, 5)}{assignment?.ends_on?` · ${assignment.ends_on}까지`:staff.contract_end?` · ${staff.contract_end}까지`:''}</p>}</div>
             <span className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold ${done ? 'bg-emerald-50 text-emerald-600' : pending ? 'bg-amber-50 text-amber-700' : current?.check_in_at ? 'bg-primary/10 text-primary' : 'bg-bg text-sub'}`}>{done ? '근무 완료' : pending ? '승인 대기' : current?.check_in_at ? '근무 중' : '출근 전'}</span>
           </div>
+          {!current?.check_in_at && assignments.length > 1 && <label className="mt-3 block text-xs font-bold text-sub">출근할 근무<select value={assignment?.id ?? ''} onChange={event => setSelectedAssignmentId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink">{assignments.map(item => <option key={item.id} value={item.id}>{item.title} · {item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</option>)}</select></label>}
+          {(scheduledToday || current?.check_in_at) && <p className="mt-3 text-[13px] font-bold text-ink">{appliedRate && appliedBasis ? `${appliedBasis === 'hourly' ? '시급' : appliedBasis === 'daily' ? '일급' : '월급'} ${Number(appliedRate).toLocaleString('ko-KR')}원 · 이 근무 적용` : '이 근무의 급여 기준은 사장님께 확인해 주세요.'}</p>}
           {windowLine && <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2 text-[12px] font-bold leading-5 text-primary">{windowLine}</p>}
 
           {(current?.check_in_at || current?.check_out_at) && <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-bg p-3 text-center"><div><p className="text-[10px] text-sub">출근</p><p className="mt-0.5 text-[15px] font-extrabold text-ink">{timeLabel(current.check_in_at)}</p></div><div><p className="text-[10px] text-sub">퇴근</p><p className="mt-0.5 text-[15px] font-extrabold text-ink">{timeLabel(current.check_out_at)}</p></div></div>}
@@ -258,6 +275,8 @@ function GigTodayContent() {
             : canRecord ? <div className="mt-4">
                 <TouchToCheckButton
                   key={`${staff.id}:${current?.check_in_at ? 'check_out' : 'check_in'}`} targetType="staff" targetId={staff.id}
+                  assignmentId={current?.check_in_at ? current.gig_assignment_id : assignment?.id} workDate={workDate}
+                  expectedPayRate={current?.check_in_at ? null : appliedRate} expectedPayBasis={current?.check_in_at ? null : appliedBasis}
                   action={current?.check_in_at ? 'check_out' : 'check_in'} qrToken={attendanceToken} mode={mode}
                   helpHref={`/gig/workroom${facility?.id ? `?facility=${encodeURIComponent(facility.id)}` : ''}`} prefillHelpDraft hideModeHint
                   onSuccess={(response: AttendanceResult) => {
@@ -265,10 +284,10 @@ function GigTodayContent() {
                     const checkingOut = Boolean(current?.check_in_at);
                     setMessage(response.status==='pending'?'조기 퇴근 승인을 요청했어요. 사장님 승인 후 근무시간이 확정돼요.':`${checkingOut?'퇴근':'출근'} 기록을 저장했어요.${!checkingOut&&(response.lateMinutes??0)>0?` 지각 ${response.lateMinutes}분으로 기록됐어요.`:''}`);
                     setAttendance((state) => ({ ...state, [staff.id]: {
-                      ...(state[staff.id] ?? { staff_id: staff.id, work_date: kstDate(), check_in_at: null, check_out_at: null }),
+                      ...(state[staff.id] ?? { staff_id: staff.id, work_date: workDate, check_in_at: null, check_out_at: null, gig_assignment_id: assignment?.id ?? null, scheduled_start: clockStart, scheduled_end: clockEnd, pay_basis_snapshot: appliedBasis, pay_rate_snapshot: appliedRate, work_title_snapshot: assignment?.title ?? '근무 예정' }),
                       ...(checkingOut
                         ? (response.status === 'pending' ? { status: 'checkout_pending' } : { check_out_at: response.checkOutAt ?? now, status: 'completed' })
-                        : { check_in_at: response.checkInAt ?? now, status: 'working' }),
+                        : { check_in_at: response.checkInAt ?? now, status: 'working', pay_rate_snapshot: response.payRate === undefined ? appliedRate : response.payRate, pay_basis_snapshot: response.payBasis === undefined ? appliedBasis : response.payBasis, scheduled_start: response.scheduledStart ?? clockStart, scheduled_end: response.scheduledEnd ?? clockEnd, work_title_snapshot: response.workTitle ?? assignment?.title ?? '근무 예정', gig_assignment_id: response.gigAssignmentId === undefined ? assignment?.id ?? null : response.gigAssignmentId, work_date: response.workDate ?? workDate }),
                     } }));
                   }}
                 />

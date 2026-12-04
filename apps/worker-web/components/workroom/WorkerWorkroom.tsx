@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackButton } from '@/components/BackButton';
 import { GigInviteAction } from '@/components/invite/GigInviteAction';
+import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isGigKind } from '@/lib/worker-mode';
@@ -73,6 +74,7 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
   const drafts = useRef(new Map<string, string>());
   useEffect(() => { setInput(drafts.current.get(selectedId) ?? ''); setError(''); setNotice(''); }, [selectedId]);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLElement>(null);
   const isGig = variant === 'gig';
 
   useEffect(() => { let active = true; setLoading(true); setRoomLoadFailed(false); setError(''); void (async () => {
@@ -104,7 +106,10 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
     }
     const filtered = all.filter((room) => isGigKind(room.worker_kind) === isGig);
     setRooms(filtered);
-    const next = filtered.find((room) => room.facility_id === requestedFacility)?.facility_id ?? filtered[0]?.facility_id ?? '';
+    const savedId = isGig ? selectedGigStaff(user.id) : null;
+    const matchingRoom = filtered.find(room => room.facility_id === requestedFacility);
+    const next = matchingRoom?.facility_id ?? filtered.find(room => savedId && room.staff_id === savedId)?.facility_id ?? filtered[0]?.facility_id ?? '';
+    if (isGig && matchingRoom?.staff_id) rememberGigStaff(user.id, matchingRoom.staff_id);
     // 초대 근무: 출퇴근 실패 카드의 '사장님께 확인 요청'에서 온 첫 문장을 입력칸에 채워 둔다 (보내기는 근무자가 직접)
     const prefill = isGig ? params.get('draft')?.trim().slice(0, 2000) : '';
     if (prefill && next && !drafts.current.has(next)) drafts.current.set(next, prefill);
@@ -157,7 +162,19 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
   }, [isGig, rooms, selectedId, loadMessages]);
 
   const newestMessage = messages.at(-1)?.id;
-  useEffect(() => { if (newestMessage) bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [newestMessage]);
+  useEffect(() => {
+    const bottom = bottomRef.current, composer = composerRef.current;
+    if (!newestMessage || !bottom || !composer) return;
+    // Reveal messages above the composer, demo banner and bottom navigation.
+    const reveal = () => {
+      bottom.style.scrollMarginBottom = `calc(${composer.offsetHeight + 12}px + var(--bottom-nav-height) + var(--demo-bar, 0px) + env(safe-area-inset-bottom))`;
+      bottom.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    };
+    reveal();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(composer);
+    return () => observer?.disconnect();
+  }, [newestMessage]);
 
   async function send() {
     const draft = input, body = draft.trim(), roomId = selectedId;
@@ -203,7 +220,11 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
     <header className="rounded-3xl bg-ink px-5 py-5 text-white shadow-btn">
       <div className="flex items-start justify-between gap-3"><h1 className="text-[25px] font-extrabold">{isGig ? '사장님과 근무 대화' : '사업장 대화방'}</h1>{selected&&<span className="mt-2 shrink-0 text-[11px] font-bold text-white/60">함께 {selected.member_count}명</span>}</div>
       <p className="mt-1 text-[12px] leading-5 text-white/65">{isGig ? '전화번호나 카톡 친구 추가 없이 공지, 출석 확인, 근무 대화를 한곳에 남겨요.' : '카톡 단체방 대신 공지, 출석 확인, 근무 대화, 출퇴근 기록을 한곳에 남겨요.'}</p>
-      {rooms.length > 1 && <select value={selectedId} onChange={(event)=>setSelectedId(event.target.value)} className="mt-4 h-11 w-full rounded-xl border border-white/10 bg-white/10 px-3 text-[13px] font-bold text-white outline-none">{rooms.map((room)=><option key={room.facility_id} value={room.facility_id} className="text-ink">{room.facility_name}{room.unread_count?` · 새 소식 ${room.unread_count}`:''}</option>)}</select>}
+      {rooms.length > 1 && <select aria-label="대화할 근무지" value={selectedId} onChange={(event) => {
+        const room = rooms.find(item => item.facility_id === event.target.value);
+        if (isGig && room?.staff_id) rememberGigStaff(userId, room.staff_id);
+        setSelectedId(event.target.value);
+      }} className="mt-4 h-11 w-full rounded-xl border border-white/10 bg-white/10 px-3 text-[13px] font-bold text-white outline-none">{rooms.map((room)=><option key={room.facility_id} value={room.facility_id} className="text-ink">{room.facility_name}{room.unread_count?` · 새 소식 ${room.unread_count}`:''}</option>)}</select>}
     </header>
 
     <Link href="/safety" className="mt-2 inline-flex min-h-11 items-center self-end text-[13px] font-bold text-sub underline">대화 안전·차단 관리</Link>
@@ -243,6 +264,6 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
         </div><div ref={bottomRef}/>
       </section>}
 
-    {selected&&<section className="sticky bottom-[calc(64px+var(--demo-bar,0px)+env(safe-area-inset-bottom))] mt-3 rounded-2xl border border-line bg-white p-3 shadow-card"><div className="flex items-end gap-2"><textarea aria-label="대화 메시지" value={input} disabled={messageLoading || !!messageError} onChange={(event)=>{ setInput(event.target.value); drafts.current.set(selectedId,event.target.value); }} onKeyDown={(event)=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();void send();}}} maxLength={2000} rows={2} placeholder={isGig ? '사장님께 근무 메시지 보내기' : directOnly ? '관리자에게만 보내는 메시지' : '관리자와 함께 일하는 분들에게 메시지 보내기'} className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl bg-bg px-3 py-3 text-[16px] text-ink outline-none"/><button type="button" onClick={()=>void send()} disabled={!input.trim()||sending||messageLoading||!!messageError} className="h-12 rounded-xl bg-primary px-4 text-[13px] font-extrabold text-white disabled:opacity-40">전송</button></div>{!isGig&&<label className="mt-2 flex items-center gap-2 px-1 text-[11px] font-bold text-sub"><input type="checkbox" checked={directOnly} onChange={(event)=>setDirectOnly(event.target.checked)} className="h-4 w-4 accent-primary"/>관리자에게만 보내기 (비공개)</label>}<p className="mt-2 px-1 text-[10px] text-tertiary">{isGig?'개인 전화번호는 표시되지 않고, 이 대화는 나와 사장님(근무지 담당자)만 볼 수 있어요.':directOnly?'이 메시지는 관리자만 볼 수 있어요. 개인 전화번호는 표시되지 않아요.':'개인 전화번호는 표시되지 않아요. 같은 근무지 사람들이 이 대화를 함께 봐요.'}</p></section>}
+    {selected&&<section ref={composerRef} className="sticky bottom-[calc(64px+var(--demo-bar,0px)+env(safe-area-inset-bottom))] mt-3 rounded-2xl border border-line bg-white p-3 shadow-card"><div className="flex items-end gap-2"><textarea aria-label="대화 메시지" value={input} disabled={messageLoading || !!messageError} onChange={(event)=>{ setInput(event.target.value); drafts.current.set(selectedId,event.target.value); }} onKeyDown={(event)=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();void send();}}} maxLength={2000} rows={2} placeholder={isGig ? '사장님께 근무 메시지 보내기' : directOnly ? '관리자에게만 보내는 메시지' : '관리자와 함께 일하는 분들에게 메시지 보내기'} className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl bg-bg px-3 py-3 text-[16px] text-ink outline-none"/><button type="button" onClick={()=>void send()} disabled={!input.trim()||sending||messageLoading||!!messageError} className="h-12 rounded-xl bg-primary px-4 text-[13px] font-extrabold text-white disabled:opacity-40">전송</button></div>{!isGig&&<label className="mt-2 flex items-center gap-2 px-1 text-[11px] font-bold text-sub"><input type="checkbox" checked={directOnly} onChange={(event)=>setDirectOnly(event.target.checked)} className="h-4 w-4 accent-primary"/>관리자에게만 보내기 (비공개)</label>}<p className="mt-2 px-1 text-[10px] text-tertiary">{isGig?'개인 전화번호는 표시되지 않고, 이 대화는 나와 사장님(근무지 담당자)만 볼 수 있어요.':directOnly?'이 메시지는 관리자만 볼 수 있어요. 개인 전화번호는 표시되지 않아요.':'개인 전화번호는 표시되지 않아요. 같은 근무지 사람들이 이 대화를 함께 봐요.'}</p></section>}
   </main>;
 }

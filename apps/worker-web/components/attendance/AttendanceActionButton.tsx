@@ -8,7 +8,7 @@ import { attendanceFailureText, attendanceLocationHelp, canOfferAttendanceQr } f
 import { attendanceHelpDraft } from '@/lib/attendance-window';
 import { useDemoSession } from '@/lib/demo-session';
 
-export type AttendanceResult={ok:boolean;message?:string;reason?:string;method?:string;distanceM?:number;accuracyM?:number;action?:string;checkInAt?:string;checkOutAt?:string;status?:'approved'|'pending';lateMinutes?:number;earlyLeaveMinutes?:number};
+export type AttendanceResult={payRate?:number|null;payBasis?:string|null;scheduledStart?:string|null;scheduledEnd?:string|null;workTitle?:string|null;gigAssignmentId?:string|null;workDate?:string;ok:boolean;message?:string;reason?:string;method?:string;distanceM?:number;accuracyM?:number;action?:string;checkInAt?:string;checkOutAt?:string;status?:'approved'|'pending';lateMinutes?:number;earlyLeaveMinutes?:number};
 export type AttendanceMode='gps'|'gps_qr'|'qr'|'network'|'admin'|'gps_or_qr';
 const METHOD:Record<string,string>={GPS:'위치 인증',GPS_QR:'위치 + 동적 QR',QR:'동적 QR',QR_FALLBACK:'QR 보완 인증',WORKPLACE_NET:'사업장 네트워크',ADMIN:'관리자 처리'};
 const MODE_LABEL:Record<AttendanceMode,string>={gps:'위치 우선',gps_qr:'강화 인증 · 위치 + QR',qr:'동적 QR',network:'등록 네트워크',admin:'관리자 처리',gps_or_qr:'간편 인증'};
@@ -31,14 +31,14 @@ async function nudgeAdminNotifications(){
 export type AttendanceActionProps={
   targetType:'staff'|'shift';targetId:string;action:'check_in'|'check_out';qrToken?:string|null;mode?:AttendanceMode;helpHref?:string;onSuccess?:(result:AttendanceResult)=>void;
   // 초대 근무(/gig) 전용: 실패 시 '사장님께 확인 요청' 대화 입력칸에 첫 문장을 미리 채운다 · 버튼 아래 인증 안내 줄은 화면이 따로 보여 준다
-  prefillHelpDraft?:boolean;hideModeHint?:boolean;
+  prefillHelpDraft?:boolean;hideModeHint?:boolean;assignmentId?:string|null;workDate?:string;expectedPayRate?:number|null;expectedPayBasis?:string|null;
 };
 
 // 초대 근무(/gig)는 상대가 '사장님', 병원·약국 근무는 '사업장'이다
 const isGigButton=({prefillHelpDraft,helpHref}:Pick<AttendanceActionProps,'prefillHelpDraft'|'helpHref'>)=>Boolean(prefillHelpDraft||helpHref?.startsWith('/gig'));
 
 // 출퇴근 기록 한 번: 위치(필요하면) → record_unified_attendance → 결과. 버튼 모양과 무관하게 같은 절차를 쓴다.
-function useAttendanceAction({targetType,targetId,action,qrToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref}:AttendanceActionProps){
+function useAttendanceAction({targetType,targetId,action,qrToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref,assignmentId,workDate,expectedPayRate,expectedPayBasis}:AttendanceActionProps){
   const [loading,setLoading]=useState(false);
   const [result,setResult]=useState<AttendanceResult|null>(null);
   const [locationIssue,setLocationIssue]=useState<string|null>(null);
@@ -75,10 +75,11 @@ function useAttendanceAction({targetType,targetId,action,qrToken,mode='gps_or_qr
       const code=(error as GeolocationPositionError)?.code;
       setLocationIssue(attendanceLocationHelp(mode,code===1,isGigButton({prefillHelpDraft,helpHref})));
     }}
-    const {data,error}=await supabase.rpc('record_unified_attendance',{
+    const {data,error}=await supabase.rpc(assignmentId || workDate ? 'record_unified_attendance_v2' : 'record_unified_attendance',{
       p_target_type:targetType,p_target_id:targetId,p_action:action,
       p_lat:coords?.latitude??null,p_lng:coords?.longitude??null,
       p_accuracy:coords?.accuracy??null,p_qr_token:qrToken??null,
+      ...(assignmentId || workDate ? {p_assignment_id:assignmentId??null,p_work_date:workDate??null,p_expected_pay_rate:expectedPayRate??null,p_expected_pay_basis:expectedPayBasis??null} : {}),
     });
     const next=(data??{ok:false,message:error?.message?.replace(/^.*?: /,'')??'출퇴근 인증에 실패했어요.'}) as AttendanceResult;
     // 인증 실패도 DB에서 관리자 알림을 만들 수 있으므로 발송을 깨운다.

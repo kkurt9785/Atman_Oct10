@@ -62,7 +62,10 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
     }
     window.dispatchEvent(new Event('atman:facility-changed'));
     // Remount all facility-scoped inputs, caches and dialogs after the signed cookie changes.
-    window.location.assign('/');
+    const path = window.location.pathname;
+    const roster = path === '/staff/sites' || (path === '/staff' && new URLSearchParams(window.location.search).get('entry') === 'gigworker');
+    const next = roster ? '/staff?view=gig&entry=gigworker#staff-list' : path === '/staff' ? '/staff' : '/';
+    window.location.assign(next);
     } catch {setSelected(previous);setError('현장을 바꾸지 못했어요. 다시 선택해 주세요.');switching.current=false;setBusy(false);}
   }
 

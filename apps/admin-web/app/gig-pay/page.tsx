@@ -7,6 +7,8 @@ import { WorkforceActionForm } from '@/components/WorkforceActionForm';
 import { ManageBackLink } from '@/components/ManageBackLink';
 import { CreatePayoutForm, PayoutRowActions, WithholdingCalculator } from './PayoutForm';
 import { minimumHourlyWage, weeklyHolidayPay, WEEKLY_HOLIDAY_MIN_MINUTES } from '@/lib/pay';
+import { AttendanceTermsForm } from './AttendanceTermsForm';
+import { payItemLabel, type PayItem } from '@/lib/shared/gig-pay/recorded-pay';
 import { PayoutDetail } from './PayoutDetail';
 import { PayPeriodPanel } from './PayPeriodPanel';
 import type { PayoutStatement } from '@/lib/pay-statement';
@@ -41,11 +43,12 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
   const bulkExcluded = blockers.filter(b => b.reason && b.row.unpaidDays > 0).map(b => ({ name: b.row.name, reason: b.reason! }));
   const openNames = board.filter(row => row.openToday).map(row => row.name);
   const requestedPage = /^\d{1,6}$/.test(params.page ?? '') ? Number(params.page) : 1;
-  const unpaidTotal = board.reduce((sum, row) => sum + row.unpaidAmount, 0);
+  const unpaidTotal = board.reduce((sum, row) => sum + (row.rateReviewCount ? 0 : row.unpaidAmount), 0);
+  const rateReviewCount = board.reduce((sum, row) => sum + row.rateReviewCount, 0);
   // 지급 한 건을 '왜 이 금액인지'까지 보여 주고 공유하는 명세 — 근무자 앱과 같은 문장
-  const toStatement = (p: { name: string; periodStart: string; periodEnd: string; workedDays: number; workedMinutes: number; payBasis: string; payRate: number; amount: number; withholdingAmount: number; netAmount: number; status: 'scheduled' | 'paid' | 'cancelled'; payAt: string | null; paidAt: string | null }): PayoutStatement => ({
+  const toStatement = (p: { calculationItems?: PayItem[]; name: string; periodStart: string; periodEnd: string; workedDays: number; workedMinutes: number; payBasis: string; payRate: number; amount: number; withholdingAmount: number; netAmount: number; status: 'scheduled' | 'paid' | 'cancelled'; payAt: string | null; paidAt: string | null }): PayoutStatement => ({
     facilityName: shop.name, workerName: p.name, periodStart: p.periodStart, periodEnd: p.periodEnd, workedDays: p.workedDays, workedMinutes: p.workedMinutes,
-    payBasis: p.payBasis, payRate: p.payRate, amount: p.amount, withholdingAmount: p.withholdingAmount, netAmount: p.netAmount, status: p.status, payAt: p.payAt, paidAt: p.paidAt,
+    calculationItems: p.calculationItems, payBasis: p.payBasis, payRate: p.payRate, amount: p.amount, withholdingAmount: p.withholdingAmount, netAmount: p.netAmount, status: p.status, payAt: p.payAt, paidAt: p.paidAt,
   });
   const scheduled = board.flatMap((row) => row.payouts.filter((p) => p.status === 'scheduled').map((p) => ({ ...p, name: row.name })));
   const allPaid = board.flatMap((row) => row.payouts.filter((p) => p.status === 'paid').map((p) => ({ ...p, name: row.name }))).sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''));
@@ -69,7 +72,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
       {params.staff && <p role="status" className="w-full text-sm text-sub">선택한 근무자: {board[0]?.name ?? '현재 현장에서 찾을 수 없어요'}</p>}
     </form>
     <div className="grid grid-cols-2 gap-3">
-      <div className="rounded-2xl bg-ink p-4 text-white"><p className="text-[0.6875rem] text-white/60">지급할 금액</p><p className="mt-1 text-[1.375rem] font-extrabold">{won(unpaidTotal)}</p></div>
+      <div className="rounded-2xl bg-ink p-4 text-white"><p className="text-[0.6875rem] text-white/60">지급할 금액{rateReviewCount ? ' · 확인된 근무만' : ''}</p><p className="mt-1 text-[1.375rem] font-extrabold">{won(unpaidTotal)}</p></div>
       <div className="rounded-2xl bg-white p-4 shadow-card"><p className="text-[0.6875rem] text-sub">지급 예정</p><p className="mt-1 text-[1.375rem] font-extrabold text-ink">{scheduled.length}건</p></div>
     </div>
     {allWorkers.length > 0 && <PayPeriodPanel today={today} until={until} keep={keep} showBulk={!query && !params.staff} items={bulkItems} excluded={bulkExcluded} openNames={openNames} />}
@@ -81,26 +84,28 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
       {board.map((row) => (
         <section key={row.staffId} className="rounded-2xl bg-white p-4 shadow-card">
           <div className="flex items-start justify-between gap-3">
-            <div><div className="flex items-center gap-2"><p className="text-[1rem] font-extrabold text-ink">{row.name}</p>{row.status==='ended'&&<span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-bold text-sub">근무 종료</span>}</div><p className="mt-0.5 text-[0.75rem] text-sub">{row.payBasis && row.payRate ? `${PAY[row.payBasis]} ${won(row.payRate)}` : '급여 기준 미설정'} · {!row.workerLinked ? '앱 미연결' : row.accountNumber ? '지급 계좌 전달 완료' : '근무자 계좌 전달 대기'}</p></div>
-            <span className="shrink-0 text-[1.125rem] font-extrabold text-primary">{won(row.unpaidAmount)}</span>
+            <div><div className="flex items-center gap-2"><p className="text-[1rem] font-extrabold text-ink">{row.name}</p>{row.status==='ended'&&<span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-bold text-sub">근무 종료</span>}</div><p className="mt-0.5 text-[0.75rem] text-sub">{row.payBasis && row.payRate ? `기본 계약 · ${PAY[row.payBasis]} ${won(row.payRate)}` : '급여 기준 미설정'} · {!row.workerLinked ? '앱 미연결' : row.accountNumber ? '지급 계좌 전달 완료' : '근무자 계좌 전달 대기'}</p></div>
+            <span className="shrink-0 text-[1.125rem] font-extrabold text-primary">{row.rateReviewCount ? '급여 기준 확인 필요' : won(row.unpaidAmount)}</span>
           </div>
           <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[0.75rem] text-sub">{row.unpaidDays > 0 ? `${row.unpaidSince} ~ ${row.unpaidUntil} · ${row.unpaidDays}일 · ${hours(row.unpaidMinutes)}${row.unpaidBreakMinutes > 0 ? ` · 휴게 ${row.unpaidBreakMinutes}분 차감` : ''}${row.payBasis === 'hourly' && row.unpaidScheduledMinutes ? ` · 원래 예정 ${hours(row.unpaidScheduledMinutes)}` : ''}` : until < today ? `${untilLabel(until, today)}까지 지급할 근무가 없어요` : '마지막 지급 이후 완료된 근무가 없어요'}</p>
+          {row.unpaidItems.length > 0 && !row.rateReviewCount && <div className="mt-2 space-y-1 text-[0.75rem] text-sub">{row.unpaidItems.map((item, index) => <p key={index}>{payItemLabel(item)} = {won(item.amount)}</p>)}</div>}
+          {row.unresolvedWork.length > 0 && <details className="mt-3 rounded-xl bg-amber-50 p-3" open><summary className="min-h-11 cursor-pointer text-sm font-bold text-amber-800">급여 기준 확인이 필요한 근무 {row.unresolvedWork.length}건</summary>{row.unresolvedWork.map(work => work.confirmable ? <AttendanceTermsForm key={work.id} attendanceId={work.id} workDate={work.workDate} assignmentId={work.assignmentId} assignments={row.assignments} /> : <p key={work.id} className="mt-2 text-xs text-sub">{work.workDate} 월급 기준의 근무는 별도 급여 검토가 필요해요.</p>)}</details>}
           {/* 금액은 실제 출퇴근 시각 기준 — 예정보다 길게 찍혔거나 긴 근무인데 휴게 기록이 없으면 지급 전에 한 번 보게 한다(2026-11-11 단기 근로 QA) */}
           {row.payBasis === 'hourly' && row.unpaidOverScheduleRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">예정보다 30분 넘게 길게 찍힌 근무가 {row.unpaidOverScheduleRows}건 있어요. 금액은 실제 출퇴근 시각으로 계산해요. 더 일한 게 아니라면 시각을 고쳐 주세요. <Link href="/attendance-history" className="underline">근태 내역에서 확인</Link></p>}
           {row.payBasis === 'hourly' && row.unpaidNoBreakRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">4시간 이상인데 휴게 기록이 없는 근무가 {row.unpaidNoBreakRows}건 있어요. 쉬는 시간이 있었다면 <Link href="/attendance-history" className="underline">근태 내역에서 휴게를 넣어</Link> 주세요. 넣지 않으면 그 시간도 지급액에 들어가요.</p>}
           {row.openToday && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 완료되지 않은 근무가 있어요. 퇴근·승인 완료 뒤 지급하면 해당 근무도 포함돼요.</p>}
-          {row.payBasis === 'hourly' && row.payRate && row.weekMinutes >= WEEKLY_HOLIDAY_MIN_MINUTES && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[0.75rem] leading-5 text-sub">이번 주 기록 {hours(row.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(weeklyHolidayPay(row.weekMinutes, row.payRate))}</b>. 계약한 시간·개근 여부에 따라 실제 대상과 금액이 달라요. 위 지급액에는 들어 있지 않아요. 확인한 뒤 따로 이체해 주세요.</p>}
+          {row.weekHourlyRate != null && row.weekMinutes >= WEEKLY_HOLIDAY_MIN_MINUTES && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[0.75rem] leading-5 text-sub">이번 주 기록 {hours(row.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(weeklyHolidayPay(row.weekMinutes, row.weekHourlyRate))}</b>. 계약한 시간·개근 여부에 따라 실제 대상과 금액이 달라요. 위 지급액에는 들어 있지 않아요. 확인한 뒤 따로 이체해 주세요.</p>}
           {row.accountNumber && <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2"><p className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-emerald-700">근무자가 전달한 지급 계좌</p><p className="mt-1 select-all text-[0.875rem] font-extrabold text-ink">{row.bankName} {row.accountNumber}</p><p className="mt-0.5 text-[0.6875rem] text-sub">예금주 {row.accountHolderName}</p></div>}
           {row.workerLinked && row.unpaidDays > 0 && !row.accountNumber && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 지급 계좌를 받지 못했어요. 근무자에게 근무자 앱 [근태·지급]에서 계좌를 전달해 달라고 해 주세요.</p>}
-          {!row.payBasis || !row.payRate ? (
+          {!row.unpaidItems.length && (!row.payBasis || !row.payRate) ? (
             <WorkforceActionForm kind="set_staff_pay" values={{ staff_id: row.staffId }} className="mt-3 grid grid-cols-3 gap-2" successMessage="급여 기준을 저장했어요.">
               <select name="pay_basis" defaultValue="hourly" className="h-10 rounded-xl border border-line bg-white px-2 text-[0.75rem]"><option value="hourly">시급</option><option value="daily">일급</option></select>
               <input name="pay_rate" type="number" min={currentMinimum ?? 1} step="1" required placeholder={currentMinimum ? `시급 ${currentMinimum.toLocaleString('ko-KR')}원 이상` : '최저시급 기준 확인 필요'} className="h-10 rounded-xl border border-line bg-white px-2 text-[0.75rem]" />
               <button className="h-10 rounded-xl bg-ink text-[0.75rem] font-extrabold text-white">저장</button>
             </WorkforceActionForm>
-          ) : canManage && row.unpaidDays > 0 ? (
+          ) : canManage && row.unpaidDays > 0 && !row.rateReviewCount ? (
             // 지급할 근무가 없으면 0원짜리 폼을 보여 주지 않는다 — 위 '완료된 근무가 없어요' 한 줄이면 충분하다
-            <CreatePayoutForm staffId={row.staffId} amount={row.unpaidAmount} until={until} disabled={!row.accountNumber || row.payBasis === 'monthly' || row.unpaidAmount <= 0} disabledReason={row.payBasis === 'monthly' ? '월급은 근무 건별 자동 지급 대상이 아니에요. 월 급여를 별도로 검토해 주세요.' : !row.accountNumber ? '지급 계좌 전달 대기 중' : row.unpaidAmount <= 0 ? '지급액이 0원이에요. 출퇴근·휴게 기록을 확인해 주세요.' : undefined} />
+            <CreatePayoutForm staffId={row.staffId} amount={row.unpaidAmount} until={until} disabled={Boolean(payoutBlocker(row))} disabledReason={payoutBlocker(row) ?? undefined} />
           ) : null}
         </section>
       ))}
@@ -109,7 +114,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
     {scheduled.length > 0 && <>
       <h2 className="mt-6 px-1 text-[0.9375rem] font-extrabold text-ink">지급 예정</h2>
       <div className="mt-3 divide-y divide-line rounded-2xl bg-white shadow-card">
-        {scheduled.map((p) => <div key={p.id} className="px-4"><p className="pt-3 text-[0.75rem] font-bold text-ink">{p.name}{p.note ? <span className="font-medium text-sub"> · {p.note}</span> : null}</p><PayoutDetail statement={toStatement(p)} right={canManage ? <PayoutRowActions payoutId={p.id} /> : undefined} /></div>)}
+        {scheduled.map((p) => <div key={p.id} className="px-4"><p className="pt-3 text-[0.75rem] font-bold text-ink">{p.name}{p.note ? <span className="font-medium text-sub"> · {p.note}</span> : null}</p><PayoutDetail statement={toStatement(p)} right={canManage ? <PayoutRowActions payoutId={p.id} needsRateReview={!p.calculationItems?.length} /> : undefined} /></div>)}
       </div>
     </>}
 

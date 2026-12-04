@@ -2,7 +2,7 @@
 
 import { assertNotDemoFacility } from '../demo-guard';
 import { hourlyWageError, staffPayPeriod } from '../pay';
-import { isGigStaff, isGigworkerFacility } from '@/lib/facility-mode';
+import { isGigStaff, isGigworkerFacility } from '../facility-mode';
 import { revalidatePath } from 'next/cache';
 import { requireAdminContext } from '../admin-auth';
 import { adminClient, userClient } from '../supabase';
@@ -163,27 +163,62 @@ export async function recordStaffAttendanceAction(form: FormData) {
   const staffId = text(form, 'staff_id');
   const event = text(form, 'event');
   if (!['check_in','check_out','absent'].includes(event)) throw new Error('근태 처리 유형이 올바르지 않아요.');
-  const { data: staffRow } = await sb.from('facility_staff').select('id,default_start_time,default_end_time,weekday_hours')
+  const { data: staffRow } = await sb.from('facility_staff').select('id,worker_kind,default_start_time,default_end_time,weekday_hours')
     .eq('id', staffId).eq('facility_id', context.facilityId).eq('status', 'active').maybeSingle();
   if (!staffRow) throw new Error('근태 처리할 직원을 찾지 못했어요.');
   const now = new Date().toISOString();
   const kstTime = new Date(Date.now()+9*60*60*1000).toISOString().slice(11,19);
   const overnight = staffRow.default_end_time <= staffRow.default_start_time;
   const suggestedDate = overnight && kstTime < staffRow.default_end_time ? yesterdayKST() : todayKST();
-  const requestedDate = text(form,'work_date') || suggestedDate;
-  if (![todayKST(),yesterdayKST()].includes(requestedDate) || (requestedDate===yesterdayKST()&&!overnight)) {
+  const suppliedDate = text(form,'work_date');
+  let requestedDate = suppliedDate || suggestedDate;
+  if (suppliedDate && ![todayKST(),yesterdayKST()].includes(suppliedDate)) {
     throw new Error('처리할 근무일이 올바르지 않아요.');
   }
-  // 요일별 근무시간(예: 토요일 단축)이 있으면 그날 예정 시간으로 판정한다 — record_unified_attendance 와 같은 순서(근무일을 먼저 정한 뒤 요일 값 적용)
-  const hours = staffHoursOn({ defaultStart: staffRow.default_start_time, defaultEnd: staffRow.default_end_time, weekdayHours: staffRow.weekday_hours }, requestedDate);
+  let assignmentId: string | null = null;
+  let resolvedHours: { start: string; end: string } | null = null;
+  if (isGigStaff(staffRow) && event !== 'check_out') {
+    // 근무자가 직접 찍는 것과 같은 배정 선택 규칙. 기본 시간이 다른 행사·야간근무도 그 근무 건으로 기록한다.
+    const { data, error } = await sb.rpc('resolve_staff_work_clock', {
+      p_staff_id: staffId, p_action: 'check_in', p_now: now,
+      p_assignment_id: text(form,'assignment_id') || null, p_work_date: suppliedDate || null,
+    });
+    if (error) throw new Error(error.code === 'P0001' ? error.message : '배정된 근무 시간을 확인하지 못했어요. 다시 시도해 주세요.');
+    const clock = Array.isArray(data) ? data[0] : data;
+    if (!clock || ![todayKST(),yesterdayKST()].includes(clock.resolved_work_date)
+      || !Number.isFinite(Date.parse(clock.resolved_start)) || !Number.isFinite(Date.parse(clock.resolved_end))) {
+      throw new Error('배정된 근무 시간을 확인하지 못했어요. 다시 시도해 주세요.');
+    }
+    requestedDate = clock.resolved_work_date;
+    assignmentId = clock.resolved_assignment_id;
+    const localTime = (value: string) => new Date(Date.parse(value) + 9*60*60*1000).toISOString().slice(11,19);
+    resolvedHours = { start: localTime(clock.resolved_start), end: localTime(clock.resolved_end) };
+  } else if (event !== 'check_out' && requestedDate === yesterdayKST() && !overnight) {
+    throw new Error('처리할 근무일이 올바르지 않아요.');
+  }
+  let attendanceQuery = sb.from('staff_attendances').select('id,work_date,check_in_at,check_out_at,scheduled_start,scheduled_end')
+    .eq('facility_id',context.facilityId).eq('staff_id',staffId);
+  if (event === 'check_out') {
+    // 자정 뒤에도 기본 시간으로 날짜를 추측하지 않는다. 수동 퇴근은 이미 출근한 기록을 마무리한다.
+    attendanceQuery = attendanceQuery.not('check_in_at','is',null).is('check_out_at',null)
+      .gte('work_date',yesterdayKST()).lte('work_date',todayKST());
+    if (suppliedDate) attendanceQuery = attendanceQuery.eq('work_date',suppliedDate);
+    attendanceQuery = attendanceQuery.order('check_in_at',{ascending:false}).limit(1);
+  } else attendanceQuery = attendanceQuery.eq('work_date',requestedDate);
+  const { data: attendance, error: attendanceError } = await attendanceQuery.maybeSingle();
+  if (attendanceError) throw new Error('출근 기록을 확인하지 못했어요. 다시 시도해 주세요.');
+  if (event === 'check_out' && attendance) requestedDate = attendance.work_date;
+  const dayHours = staffHoursOn({ defaultStart: staffRow.default_start_time, defaultEnd: staffRow.default_end_time, weekdayHours: staffRow.weekday_hours }, requestedDate);
+  const hours = attendance?.check_in_at
+    ? { start: attendance.scheduled_start ?? dayHours.start, end: attendance.scheduled_end ?? dayHours.end }
+    : resolvedHours ?? dayHours;
   const staff = { id: staffRow.id, default_start_time: hours.start, default_end_time: hours.end };
-  const { data: attendance } = await sb.from('staff_attendances').select('id,check_in_at,check_out_at')
-    .eq('staff_id',staffId).eq('work_date',requestedDate).maybeSingle();
   const base: Record<string, unknown> = {
     facility_id: context.facilityId, staff_id: staffId, work_date: requestedDate,
     scheduled_start: staff.default_start_time, scheduled_end: staff.default_end_time,
     corrected_by: context.user.id, correction_reason: '사업장 관리자 간편 근태 처리', updated_at: now,
     approved_by:context.user.id,approved_at:now,
+    ...(event === 'check_in' && assignmentId ? { gig_assignment_id: assignmentId } : {}),
   };
   if(event==='check_in'&&attendance?.check_in_at) throw new Error('이미 출근 처리된 직원이에요.');
   if(event==='check_out'&&(!attendance?.check_in_at||attendance?.check_out_at)) throw new Error('출근 기록이 없거나 이미 퇴근 처리됐어요.');

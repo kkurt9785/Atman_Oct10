@@ -102,21 +102,22 @@ export async function listAccessibleFacilities() {
   const sb = adminClient();
   if (!session || !sb) return [];
 
-  const [{ data: owned }, { data: delegated }] = await Promise.all([
+  const [{ data: owned, error: ownedError }, { data: delegated, error: delegatedError }] = await Promise.all([
     sb
       .from('facilities')
-      .select('id, name, facility_type, address_text, is_demo')
+      .select('id, name, facility_type, registration_source, address_text, is_demo')
       .eq('admin_user_id', session.user.id)
       .eq('is_active', true)
       .is('deleted_at', null)
       .order('name'),
     sb
       .from('facility_admin_access')
-      .select('access_role, facilities ( id, name, facility_type, address_text, is_demo, is_active, deleted_at )')
+      .select('access_role, facilities ( id, name, facility_type, registration_source, address_text, is_demo, is_active, deleted_at )')
       .eq('user_id', session.user.id)
       .order('access_role'),
   ]);
 
+  if (ownedError || delegatedError) throw new Error('관리할 수 있는 현장 목록을 불러오지 못했어요.');
   const map = new Map<string, Record<string, unknown>>();
   for (const facility of owned ?? []) {
     map.set(facility.id, { ...facility, access_role: 'owner' });

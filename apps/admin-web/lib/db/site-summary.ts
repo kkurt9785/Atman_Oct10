@@ -3,6 +3,7 @@ import { getFacilityAccessInfo } from '../admin-auth';
 import { todayKST } from '../date';
 import { readAllRows } from './read-all-rows';
 import { isAttendanceCovered } from '../shared/gig-pay/calculation';
+import { staffHoursOn } from '../staff-schedule';
 
 export async function getSiteSummary(userId:string,facilityId:string) {
   const access=await getFacilityAccessInfo(userId,facilityId);
@@ -10,7 +11,7 @@ export async function getSiteSummary(userId:string,facilityId:string) {
   const sb=adminClient();if(!sb)throw new Error('연결 정보를 확인하지 못했어요.');
   const today=todayKST();
   const [staff,open,assignments,leaves,settings]=await Promise.all([
-    readAllRows(()=>sb.from('facility_staff').select('id,worker_kind,status,contract_start,contract_end,work_weekdays,default_start_time').eq('facility_id',facilityId).neq('status','ended')),
+    readAllRows(()=>sb.from('facility_staff').select('id,worker_id,worker_kind,status,contract_start,contract_end,work_weekdays,default_start_time,default_end_time,weekday_hours').eq('facility_id',facilityId).neq('status','ended')),
     readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,status,check_in_at,check_out_at,work_date').eq('facility_id',facilityId).or(`work_date.eq.${today},status.eq.checkout_pending,check_out_at.is.null`)),
     readAllRows(()=>sb.from('gig_assignments').select('id,staff_id,starts_on,ends_on,work_weekdays,start_time,source').eq('facility_id',facilityId).in('status',['planned','active']).lte('starts_on',today).gte('ends_on',today)),
     readAllRows(()=>sb.from('staff_leave_requests').select('id,staff_id').eq('facility_id',facilityId).eq('status','approved').lte('start_date',today).gte('end_date',today)),
@@ -25,12 +26,14 @@ export async function getSiteSummary(userId:string,facilityId:string) {
     if(person.status!=='active'||leaves.data.some(row=>row.staff_id===person.id))return false;
     if(open.data.some(row=>row.staff_id===person.id&&(row.check_in_at||row.work_date===today)))return false;
     if(person.worker_kind==='gig') {
+      if(!person.worker_id)return false;
       const own=assignments.data.filter(row=>row.staff_id===person.id);
       const effective=own.some(row=>row.source==='admin')?own.filter(row=>row.source==='admin'):own;
       return effective.some(row=>(row.work_weekdays??[]).map(Number).includes(day)&&minutes(now)>minutes(row.start_time)+grace);
     }
+    const hours=staffHoursOn({defaultStart:person.default_start_time,defaultEnd:person.default_end_time,weekdayHours:person.weekday_hours},today);
     return (!person.contract_start||person.contract_start<=today)&&(!person.contract_end||person.contract_end>=today)
-      &&(person.work_weekdays??[]).map(Number).includes(day)&&minutes(now)>minutes(person.default_start_time)+grace;
+      &&(person.work_weekdays??[]).map(Number).includes(day)&&minutes(now)>minutes(hours.start)+grace;
   }).length;
   let unpaid:number|null=null;
   if(access.canViewPayroll) {

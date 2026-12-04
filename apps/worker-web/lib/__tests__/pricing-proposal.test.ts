@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { estimateTemporary, temporaryNet, temporaryTier } from '../../../admin-web/lib/pricing-proposal';
+import { estimateTemporary, temporaryNet } from '../../../admin-web/lib/pricing-proposal';
 describe('temporary pricing proposal only', () => {
   it('includes both dates', () => {
-    expect(estimateTemporary(10, '2026-10-19', '2026-10-19')).toEqual({ days: 1, tier: 10, quote: { net: 9900, vat: 990, total: 10890 } });
+    expect(estimateTemporary(10, '2026-10-19', '2026-10-19')).toEqual({ days: 1, quote: { net: 9900, vat: 990, total: 10890 } });
     expect(estimateTemporary(10, '2026-10-19', '2026-10-21')?.quote?.net).toBe(29700);
   });
-  it('maps people to the 10/30/50 tiers and nothing beyond', () => {
-    for (const [people, tier] of [[1, 10], [10, 10], [11, 30], [30, 30], [31, 50], [50, 50]] as const) expect(temporaryTier(people)).toBe(tier);
-    for (const people of [0, -1, 51, 120, Number.NaN]) expect(temporaryTier(people)).toBeNull();
-    expect(estimateTemporary(51, '2026-10-19', '2026-10-19')).toEqual({ days: 1, tier: null, quote: null });
+  it('charges by the actual number of people after ten', () => {
+    for (const [people, day, week, twoWeeks] of [[10,9900,39000,69000], [11,10400,41000,72500], [20,14900,59000,104000], [30,19900,79000,139000]]) {
+      expect([1,7,14].map(days => temporaryNet(people, days))).toEqual([day,week,twoWeeks]);
+    }
+    expect(temporaryNet(1, 1)).toBe(9900);
+    expect(temporaryNet(31, 1)).toBe(20400);
+    expect(temporaryNet(31, 8)).toBeNull();
+    for (const people of [0,-1,1.5,51,120,Number.NaN]) expect(temporaryNet(people, 1)).toBeNull();
   });
   it('charges per day up to the weekly flat rate from day four', () => {
     expect(temporaryNet(10, 3)).toBe(29700);
@@ -28,13 +32,13 @@ describe('temporary pricing proposal only', () => {
     expect(temporaryNet(30, 8)).toBe(98900);
     expect(temporaryNet(30, 10)).toBe(138700);
     for (const days of [11, 14]) expect(temporaryNet(30, days)).toBe(139000);
-    expect(estimateTemporary(25, '2026-10-19', '2026-11-01')).toEqual({ days: 14, tier: 30, quote: { net: 139000, vat: 13900, total: 152900 } });
+    expect(estimateTemporary(25, '2026-10-19', '2026-11-01')).toEqual({ days: 14, quote: { net: 121500, vat: 12150, total: 133650 } });
   });
   it('leaves 50-person second weeks and anything past 14 days to a manual quote', () => {
     for (const days of [8, 14]) expect(temporaryNet(50, days)).toBeNull();
-    expect(estimateTemporary(50, '2026-10-19', '2026-10-26')).toEqual({ days: 8, tier: 50, quote: null });
+    expect(estimateTemporary(50, '2026-10-19', '2026-10-26')).toEqual({ days: 8, quote: null });
     for (const tier of [10, 30, 50] as const) expect(temporaryNet(tier, 15)).toBeNull();
-    expect(estimateTemporary(10, '2026-10-19', '2026-11-02')).toEqual({ days: 15, tier: 10, quote: null });
+    expect(estimateTemporary(10, '2026-10-19', '2026-11-02')).toEqual({ days: 15, quote: null });
   });
   it('never produces fractional won', () => {
     for (const tier of [10, 30, 50] as const) for (let days = 1; days <= 14; days++) {

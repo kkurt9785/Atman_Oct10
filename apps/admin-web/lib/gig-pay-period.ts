@@ -58,12 +58,14 @@ export function untilLabel(until: string, today: string) {
 export type PayableRow = {
   payBasis: string | null; payRate: number | null; accountNumber: string | null;
   unpaidAmount: number; unpaidDays: number;
+  rateReviewCount?: number; unpaidItems?: unknown[];
 };
 
 /** 근무자별 '이체 완료 기록' 버튼을 막는 조건과 같은 규칙. 하나라도 걸리면 일괄 지급에서 뺀다. */
 export function payoutBlocker(row: PayableRow): string | null {
-  if (!row.payBasis || !row.payRate) return '급여 기준 미설정';
-  if (row.payBasis === 'monthly') return '월급 근무자는 따로 검토';
+  if ((row.rateReviewCount ?? 0) > 0) return `급여 기준 확인 필요 ${row.rateReviewCount}건`;
+  if (!row.unpaidItems?.length && (!row.payBasis || !row.payRate)) return '급여 기준 미설정';
+  if (!row.unpaidItems?.length && row.payBasis === 'monthly') return '월급 근무자는 따로 검토';
   if (row.unpaidDays <= 0) return '이 기간에 지급할 근무 없음';
   if (!row.accountNumber) return '지급 계좌 전달 대기';
   if (row.unpaidAmount <= 0) return '지급액 0원 · 출퇴근·휴게 확인';

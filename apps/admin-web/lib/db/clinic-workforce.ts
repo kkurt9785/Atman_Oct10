@@ -1,4 +1,4 @@
-import { isGigStaff, isGigworkerFacility } from '@/lib/facility-mode';
+import { isGigStaff, isGigworkerFacility } from '../facility-mode';
 import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { todayKST, yesterdayKST } from '../date';
@@ -125,11 +125,11 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
     const scheduledToday=row.status==='active'&&inContract&&(!enforceWeekdays||Boolean(assignment));
     const dayHours=staffHoursOn({defaultStart:row.default_start_time,defaultEnd:row.default_end_time,weekdayHours:row.weekday_hours},att?.work_date??today);
     return {
-      id: row.id, workerId: row.worker_id, phone: row.phone, name: row.name, role: row.role, department: assignment?.title??row.department,
+      id: row.id, workerId: row.worker_id, phone: row.phone, name: row.name, role: row.role, department: att?.work_title_snapshot??assignment?.title??row.department,
       source: row.source, engagementType: row.engagement_type, workerKind: isGigStaff(row) ? 'gig' : 'staff',
       contractStart: assignment?.starts_on??row.contract_start, contractEnd: assignment?.ends_on??row.contract_end,
       workWeekdays, scheduledToday:scheduledToday||hasOpenAttendance,
-      defaultStart: assignment?.start_time??dayHours.start, defaultEnd: assignment?.end_time??dayHours.end,
+      defaultStart: att?.scheduled_start??assignment?.start_time??dayHours.start, defaultEnd: att?.scheduled_end??assignment?.end_time??dayHours.end,
       baseStart: row.default_start_time, baseEnd: row.default_end_time, weekdayHours: normalizeWeekdayHours(row.weekday_hours), hireDate: row.contract_start ?? null,
       defaultBreakMinutes: Number.isInteger(row.default_break_minutes) ? row.default_break_minutes : 60,
       status: row.status, attendanceStatus: att?.status ?? (row.status === 'leave' || leaveSet.has(row.id) ? 'leave' : scheduledToday ? 'scheduled' : 'off'),
@@ -141,7 +141,7 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
       leaveUsedMinutes: Number(balanceRowMap.get(row.id)?.used_minutes ?? 0),
       accountName: (Array.isArray(row.workers) ? row.workers[0]?.name : row.workers?.name) ?? null,
       inviteToken: invite?.token ?? null, inviteExpiresAt: invite?.expires_at ?? null,
-      payBasis: assignment?.pay_basis??row.pay_basis??null, payRate: (assignment?.pay_rate??row.pay_rate) == null ? null : Number(assignment?.pay_rate??row.pay_rate),
+      payBasis: att?.pay_basis_snapshot??assignment?.pay_basis??row.pay_basis??null, payRate: (att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate) == null ? null : Number(att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate),
       ...(()=>{const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
         return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount};})(),
       checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
