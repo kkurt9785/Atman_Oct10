@@ -53,16 +53,24 @@ export async function POST(request: NextRequest) {
   if (isGigworkerDemo) {
     const { data: inviteToken, error: inviteError } = await client.rpc('reset_gigworker_invite_demo');
     if (inviteError || typeof inviteToken !== 'string') {
+      // 실패 문장을 버리지 않는다 — 2026-11-17~12-04 동안 이 503 의 원인(근태 정정 이력이 초기화를 막음)을 서버 기록에서 볼 수 없었다.
+      console.error('[demo-login] reset_gigworker_invite_demo 실패', inviteError?.code ?? 'no-token', inviteError?.message ?? typeof inviteToken);
       return NextResponse.json({ error: '시연 초대를 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, { status: 503 });
     }
     gigInviteToken = inviteToken;
     const { data: linked, error: linkedError } = await client.from('facility_staff').select('id')
       .eq('id', '20260922-0000-4000-8000-000000000004').not('worker_id', 'is', null).maybeSingle();
-    if (linkedError) return NextResponse.json({ error: '진행 중인 시연을 확인하지 못했어요.' }, { status: 503 });
+    if (linkedError) {
+      console.error('[demo-login] 진행 중 시연 확인 실패', linkedError.code, linkedError.message);
+      return NextResponse.json({ error: '진행 중인 시연을 확인하지 못했어요.' }, { status: 503 });
+    }
     gigResume = Boolean(linked);
   }
   const { error: readinessError } = await client.rpc('prepare_my_demo_worker');
-  if (readinessError) return NextResponse.json({ error: '시연 근무 시간을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.' }, { status: 503 });
+  if (readinessError) {
+    console.error('[demo-login] prepare_my_demo_worker 실패', readinessError.code, readinessError.message);
+    return NextResponse.json({ error: '시연 근무 시간을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.' }, { status: 503 });
+  }
   return NextResponse.json({
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,

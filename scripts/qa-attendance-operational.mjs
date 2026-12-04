@@ -34,7 +34,8 @@ expect(payrollMigration, payrollMigration.includes('trg_fill_wage_instruction_ba
 expect(attendanceRpc, attendanceRpc.includes("v_failure:='TIME_NOT_ALLOWED'"), '출·퇴근 허용 시간창 밖 요청을 차단한다');
 expect(attendanceRpc, attendanceRpc.includes('late_grace_minutes') && attendanceRpc.includes('early_leave_grace_minutes') && attendanceRpc.includes('v_early_grace'), '시설별 지각·조퇴 유예를 모두 적용한다');
 expect(attendanceRpc, attendanceRpc.includes("v_failure:='DUPLICATE_ATTENDANCE'") && attendanceRpc.includes("status='checkout_pending'"), '중복 기록과 조기 퇴근 승인 대기를 구분한다');
-expect(actionButton, actionButton.includes("supabase.rpc('record_unified_attendance'") && !actionButton.includes('record_staff_qr_attendance'), '워커 버튼은 통합 근태 RPC만 호출한다');
+// 11/17 부터 근무 건·근무일이 있으면 record_unified_attendance_v2, 없으면 기존 함수를 고른다 — 둘 다 통합 근태 RPC다.
+expect(actionButton, /supabase\.rpc\([^,]*'record_unified_attendance'/.test(actionButton) && !actionButton.includes('record_staff_qr_attendance'), '워커 버튼은 통합 근태 RPC만 호출한다');
 expect(workerPage, !workerPage.includes("supabase.rpc('record_staff_qr_attendance'") && workerPage.includes('이전 정적 QR은 운영 종료'), '정적 QR 링크는 자동 기록하지 않고 동적 QR로 안내한다');
 expect(staffActions, staffActions.includes('decideEarlyCheckoutAction') && staffActions.includes('decideShiftEarlyCheckoutAction'), '직원·단기근로자 조기 퇴근 모두 승인/반려 경로가 있다');
 expect(retirementMigration, retirementMigration.includes('REVOKE ALL ON FUNCTION public.record_staff_qr_attendance') && retirementMigration.includes('has_function_privilege'), 'DB에서도 정적 QR RPC 실행 권한을 회수한다');
