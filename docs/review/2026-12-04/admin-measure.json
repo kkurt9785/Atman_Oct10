@@ -1,0 +1,271 @@
+{
+ "measuredAt": "2026-12-04T05:11:03.208Z",
+ "base": "https://admin.itdot.co.kr",
+ "viewport": {
+  "width": 375,
+  "height": 667
+ },
+ "shotsDir": "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure",
+ "tasks": {
+  "T1": {
+   "clicks": 1,
+   "plannedClicks": 0,
+   "inputs": 0,
+   "screens": [
+    "/login",
+    "/"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T1-login.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T1-home.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T1-home-todo.png"
+   ],
+   "steps": [
+    "클릭 요양병원 시연"
+   ],
+   "findings": {
+    "careButtonTop": 740,
+    "todoTitleTop": 787,
+    "todoInFirstView": false,
+    "homeMentionsCredential": false,
+    "shortageCard": "64명 부족 기준 70명 중 등록 6명",
+    "todoItems": [
+     "대타 승인 못 나오게 된 근무를 동료가 맡겠다고 했어요 1건 ›",
+     "출퇴근 확인 조기 퇴근·미출근·퇴근 누락·인증 실패를 확인해요 1건 ›",
+     "연차 신청 직원이 신청한 연차·휴가를 승인하거나 반려해요 1건 ›",
+     "새 지원자 지원자를 확인하고 근무를 확정해요 3건 ›",
+     "지급 대기 근무시간을 확인하고 지급을 완료해요 0건 ›"
+    ]
+   },
+   "ok": true,
+   "screenCount": 2
+  },
+  "T2": {
+   "clicks": 2,
+   "plannedClicks": 2,
+   "inputs": 4,
+   "screens": [
+    "/",
+    "/staff"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T2-salary-validation.png"
+   ],
+   "steps": [
+    "클릭 하단 탭 직원",
+    "클릭 ＋ 직원 등록",
+    "입력 이름=측정용",
+    "선택 직종=na",
+    "선택 근무 형태=regular",
+    "입력 세전 월급=2800000",
+    "(누를 버튼, 안 누름) 직원 등록하기",
+    "(누를 버튼, 안 누름) 새 직원 카드의 초대 보내기"
+   ],
+   "findings": {
+    "formHeightPx": 1416,
+    "visibleFields": 27,
+    "roundSalaryValid": false,
+    "roundSalaryMessage": "유효한 값을 입력해 주세요. 가장 근접한 유효 값 2개는 2790001 및 2800001입니다.",
+    "salary3000000Valid": false,
+    "salary2500000Valid": false,
+    "existingInviteCards": 1
+   },
+   "ok": true,
+   "screenCount": 2
+  },
+  "T2B": {
+   "clicks": 3,
+   "plannedClicks": 2,
+   "inputs": 2,
+   "screens": [
+    "/",
+    "/gig-work",
+    "/gig-work/20261112-0000-4000-8000-0000000000a2"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T2B-batch-form.png"
+   ],
+   "steps": [
+    "클릭 하단 탭 근무",
+    "클릭 근무 건",
+    "입력 1번째 이름=측정A",
+    "클릭 + 한 명 더",
+    "입력 2번째 이름=측정B",
+    "(누를 버튼, 안 누름) 2명 등록하고 초대 만들기",
+    "(누를 버튼, 안 누름) 사람별 초대 보내기 ×2"
+   ],
+   "findings": {
+    "submitLabel": "2명 등록하고 초대 만들기",
+    "capacity": "현장별 등록 한도 · 8/10명"
+   },
+   "ok": true,
+   "screenCount": 3
+  },
+  "T3": {
+   "clicks": 9,
+   "plannedClicks": 1,
+   "inputs": 0,
+   "screens": [
+    "/",
+    "/applications",
+    "/applications?filter=needs_check",
+    "/applications",
+    "수락 확인 시트",
+    "/more",
+    "/more/operations",
+    "/workforce"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T3-applications.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T3-accept-sheet.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T3-workforce.png"
+   ],
+   "steps": [
+    "클릭 홈 새 지원자",
+    "클릭 필터 자격 확인 필요",
+    "클릭 필터 전체",
+    "클릭 수락(확인 시트)",
+    "클릭 사업장 확인 기록 보기",
+    "(누를 버튼, 안 누름) 채용 확정하기",
+    "클릭 닫기",
+    "클릭 하단 탭 관리",
+    "클릭 인력 운영",
+    "클릭 함께한 근무자 재요청"
+   ],
+   "findings": {
+    "needsCheckEmpty": true,
+    "verifiedBadges": 3,
+    "licensePhotoButtons": 0,
+    "rejectButtons": 3,
+    "credentialRecord": "사업장 확인 기록 보기 확인 방식: 기존 확인 기록 확인 시각: 기록된 시간 없음 확인 관리자 ID: 기록된 관리자 없음",
+    "credentialCheckboxes": 0,
+    "workforceCredential": [
+     "만료정보 없음"
+    ],
+    "licenseReviewSectionVisible": false
+   },
+   "ok": true,
+   "screenCount": 8
+  },
+  "T4": {
+   "clicks": 4,
+   "plannedClicks": 3,
+   "inputs": 1,
+   "screens": [
+    "/",
+    "/shifts/new",
+    "/timesheet",
+    "/timesheet/week"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T4-new-shift.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T4-week.png"
+   ],
+   "steps": [
+    "클릭 홈 ＋ 근무자 모집",
+    "클릭 최근 공고 조건 불러오기",
+    "입력 근무 날짜=2026-12-06",
+    "(누를 버튼, 안 누름) 공고 올리기",
+    "(누를 버튼, 안 누름) 사람 골라 요청",
+    "(누를 버튼, 안 누름) N명에게 요청 보내기",
+    "클릭 하단 탭 근태",
+    "클릭 주간 탭"
+   ],
+   "findings": {
+    "recentCopyButton": 1,
+    "submitEnabled": true,
+    "weekRows": [
+     "박서윤",
+     "석예린",
+     "이민준",
+     "점검용 직원",
+     "정도윤",
+     "최하은"
+    ],
+    "weekFootnote": "공고로 온 근무자는 이 표에 없고 오늘 탭에서 봐요.",
+    "repeatFormRecentCopyButton": 0,
+    "repeatFormRequired": [
+     "shift_date",
+     "start_time",
+     "end_time",
+     "hourly_wage",
+     "description"
+    ]
+   },
+   "ok": true,
+   "screenCount": 4
+  },
+  "T5": {
+   "clicks": 3,
+   "plannedClicks": 2,
+   "inputs": 0,
+   "screens": [
+    "/",
+    "/timesheet",
+    "/attendance-history",
+    "기록 수정 폼"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T5-timesheet.png",
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T5-edit-form.png"
+   ],
+   "steps": [
+    "클릭 홈 출퇴근 확인",
+    "(누를 버튼, 안 누름) 퇴근 승인",
+    "클릭 전체 근태 내역",
+    "클릭 기록 수정 펼치기",
+    "(누를 버튼, 안 누름) 사유와 함께 수정"
+   ],
+   "findings": {
+    "earlyCheckoutApproveButtons": 0,
+    "editFields": [
+     "check_in*",
+     "check_out*",
+     "break_minutes*",
+     "reason*"
+    ],
+    "editPrefilledCheckIn": "2026-12-03T23:54",
+    "editRowDateAndStart": [
+     "12/4",
+     "00:00"
+    ],
+    "checkInDateDiffersFromWorkDay": true
+   },
+   "ok": true,
+   "screenCount": 4
+  },
+  "T6": {
+   "clicks": 2,
+   "plannedClicks": 4,
+   "inputs": 0,
+   "screens": [
+    "/",
+    "/payroll",
+    "/payroll?month=2026-11"
+   ],
+   "screenshots": [
+    "/Users/kihankim/atman/docs/review/2026-12-04/shots/admin/measure/T6-payroll-last-month.png"
+   ],
+   "steps": [
+    "클릭 홈 지급 대기",
+    "클릭 ‹ 지난달",
+    "(누를 버튼, 안 누름) 근태 탭→전체 근태 내역→‹ 지난달→마감 메모→마감하기 (마감 전일 때)",
+    "(누를 버튼, 안 누름) 지급 승인",
+    "(누를 버튼, 안 누름) 이체 준비 완료 표시",
+    "(누를 버튼, 안 누름) 지급 완료 표시"
+   ],
+   "findings": {
+    "homePayTodo": "지급 대기 근무시간을 확인하고 지급을 완료해요 0건 ›",
+    "month": "2026-11",
+    "approveButtons": 4,
+    "bulkButtons": 0,
+    "pendingSummary": "지급 예정 0원 검토 전 예상 3명 · 8,853,401원 별도 일할계산 전 1명 제외 검토 전 예상 중 근태 확인 ",
+    "futureHireRowsWithoutStart": 1,
+    "lastMonthClosed": false,
+    "note": "지난달이 마감 전이면 지급 승인은 오류(근태 내역에서 해당 월을 먼저 마감) — 실측 2026-12-04 T6. 이 스크립트는 누르지 않는다"
+   },
+   "ok": true,
+   "screenCount": 3
+  }
+ }
+}

@@ -1,0 +1,177 @@
+// 잇닿 관리자 사용성 재측정 스크립트 (itdot-admin-audit, 2026-12-04 정리본)
+// 운영 배포본 admin.itdot.co.kr 에 공개 시연 입구(?demo=care / ?demo=gigworker)로만 들어가 375×667 에서 과업 T1~T6 경로를 누르고
+// 과업별 클릭·화면·입력 칸·스크린샷 경로를 JSON 으로 낸다.
+// 쓰기 동작(등록·제출·승인·발송·삭제·취소)은 누르지 않는다. 마지막 저장 버튼은 '누를 버튼'으로만 세고(planned) 실제로 누르지 않는다.
+// 실행: node docs/review/2026-12-04/admin-measure.mjs [playwright-core 경로] [스크린샷 폴더] [결과 JSON]
+//   또는 PLAYWRIGHT_CORE=… SHOTS_DIR=… node docs/review/2026-12-04/admin-measure.mjs
+//   기본: 스크린샷 docs/review/2026-12-04/shots/admin/measure, 결과 docs/review/2026-12-04/admin-measure.json
+import {createRequire} from 'node:module';
+import {mkdir, writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.argv[2]||process.env.PLAYWRIGHT_CORE||'playwright-core');
+const HERE=path.dirname(new URL(import.meta.url).pathname);
+const SHOTS=path.resolve(process.argv[3]||process.env.SHOTS_DIR||path.join(HERE,'shots/admin/measure'));
+const OUT=path.resolve(process.argv[4]||process.env.OUT_JSON||path.join(HERE,'admin-measure.json'));
+const BASE=process.env.ADMIN_BASE||'https://admin.itdot.co.kr';
+const VIEW={width:375,height:667};
+await mkdir(SHOTS,{recursive:true});
+
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const results={measuredAt:new Date().toISOString(),base:BASE,viewport:VIEW,shotsDir:SHOTS,tasks:{}};
+
+async function session(demo){
+ const ctx=await browser.newContext({viewport:VIEW,deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ko-KR',timezoneId:'Asia/Seoul'});
+ const page=await ctx.newPage();page.on('dialog',d=>d.dismiss());
+ if(demo){await page.goto(`${BASE}/login?demo=${demo}`);await page.waitForURL(u=>u.pathname==='/',{timeout:60000});await page.waitForLoadState('networkidle').catch(()=>{});}
+ return {ctx,page};
+}
+function meter(task,page){
+ const r={clicks:0,plannedClicks:0,inputs:0,screens:[],screenshots:[],steps:[],findings:{},ok:true};
+ const where=()=>{const u=new URL(page.url());return u.pathname+u.search;};
+ const screen=(label)=>{const k=label??where();if(r.screens.at(-1)!==k)r.screens.push(k);};
+ const settle=async()=>{await page.waitForLoadState('networkidle',{timeout:30000}).catch(()=>{});await page.waitForTimeout(300);screen();};
+ return {r,screen,settle,
+  async click(loc,label,{nav=true}={}){await loc.first().waitFor({state:'visible',timeout:20000});await loc.first().scrollIntoViewIfNeeded();const before=page.url();await loc.first().click();r.clicks++;r.steps.push(`클릭 ${label}`);if(nav){await page.waitForURL(u=>u.toString()!==before,{timeout:8000}).catch(()=>{});await settle();}},
+  planned(label){r.plannedClicks++;r.steps.push(`(누를 버튼, 안 누름) ${label}`);},
+  async fill(loc,v,label){await loc.first().scrollIntoViewIfNeeded();await loc.first().fill(v);r.inputs++;r.steps.push(`입력 ${label}=${v}`);},
+  async select(loc,v,label){await loc.first().selectOption(v);r.inputs++;r.steps.push(`선택 ${label}=${v}`);},
+  async shot(name){const f=path.join(SHOTS,`${task}-${name}.png`);await page.screenshot({path:f});r.screenshots.push(f);},
+  set(k,v){r.findings[k]=v;},
+ };
+}
+const top=async(loc)=>{const b=await loc.first().boundingBox().catch(()=>null);return b?Math.round(b.y):null;};
+async function run(task,demo,fn){
+ const {ctx,page}=await session(demo);const m=meter(task,page);if(demo)m.screen();
+ try{await fn(page,m);}catch(e){m.r.ok=false;m.r.error=e.message.split('\n')[0];await m.shot('error').catch(()=>{});}
+ m.r.screenCount=m.r.screens.length;results.tasks[task]=m.r;await ctx.close();
+ console.log(task,JSON.stringify({clicks:m.r.clicks,planned:m.r.plannedClicks,inputs:m.r.inputs,screens:m.r.screenCount,ok:m.r.ok}));
+}
+
+try{
+ await run('T1',null,async(page,m)=>{
+  await page.goto(`${BASE}/login`,{waitUntil:'networkidle'});m.screen();await m.shot('login');
+  m.set('careButtonTop',await top(page.getByRole('button',{name:/요양병원/})));
+  await m.click(page.getByRole('button',{name:/요양병원/}),'요양병원 시연',{nav:false});
+  await page.waitForURL(u=>u.pathname==='/',{timeout:60000});await m.settle();await m.shot('home');
+  const todo=page.getByText('확인이 필요한 업무',{exact:true});
+  m.set('todoTitleTop',await top(todo));m.set('todoInFirstView',(await top(todo))<VIEW.height);
+  const main=await page.locator('main').innerText();
+  m.set('homeMentionsCredential',/(자격|면허)/.test(main));
+  m.set('shortageCard',(main.match(/\d+명 부족[\s\S]{0,30}?명 중 등록 \d+명/)||[''])[0].replace(/\s+/g,' '));
+  m.set('todoItems',(await page.locator('a').filter({hasText:/\d+건/}).allInnerTexts()).map(t=>t.replace(/\s+/g,' ')).filter(t=>t.length<90));
+  await todo.scrollIntoViewIfNeeded();await m.shot('home-todo');
+ });
+ await run('T2',  'care',async(page,m)=>{
+  await m.click(page.locator('nav a[href="/staff"]'),'하단 탭 직원');
+  await m.click(page.locator('a[href="#staff-register"]'),'＋ 직원 등록',{nav:false});await page.waitForTimeout(700);
+  if(!(await page.locator('details#staff-register').evaluate(d=>d.open)))await m.click(page.locator('details#staff-register > summary'),'등록 폼 펼치기',{nav:false});
+  const form=page.locator('details#staff-register form');
+  m.set('formHeightPx',await form.evaluate(f=>Math.round(f.getBoundingClientRect().height)));
+  m.set('visibleFields',await form.evaluate(f=>[...f.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>e.offsetParent!==null).length));
+  await m.fill(form.locator('input[name="name"]'),'측정용','이름');
+  await m.select(form.locator('select[name="role"]'),'na','직종');
+  await m.select(form.locator('select[name="engagement_type"]'),'regular','근무 형태');
+  const pay=form.locator('input[name="pay_rate"]');
+  await m.fill(pay,'2800000','세전 월급');
+  m.set('roundSalaryValid',await pay.evaluate(e=>e.checkValidity()));
+  m.set('roundSalaryMessage',await pay.evaluate(e=>e.validationMessage));
+  for(const v of ['3000000','2500000'])m.set(`salary${v}Valid`,await pay.evaluate((e,x)=>{e.value=x;return e.checkValidity();},v));
+  await pay.scrollIntoViewIfNeeded();await m.shot('salary-validation');
+  m.planned('직원 등록하기');m.planned('새 직원 카드의 초대 보내기');
+  m.set('existingInviteCards',await page.getByRole('button',{name:'초대 보내기'}).count());
+ });
+ await run('T2B','gigworker',async(page,m)=>{
+  await m.click(page.locator('nav a[href="/gig-work"]'),'하단 탭 근무');
+  await m.click(page.locator('a[href^="/gig-work/2"]').first(),'근무 건');
+  const batch=page.locator('form').filter({hasText:'새 사람 초대'});
+  await m.fill(batch.locator('input[placeholder="이름"]'),'측정A','1번째 이름');
+  await m.click(batch.getByRole('button',{name:'+ 한 명 더'}),'+ 한 명 더',{nav:false});
+  await m.fill(batch.locator('input[aria-label="2번째 사람 이름"]'),'측정B','2번째 이름');
+  m.set('submitLabel',(await batch.locator('button').last().innerText()).trim());
+  await batch.scrollIntoViewIfNeeded();await m.shot('batch-form');
+  m.planned('2명 등록하고 초대 만들기');m.planned('사람별 초대 보내기 ×2');
+  m.set('capacity',(await page.goto(`${BASE}/staff`,{waitUntil:'networkidle'}).then(()=>page.getByText(/현장별 등록 한도/).first().innerText()).catch(()=>'')).trim());
+ });
+ await run('T3','care',async(page,m)=>{
+  await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
+  await m.shot('applications');
+  await m.click(page.getByRole('link',{name:'자격 확인 필요',exact:true}),'필터 자격 확인 필요');
+  m.set('needsCheckEmpty',(await page.locator('main').innerText()).includes('이 조건에 맞는 지원자가 없어요'));
+  await m.click(page.getByRole('link',{name:'전체',exact:true}).first(),'필터 전체');
+  const txt=await page.locator('main').innerText();
+  m.set('verifiedBadges',(txt.match(/✓ 자격 확인/g)||[]).length);m.set('licensePhotoButtons',await page.getByRole('button',{name:/사진 보기/}).count());
+  m.set('rejectButtons',await page.getByRole('button',{name:'거절',exact:true}).count());
+  await m.click(page.locator('[data-demo-target="accept-application"]').first(),'수락(확인 시트)',{nav:false});
+  await page.getByText('채용을 확정할까요?').waitFor();m.screen('수락 확인 시트');
+  const sheet=page.locator('div.fixed.bottom-0');
+  if(await sheet.getByText('사업장 확인 기록 보기').count()){await m.click(sheet.getByText('사업장 확인 기록 보기'),'사업장 확인 기록 보기',{nav:false});m.set('credentialRecord',(await sheet.locator('details').innerText()).replace(/\s+/g,' '));}
+  m.set('credentialCheckboxes',await sheet.locator('input[type=checkbox]').count());
+  await m.shot('accept-sheet');m.planned('채용 확정하기');
+  await m.click(sheet.getByRole('button',{name:'닫기'}),'닫기',{nav:false});
+  await m.click(page.locator('nav a[href="/more"]'),'하단 탭 관리');
+  await m.click(page.locator('a[href="/more/operations"]'),'인력 운영');
+  await m.click(page.locator('a[href="/workforce"]'),'함께한 근무자 재요청');
+  m.set('workforceCredential',((await page.locator('main').innerText()).match(/(서류 유효|30일 내 만료|만료 서류 확인|만료정보 없음|서류 확인 불가)/g)||[]));
+  await m.shot('workforce');
+  await page.goto(`${BASE}/staff`,{waitUntil:'networkidle'});m.set('licenseReviewSectionVisible',(await page.getByText('플랫폼 면허 심사').count())>0);
+ });
+ await run('T4','care',async(page,m)=>{
+  await m.click(page.getByRole('link',{name:/근무자 모집/}).first(),'홈 ＋ 근무자 모집');
+  await page.locator('input[name="shift_date"]').waitFor({timeout:20000});await page.waitForTimeout(500);
+  const recent=page.getByRole('button',{name:/최근 공고 조건/});
+  m.set('recentCopyButton',await recent.count());
+  if(await recent.count())await m.click(recent,'최근 공고 조건 불러오기',{nav:false});
+  const form=page.locator('form').filter({has:page.locator('input[name="shift_date"]')});
+  await m.fill(form.locator('input[name="shift_date"]'),new Date(Date.now()+9*3600e3+2*86400e3).toISOString().slice(0,10),'근무 날짜');
+  m.set('submitEnabled',!(await form.locator('button[type=submit]').isDisabled()));
+  await m.shot('new-shift');m.planned('공고 올리기');m.planned('사람 골라 요청');m.planned('N명에게 요청 보내기');
+  await m.click(page.locator('nav a[href="/timesheet"]'),'하단 탭 근태');
+  await m.click(page.locator('a[href="/timesheet/week"]').first(),'주간 탭');
+  m.set('weekRows',await page.$$eval('tbody th[scope=row]',t=>t.map(x=>x.innerText.split('\n')[0].trim())));
+  m.set('weekFootnote',((await page.locator('main').innerText()).match(/공고로 온 근무자[^\n]*/)||[''])[0]);
+  await m.shot('week');
+  await page.goto(`${BASE}/workforce`,{waitUntil:'networkidle'});
+  const rep=page.getByRole('link',{name:'반복근무 요청하기'});
+  if(await rep.count()){await rep.first().click();await page.waitForLoadState('networkidle');m.set('repeatFormRecentCopyButton',await page.getByRole('button',{name:/최근 공고 조건/}).count());m.set('repeatFormRequired',await page.locator('form').first().evaluate(f=>[...f.querySelectorAll('[required]')].map(e=>e.name)));}
+ });
+ await run('T5','care',async(page,m)=>{
+  await m.click(page.locator('a[href^="/timesheet"]').filter({hasText:'출퇴근 확인'}),'홈 출퇴근 확인');
+  m.set('earlyCheckoutApproveButtons',await page.getByRole('button',{name:'퇴근 승인'}).count());
+  await m.shot('timesheet');m.planned('퇴근 승인');
+  await m.click(page.locator('a[href="/attendance-history"]').first(),'전체 근태 내역');
+  const det=page.locator('details').filter({has:page.locator('summary',{hasText:'기록 수정'})}).first();
+  if(await det.count()){
+   await m.click(det.locator('summary'),'기록 수정 펼치기',{nav:false});m.screen('기록 수정 폼');
+   const f=det.locator('form');
+   m.set('editFields',await f.evaluate(x=>[...x.querySelectorAll('input:not([type=hidden]),select,textarea')].map(e=>`${e.name}${e.required?'*':''}`)));
+   const cin=await f.locator('input[name="check_in"]').inputValue();
+   const row=await det.evaluate(d=>{let n=d;for(let k=0;k<6&&n;k++){n=n.parentElement;if(n&&/예정 \d\d:\d\d/.test(n.innerText))return n.innerText.match(/(\d+\/\d+) \(.\)[^\n]*예정 (\d\d:\d\d)/)?.slice(1)||[];}return [];});
+   m.set('editPrefilledCheckIn',cin);m.set('editRowDateAndStart',row);
+   m.set('checkInDateDiffersFromWorkDay',Boolean(row[0]&&cin&&`${Number(cin.slice(5,7))}/${Number(cin.slice(8,10))}`!==row[0]));
+   await f.scrollIntoViewIfNeeded();await m.shot('edit-form');m.planned('사유와 함께 수정');
+  }
+ });
+ await run('T6','care',async(page,m)=>{
+  const todo=page.locator('a').filter({hasText:'지급 대기'}).first();
+  m.set('homePayTodo',(await todo.innerText()).replace(/\s+/g,' '));
+  await m.click(todo,'홈 지급 대기');
+  const prev=page.locator('a[href*="/payroll?month="]').filter({hasText:'‹'}).first();
+  await prev.waitFor({timeout:20000});await m.click(prev,'‹ 지난달');
+  const main=await page.locator('main').innerText();
+  m.set('month',new URL(page.url()).searchParams.get('month'));
+  m.set('approveButtons',await page.getByRole('button',{name:/지급 승인/}).count());
+  m.set('bulkButtons',await page.getByRole('button',{name:/모두|전체|한 번에|일괄/}).count());
+  m.set('pendingSummary',(main.match(/지급 예정[\s\S]{0,80}?원[\s\S]{0,60}/)||[''])[0].replace(/\s+/g,' '));
+  m.set('futureHireRowsWithoutStart',(main.match(/근태 기록 없음 · 확인 필요/g)||[]).length);
+  await m.shot('payroll-last-month');
+  const hist=await page.goto(`${BASE}/attendance-history?month=${m.r.findings.month}`,{waitUntil:'networkidle'}).then(()=>page.locator('main').innerText());
+  m.set('lastMonthClosed',hist.includes('이 달 근태를 마감했어요'));
+  m.set('note','지난달이 마감 전이면 지급 승인은 오류(근태 내역에서 해당 월을 먼저 마감) — 실측 2026-12-04 T6. 이 스크립트는 누르지 않는다');
+  m.planned('근태 탭→전체 근태 내역→‹ 지난달→마감 메모→마감하기 (마감 전일 때)');m.planned('지급 승인');m.planned('이체 준비 완료 표시');m.planned('지급 완료 표시');
+ });
+}finally{
+ await browser.close();
+ await writeFile(OUT,JSON.stringify(results,null,1));
+ console.log('결과',OUT);
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>잇닿 사용성 검증 종합 2026-12-04</title>
+<style>
+  @page { size: A4; margin: 9mm 10mm 8mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Pretendard','Apple SD Gothic Neo',sans-serif; font-size: 8.3pt; line-height: 1.36; color: #1b1f27; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .sub { color: #5a6270; font-size: 8.2pt; margin: 0 0 7px; }
+  h2 { font-size: 10.2pt; margin: 7px 0 3px; padding-left: 7px; border-left: 4px solid #1f2f55; }
+  h2 small { font-weight: 500; color: #5a6270; font-size: 8.2pt; margin-left: 5px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th { background: #1f2f55; color: #fff; font-weight: 700; padding: 3.5px 5px; text-align: left; font-size: 8.2pt; }
+  td { border: 1px solid #cfd4dc; padding: 3px 5px; vertical-align: top; word-break: keep-all; overflow-wrap: anywhere; }
+  td.k { background: #f1f3f6; font-weight: 700; }
+  td.n { text-align: center; background: #f1f3f6; font-weight: 700; }
+  .urgent { color: #b3261e; font-weight: 700; }
+  .ok { color: #17663a; font-weight: 700; }
+  .dim { color: #5a6270; }
+  code { font-family: 'SF Mono',Menlo,monospace; font-size: 7.4pt; color: #33415c; }
+  .box { border: 1px solid #cfd4dc; background: #f8f9fb; padding: 5px 8px; margin-top: 5px; }
+  .box b { color: #1f2f55; }
+  .pb { break-before: page; }
+  tr { break-inside: avoid; }
+  ul { margin: 2px 0 0; padding-left: 14px; }
+  li { margin: 0; }
+</style>
+</head>
+<body>
+
+<h1>잇닿 사용성 검증 종합</h1>
+<p class="sub">2026-12-04 · 운영 배포본(itdot.co.kr · admin.itdot.co.kr) 공개 시연 계정으로 누른 결과 + 코드 대조 + 비슷한 서비스 21곳 조사 · 상세는 <code>~/atman/docs/review/2026-12-04/</code> 의 admin-audit · worker-verify · marketing-hooks · benchmark</p>
+
+<h2>A. 지금 정할 것 <small>고치기 전에 답이 필요한 5가지</small></h2>
+<table>
+  <colgroup><col style="width:3%"><col style="width:17%"><col style="width:49%"><col style="width:31%"></colgroup>
+  <tr><th>#</th><th>무엇</th><th>지금 상태</th><th>필요한 것</th></tr>
+  <tr><td class="n">1</td><td class="k"><span class="urgent">단기·행사 시연 입구가 안 열림</span><br><span class="dim">itdot.co.kr/gig/demo '시연 계정으로 시작'</span></td>
+    <td>12/04 14시 반 직접 눌러 확인: 503 "시연 초대를 준비하지 못했어요"(근무자 점검 때도 5번 모두 실패). 시연을 되돌리는 DB 함수(<code>reset_gigworker_invite_demo</code>) 안에서 오류. <b>원인은 모름</b> — 오늘 점검 때문인지, 그 전부터였는지도 모름.</td>
+    <td>Supabase 대시보드 → Logs → Postgres 에서 함수 이름으로 찾으면 실패 문장이 나옴. 앱은 이 오류를 기록하지 않아 Vercel 기록에는 없음.</td></tr>
+  <tr><td class="n">2</td><td class="k">운영 DB가 저장소보다 앞서 있음</td>
+    <td>커밋 안 된 DB 변경 2개(11/17 단기 근태 조건·기록 단가 지급)의 새 칸 3개가 <b>운영 DB에 이미 있음</b>(읽기 조회, 없는 칸 이름과 대조). 함수·제약까지 들어갔는지는 못 봄. 작업 폴더 변경 86개는 커밋 전. 1번과 관련 있는지는 모름.</td>
+    <td>누가·언제 올렸는지 확인하고 커밋할지 결정.</td></tr>
+  <tr><td class="n">3</td><td class="k">12/5(내일) 단기 무료 베타 첫 잠금</td>
+    <td>11/05 결정(현장별 10명·한 달 뒤 잠금)대로면 내일부터 근무 만들기·등록·초대가 막히는 현장이 생길 수 있음(베타 중인 현장 수는 운영 DB를 못 봐 모름). 조사한 곳은 "10명까지 계속 무료, 잠그지 않고 낮은 단계로"가 많음(Connecteam·Homebase·시프티).</td>
+    <td>그대로 / 잠금 미루기 / 10명까지 계속 무료로 바꾸기 중 하나.</td></tr>
+  <tr><td class="n">4</td><td class="k">직업정보제공 신고번호 표기</td>
+    <td>앱 하단·약관·문서 어디에도 번호 없음(검색 0건). 신고는 10/02 완료로 기록돼 있음. 표시 의무(직업안정법 시행령 28조 5호)는 조사 에이전트가 읽은 것이고 조문을 제가 직접 열지는 않음.</td>
+    <td>번호를 알려 주시면 넣을 곳 3곳(하단 2·약관 1)은 정리돼 있음.</td></tr>
+  <tr><td class="n">5</td><td class="k">시연 계정에 남은 점검 자료</td>
+    <td>요양병원 시연: '점검용 직원'(월급 2,800,001원), 최하은 조기 퇴근 승인, 박서윤·석예린 11월 '지급 완료'. 단기 시연: 점검A·점검B(등록 6→8/10). 시연은 빼기·퇴사가 막혀 못 되돌림. 실제 근무자에게 나간 알림 없음(코드 기준).</td>
+    <td>영업 시연 전에 시연 초기화 필요. 운영 자료를 지우는 동작이라 제가 돌리지 않음.</td></tr>
+</table>
+
+<h2>B. 먼저 고칠 것 — 관리자 오류 4건 <small>합계 4.5시간 · 모두 두 번 재현 + 코드 줄 직접 확인</small></h2>
+<table>
+  <colgroup><col style="width:4%"><col style="width:17%"><col style="width:39%"><col style="width:17%"><col style="width:7%"><col style="width:16%"></colgroup>
+  <tr><th>#</th><th>화면</th><th>문제</th><th>고친 뒤 확인</th><th>공수</th><th>위치</th></tr>
+  <tr><td class="n">1</td><td class="k">직원 등록 급여 칸</td><td>2,800,000원처럼 딱 떨어지는 월급을 넣으면 거절됨(최솟값 1 + 1만 원 단위 조합). 브라우저가 권하는 2,800,001원으로 저장됨.</td><td>300만 원 입력이 바로 저장 · 등록 클릭 5→4</td><td>0.5h</td><td><code>StaffRegistrationForm.tsx:133</code></td></tr>
+  <tr><td class="n">2</td><td class="k">급여 '지급 완료 표시'</td><td>'이체 확인했어요' 2단계 확인이 뜨지 않고 한 번에 확정됨. 되돌리는 기능 없음.</td><td>한 번 눌렀을 때 확인 문구가 보임</td><td>1h</td><td><code>PayrollActionForm.tsx:28-30</code></td></tr>
+  <tr><td class="n">3</td><td class="k">입사일 없는 직원</td><td>입사일을 비우고 등록하면 지난 달 급여 목록마다 월급 전액으로 잡힘.</td><td>11월 목록 6명→5명</td><td>1h</td><td><code>lib/db/payroll.ts:79</code></td></tr>
+  <tr><td class="n">4</td><td class="k">야간 근무 근태 정정</td><td>예정 00:00 근무에 전날 23:54 출근한 기록은 퇴근 시각만 고쳐도 "출근 날짜는 근무일과 같아야 해요"로 거절.</td><td>퇴근만 고쳐 저장됨</td><td>2h</td><td>DB 함수(<code>20261014220000…sql:62</code>) — DB 올리기 필요</td></tr>
+</table>
+
+<h2>C. 인증은 한 번만 <small>관리자·근무자·조사 세 점검이 같은 곳을 가리킴</small></h2>
+<div class="box">지금: 사업장이 확인한 자격이 <b>지원할 때마다 '확인 필요'로 되돌아감</b>(대타·결원 요청만 이어받음) · 여러 명 한 번에 확인 안 됨 · 홈에 '자격·면허'가 안 나옴 · 근무자 쪽 만료일 입력 없음 · 반복근무 요청은 잇닿이 면허를 승인한 사람만. 원칙: 잇닿은 인증해 주는 곳이 아니라 <b>누가·언제·어떻게 확인했는지 기록을 들고 다니게 하는 곳</b>.</div>
+<table style="margin-top:5px">
+  <colgroup><col style="width:3%"><col style="width:44%"><col style="width:29%"><col style="width:9%"><col style="width:15%"></colgroup>
+  <tr><th>#</th><th>무엇</th><th>얻는 것</th><th>공수</th><th>월 비용</th></tr>
+  <tr><td class="n">1</td><td>같은 사업장의 이전 확인을 일반 지원에도 이어받기(대타·결원에만 쓰는 <code>prior_facility_credential</code> 을 지원에도)</td><td>두 번째 지원부터 사장님 재확인 1~3클릭 → 0</td><td>0.5~1일</td><td>0원</td></tr>
+  <tr><td class="n">2</td><td>반복근무 요청을 '사업장 확인 기록' 기준으로 열기(<code>shifts.ts:79</code>)</td><td>함께 일한 사람을 다시 부를 수 있음 · 근무자 9→7탭</td><td>0.5일</td><td>0원</td></tr>
+  <tr><td class="n">3</td><td>면허를 증명서 문서확인번호 + 면허번호 2칸으로 받고, 지원자 카드에 "면허 확인됨 · 2026-12 · 확인한 곳" 표시</td><td>다른 사업장에서 원본을 다시 보여 주는 일이 표시 확인 1클릭으로</td><td>2~3일</td><td>0원</td></tr>
+  <tr><td class="n">4</td><td>홈에 '자격 확인 필요 N명' + 확인 근거 표시</td><td>확인할 사람 찾기 3클릭 → 1</td><td>4.5시간</td><td>0원</td></tr>
+  <tr><td class="n">5</td><td>근무자 서류 등록에 만료일 칸 + 만료 30일·7일 전 알림</td><td>만료로 갑자기 막히는 일 예방(ShiftKey·Clipboard·Connecteam 방식)</td><td class="dim">미산정</td><td>0원</td></tr>
+  <tr><td class="n">6</td><td>(첫 유료 고객 뒤) 휴대폰 본인확인 + 계좌 예금주 확인</td><td>실명·연락처·계좌를 믿을 수 있음 · 입력 칸 6→0</td><td>5~8일</td><td>약 7만 원<span class="dim">(+가입비 22만, 계약 전 재확인)</span></td></tr>
+</table>
+
+<h2 class="pb">D. 첫 화면·영업 링크 <small>사장님 소개 화면에 '얻는 것'이 첫 화면에 없음 · 근무자 첫 화면은 통과</small></h2>
+<table>
+  <colgroup><col style="width:4%"><col style="width:19%"><col style="width:33%"><col style="width:34%"><col style="width:10%"></colgroup>
+  <tr><th>#</th><th>어디</th><th>지금</th><th>바꾸면</th><th>공수(추정)</th></tr>
+  <tr><td class="n">1</td><td class="k">itdot.co.kr/intro 제목</td><td>"우리 근무 관리, 먼저 써보고 결정하세요" — 시연을 권하는 말이고 얻는 것이 아님</td><td>"인력 관리, 전화·엑셀 없이 / 출퇴근 기록부터 월 근태, 지급 금액까지 버튼 몇 번으로 정리돼요. 채용 수수료는 0원이에요." (관리자 로그인 화면에서 이미 쓰는 말)</td><td>1시간</td></tr>
+  <tr><td class="n">2</td><td class="k">시연 선택판</td><td>첫 화면에 버튼·링크 8개(역할 2·유형 4·설치·공유·QR)가 60%를 차지</td><td>고른 유형 + "설치 없이 시연하기" 1개만 남기고 나머지는 접기</td><td>반나절</td></tr>
+  <tr><td class="n">3</td><td class="k">카톡 미리보기</td><td>제목 "잇닿 — 설치 없이 먼저 시연해 보세요", 그림 없음</td><td>제목 "인력 관리, 전화·엑셀 없이 — 잇닿" + 1200×630 그림</td><td>2시간</td></tr>
+</table>
+<div class="box">가장 강한 '써 볼 이유': 사장님 — <b>"출근하기 한 번이면 근태부터 지급 금액까지 정리돼요"</b>(공고·근무자 수와 상관없이 지금 있는 직원으로 첫날부터 효과). 근무자 — <b>"출근·퇴근만 누르면 일한 시간과 받을 금액이 바로 보여요"</b>. 시간을 얼마나 아끼는지 숫자는 측정한 적이 없어 문구에 쓰지 않음.</div>
+
+<h2>E. 다시 쓰게 하는 장치 <small>근무자 쪽</small></h2>
+<table>
+  <colgroup><col style="width:4%"><col style="width:46%"><col style="width:24%"><col style="width:12%"><col style="width:14%"></colgroup>
+  <tr><th>#</th><th>무엇</th><th>탭 수</th><th>공수</th><th>근거</th></tr>
+  <tr><td class="n">1</td><td>지급 바로 확인 — 홈에 지급 예정·완료 한 줄 + '입금 확인'(지금은 접힌 칸 안)</td><td>3 → 1</td><td>0.5일</td><td>잇닿 초대 근무 화면</td></tr>
+  <tr><td class="n">2</td><td>같은 사업장 다시 일하기 — 근무 완료·지급 카드에 '이 사업장 새 공고' 바로가기</td><td>3+스크롤 → 2</td><td>1~2일</td><td>Instawork</td></tr>
+  <tr><td class="n">3</td><td>가입 입력 줄이기 — 생년월일 한 칸, 직군·지역 버튼을 첫 화면에 고정</td><td>첫 근무까지 31 → 28</td><td>1일</td><td>실측</td></tr>
+  <tr><td class="n">4</td><td>관심 사업장의 새 공고 알림 → 누르면 그 공고가 바로 열림</td><td>4 → 2</td><td>2일</td><td>Instawork</td></tr>
+  <tr><td class="n">5</td><td>사장님이 고른 단골에게 먼저 보내기 — "다음에도 부를게요 ☆" 버튼, 정한 시간 뒤 공개 공고로</td><td class="dim">미산정</td><td class="dim">미산정</td><td>Indeed Flex·Timee</td></tr>
+</table>
+
+<h2>F. 하지 않을 것 <small>비슷한 서비스가 하지만 잇닿은 피함</small></h2>
+<table>
+  <colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+  <tr><th>무엇</th><th>화면 규칙</th></tr>
+  <tr><td class="k">입찰·단가 경쟁</td><td>'희망 시급 제안'·역제안 버튼을 두지 않음. 시급은 사장님이 정하고 근무자는 수락·거절만(이미 정한 역경매 금지).</td></tr>
+  <tr><td class="k">플랫폼이 사람을 골라 주기</td><td>자동 수락·우선 공개·'추천 인재'를 두지 않음. 목록 정렬은 지원순·거리·사장님이 직접 고른 단골만(직업정보제공 지위).</td></tr>
+  <tr><td class="k">임금 대신 지급·즉시 지급</td><td>지금처럼 "사장님 이체 완료 → 근무자 입금 확인" 기록만. 앱 안 송금·선지급 없음.</td></tr>
+</table>
+
+<h2>G. 잰 숫자 <small>다음에 같은 스크립트로 다시 재서 '지난번 → 이번'으로 비교</small></h2>
+<table>
+  <colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+  <tr><td class="k">근무자</td><td>첫 근무까지 <b>31탭</b>(직접 누른 구간 15 + 코드 기준 16, 계좌 포함·면허 제외 / 면허 사진 포함 36) · 두 번째 근무 <b>9탭</b> + 사장님 자격 재확인 1~3클릭 · 초대 근무(단기) 18탭 / 두 번째 4~6탭(코드 기준)</td></tr>
+  <tr><td class="k">관리자(클릭)</td><td>첫 진입 1 · 직원 초대 5 · 자격 확인 9 · 근무 1건 + 근무자 넣기 7 · 근태 정정 5 · 지난달 마감·지급 13(이 중 마감하러 돌아가는 7클릭은 급여 화면에서 바로 마감하게 하면 13→6, 3시간)</td></tr>
+  <tr><td class="k">조사</td><td>비슷한 서비스 21곳(해외 의료 5·국내 의료·스팟워크·근태). 에이전트가 가져온 칸은 출처를 다시 열어 3칸을 고침.</td></tr>
+</table>
+
+<h2>H. 확인 상태 <small>어디까지 직접 봤는지</small></h2>
+<table>
+  <colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+  <tr><td class="k"><span class="ok">직접 다시 확인</span></td><td>B의 코드 4곳 · C의 코드 3곳(<code>shifts.ts:79</code>, <code>prior_facility_credential</code> 쓰이는 범위, 가입 승인 문구) · D의 제목·미리보기 코드 · 시연 입구 503(1회) · 운영 DB의 새 칸 3개 · 신고번호 검색 0건</td></tr>
+  <tr><td class="k">에이전트 실측만</td><td>탭 수·클릭 수·스크린샷(같은 스크립트 2회 실행). 화면을 제가 다시 누르지는 않음.</td></tr>
+  <tr><td class="k">출처는 에이전트 조사</td><td>법 조문(직업안정법 시행령 28조, 파견법 시행령 2조, 근로기준법 43조) · 본인확인·계좌 확인 가격 · 정부24 진위확인 조건(발급 후 90일) · 서비스 21곳. 도입·계약 전에 원문 재확인 필요.</td></tr>
+  <tr><td class="k">못 본 것</td><td>운영 DB 내용(베타 현장 수, 미커밋 변경의 함수·제약 적용 여부) · 실제 카카오 가입 구간 · 면허 심사 화면(시연에서 숨김) · 사업장 등록·운영자 승인(실행 금지) · 시연 입구 고장 원인</td></tr>
+</table>
+
+</body>
+</html>
