@@ -76,8 +76,17 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
     <DemoSelectionProvider key={`${initial.role}-${initial.kind}`} initialRole={initial.role} initialKind={initial.kind}><main className="min-h-screen bg-white">
       <header className="px-6 pt-8 pb-8 bg-gradient-to-b from-primary-light to-white">
         <p className="text-[13px] font-bold text-primary">잇닿 · 병원·약국부터 단기·행사 근무까지</p>
-        <h1 className="mt-2 text-[28px] font-extrabold leading-[1.3] text-ink">우리 근무 관리,<br />먼저 써보고 결정하세요</h1>
-        <p className="mt-3 text-[14px] leading-6 text-sub">가입·설치 없이 준비된 시연으로 확인해요.<br />사장님과 근무자 화면을 각각 볼 수 있어요.</p>
+        {/* 제목은 사장님이 이미 하는 일이 줄어드는 것을 말한다(2026-12-07 사용자 결정). 무료 조건이 유형마다 달라 단기·행사는 따로 쓴다. */}
+        <ForGigKind
+          gig={<>
+            <h1 className="mt-2 text-[28px] font-extrabold leading-[1.3] text-ink">단기·행사 근무 출퇴근·지급,<br />단톡·엑셀 없이</h1>
+            <p className="mt-3 text-[14px] leading-6 text-sub">초대 링크를 보내면 근무자가 수락하고 출근하기로 기록돼요.<br />근무자 10명까지 기간 제한 없이 무료예요.</p>
+          </>}
+          other={<>
+            <h1 className="mt-2 text-[28px] font-extrabold leading-[1.3] text-ink">월말 근태·급여 정리,<br />엑셀 없이</h1>
+            <p className="mt-3 text-[14px] leading-6 text-sub">직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요.<br />30일 무료, 채용 수수료는 0원이에요.</p>
+          </>}
+        />
         <DemoLaunchPanel />
         <a href="#admin-demo" className="mt-4 block text-center text-[13px] font-bold text-sub">먼저 소개 영상 보기 ↓</a>
       </header>

@@ -72,8 +72,9 @@ function RootInner() {
     <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-md flex-col">
       <div className="flex flex-col items-center pt-3 text-center [@media(max-height:700px)]:pt-0">
         <Wordmark size={34} />
-        <h1 className="mt-7 [@media(max-height:700px)]:mt-4 [@media(max-height:700px)]:text-[24px] text-[26px] font-extrabold leading-[1.3] tracking-[-0.8px] text-ink">내가 일 찾는 시대는 끝.<br />한 번 등록으로<br />원하는 일은 바로</h1>
-        <p className="mt-3 text-[14px] leading-6 text-sub"><b className="text-[15px] text-ink">시급 계산, 어렵지 않아요.</b><br />출근·퇴근만 누르면 일한 시간과 금액이 바로 나와요.</p>
+        <h1 className="mt-7 [@media(max-height:700px)]:mt-4 [@media(max-height:700px)]:text-[24px] text-[26px] font-extrabold leading-[1.3] tracking-[-0.8px] text-ink">일한 시간,<br />받을 금액까지<br />내 폰에서 바로</h1>
+        {/* 2026-12-07 사용자 결정: 공개 공고가 쌓이기 전까지는 첫날부터 맞는 말로. 옛 제목 '내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로'(10/05)는 공고가 쌓이면 되돌린다. */}
+        <p className="mt-3 text-[14px] leading-6 text-sub">출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요.<br /><b className="text-[15px] text-ink">근무자는 무료예요.</b></p>
       </div>
 
       {/* 두 쓰임새는 같은 앱의 기능이다 — 고르게 하지 않고, 눌러서 써 보게 한다 */}

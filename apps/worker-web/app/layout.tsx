@@ -3,8 +3,8 @@ import './globals.css';
 import { ClientLayout } from '@/components/ClientLayout';
 
 export const metadata: Metadata = {
-  title: '잇닿 근무자 앱 — 내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로',
-  description: '내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로. 시급 계산도 어렵지 않아요 — 출근·퇴근만 누르면 일한 시간과 금액이 바로 나와요.',
+  title: '잇닿 근무자 앱 — 일한 시간, 받을 금액까지 내 폰에서 바로',
+  description: '일한 시간, 받을 금액까지 내 폰에서 바로. 출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요. 근무자는 무료예요.',
   manifest: '/manifest.json',
   icons: {
     icon: '/icon-192.png',
