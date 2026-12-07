@@ -41,7 +41,8 @@ function meter(task,page){
  return {r,screen,settle,
   async click(loc,label,{nav=true}={}){await loc.first().waitFor({state:'visible',timeout:20000});await loc.first().scrollIntoViewIfNeeded();const before=page.url();await loc.first().click();r.clicks++;r.steps.push(`클릭 ${label}`);if(nav){await page.waitForURL(u=>u.toString()!==before,{timeout:8000}).catch(()=>{});await settle();}},
   planned(label){r.plannedClicks++;r.steps.push(`(누를 버튼, 안 누름) ${label}`);},
-  async fill(loc,v,label){await loc.first().scrollIntoViewIfNeeded();await loc.first().fill(v);r.inputs++;r.steps.push(`입력 ${label}=${v}`);},
+  // shown: 잴 때마다 바뀌는 값(날짜)은 단계 이름에 그대로 넣지 않는다 — 넣으면 화면이 그대로여도 비교표에 '달라짐'으로 나온다(2026-12-07).
+  async fill(loc,v,label,shown=v){await loc.first().scrollIntoViewIfNeeded();await loc.first().fill(v);r.inputs++;r.steps.push(`입력 ${label}=${shown}`);},
   async select(loc,v,label){await loc.first().selectOption(v);r.inputs++;r.steps.push(`선택 ${label}=${v}`);},
   async shot(name){const f=path.join(SHOTS,`${task}-${name}.png`);await page.screenshot({path:f});r.screenshots.push(f);},
   set(k,v){r.findings[k]=v;},
@@ -130,7 +131,7 @@ try{
   m.set('recentCopyButton',await recent.count());
   if(await recent.count())await m.click(recent,'최근 공고 조건 불러오기',{nav:false});
   const form=page.locator('form').filter({has:page.locator('input[name="shift_date"]')});
-  await m.fill(form.locator('input[name="shift_date"]'),new Date(Date.now()+9*3600e3+2*86400e3).toISOString().slice(0,10),'근무 날짜');
+  await m.fill(form.locator('input[name="shift_date"]'),new Date(Date.now()+9*3600e3+2*86400e3).toISOString().slice(0,10),'근무 날짜','(모레)');
   m.set('submitEnabled',!(await form.locator('button[type=submit]').isDisabled()));
   await m.shot('new-shift');m.planned('공고 올리기');m.planned('사람 골라 요청');m.planned('N명에게 요청 보내기');
   await m.click(page.locator('nav a[href="/timesheet"]'),'하단 탭 근태');

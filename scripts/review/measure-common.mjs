@@ -24,6 +24,16 @@ export function loadChromium() {
   process.exit(2);
 }
 
+// 목록 안 항목에 붙이는 이름표(step · target@size · text). 없으면 null → 순번을 쓴다.
+// measure-diff 와 measure-floor 가 같은 칸 이름(예: flows.signup[terms].taps)을 쓰도록 여기 한곳에 둔다.
+export function cellLabel(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  if (typeof o.step === 'string') return o.step;
+  if (typeof o.target === 'string' && typeof o.size === 'string') return `${o.target}@${o.size}`;
+  if (typeof o.text === 'string') return o.text;
+  return null;
+}
+
 // name: 'admin' | 'worker' | 'marketing'
 export function resolveOut(name) {
   const dir = process.argv[2];

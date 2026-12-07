@@ -1,0 +1,768 @@
+{
+  "measuredAt": "2026-12-07T05:46:45.267Z",
+  "viewports": [
+    "375x667",
+    "1280x800"
+  ],
+  "results": [
+    {
+      "target": "owner-intro",
+      "who": "owner",
+      "required": true,
+      "url": "https://itdot.co.kr/intro",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/owner-intro-375x667.png",
+      "title": "잇닿 시연 — 사장님·근무자, 설치 없이 먼저 사용해 보세요",
+      "finalUrl": "https://itdot.co.kr/intro",
+      "docHeight": 3804,
+      "headings": [
+        {
+          "text": "우리 근무 관리, 먼저 써보고 결정하세요",
+          "top": 60
+        }
+      ],
+      "buttons": [
+        {
+          "text": "사장님·관리자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "근무자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "병원·의원",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "약국",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "요양병원",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "단기·행사",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 495,
+          "bottom": 543
+        },
+        {
+          "text": "홈 화면에 앱 추가하기 · 선택사항",
+          "top": 596,
+          "bottom": 632
+        }
+      ],
+      "cutButtons": [
+        {
+          "text": "선택한 시연 공유",
+          "top": 657
+        },
+        {
+          "text": "다른 기기에서 보기 · QR",
+          "top": 657
+        }
+      ],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 2059,
+        "채용 수수료": 2848,
+        "30일 무료": 2728,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": 2255,
+        "시간과 금액": null,
+        "소개": 742
+      },
+      "og": {
+        "title": "잇닿 — 설치 없이 먼저 시연해 보세요",
+        "description": "병원·약국·단기·행사 근무 관리. 사장님·근무자 화면 선택부터 설치 안내까지 한 링크로.",
+        "image": null
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 8
+    },
+    {
+      "target": "owner-intro",
+      "who": "owner",
+      "required": true,
+      "url": "https://itdot.co.kr/intro",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/owner-intro-1280x800.png",
+      "title": "잇닿 시연 — 사장님·근무자, 설치 없이 먼저 사용해 보세요",
+      "finalUrl": "https://itdot.co.kr/intro",
+      "docHeight": 3831,
+      "headings": [
+        {
+          "text": "우리 근무 관리, 먼저 써보고 결정하세요",
+          "top": 60
+        }
+      ],
+      "buttons": [
+        {
+          "text": "사장님·관리자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "근무자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "병원·의원",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "약국",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "요양병원",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "단기·행사",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 495,
+          "bottom": 543
+        },
+        {
+          "text": "홈 화면에 앱 추가하기 · 선택사항",
+          "top": 596,
+          "bottom": 632
+        },
+        {
+          "text": "선택한 시연 공유",
+          "top": 657,
+          "bottom": 701
+        },
+        {
+          "text": "다른 기기에서 보기 · QR",
+          "top": 657,
+          "bottom": 701
+        },
+        {
+          "text": "먼저 소개 영상 보기 ↓",
+          "top": 742,
+          "bottom": 761
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 2085,
+        "채용 수수료": 2874,
+        "30일 무료": 2754,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": 2282,
+        "시간과 금액": null,
+        "소개": 742
+      },
+      "og": {
+        "title": "잇닿 — 설치 없이 먼저 시연해 보세요",
+        "description": "병원·약국·단기·행사 근무 관리. 사장님·근무자 화면 선택부터 설치 안내까지 한 링크로.",
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "소개"
+      ],
+      "clickableAboveFold": 11
+    },
+    {
+      "target": "worker-start",
+      "who": "worker",
+      "required": true,
+      "url": "https://itdot.co.kr/",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/worker-start-375x667.png",
+      "title": "잇닿 근무자 앱 — 내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로",
+      "finalUrl": "https://itdot.co.kr/",
+      "docHeight": 696,
+      "headings": [
+        {
+          "text": "내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로",
+          "top": 73
+        }
+      ],
+      "buttons": [
+        {
+          "text": "간호사",
+          "top": 321,
+          "bottom": 357
+        },
+        {
+          "text": "조무사",
+          "top": 321,
+          "bottom": 357
+        },
+        {
+          "text": "약사",
+          "top": 321,
+          "bottom": 357
+        },
+        {
+          "text": "약국 사무",
+          "top": 321,
+          "bottom": 357
+        },
+        {
+          "text": "초대 근무 단기·행사 근무 써보기 → 사장님 링크로 연결, 입금까지 바로 확인",
+          "top": 381,
+          "bottom": 463
+        },
+        {
+          "text": "카카오로 시작하기",
+          "top": 548,
+          "bottom": 604
+        },
+        {
+          "text": "초대 링크를 복사해 두셨나요? 붙여넣고 열기 →",
+          "top": 612,
+          "bottom": 656
+        }
+      ],
+      "cutButtons": [
+        {
+          "text": "이용약관",
+          "top": 665
+        },
+        {
+          "text": "개인정보처리방침",
+          "top": 665
+        }
+      ],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": 179,
+        "소개": null
+      },
+      "og": {
+        "title": null,
+        "description": null,
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "시간과 금액"
+      ],
+      "clickableAboveFold": 7
+    },
+    {
+      "target": "worker-start",
+      "who": "worker",
+      "required": true,
+      "url": "https://itdot.co.kr/",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/worker-start-1280x800.png",
+      "title": "잇닿 근무자 앱 — 내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로",
+      "finalUrl": "https://itdot.co.kr/",
+      "docHeight": 800,
+      "headings": [
+        {
+          "text": "내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로",
+          "top": 113
+        }
+      ],
+      "buttons": [
+        {
+          "text": "간호사",
+          "top": 381,
+          "bottom": 417
+        },
+        {
+          "text": "조무사",
+          "top": 381,
+          "bottom": 417
+        },
+        {
+          "text": "약사",
+          "top": 381,
+          "bottom": 417
+        },
+        {
+          "text": "약국 사무",
+          "top": 381,
+          "bottom": 417
+        },
+        {
+          "text": "초대 근무 단기·행사 근무 써보기 → 사장님 링크로 연결, 입금까지 바로 확인",
+          "top": 441,
+          "bottom": 523
+        },
+        {
+          "text": "카카오로 시작하기",
+          "top": 628,
+          "bottom": 684
+        },
+        {
+          "text": "초대 링크를 복사해 두셨나요? 붙여넣고 열기 →",
+          "top": 692,
+          "bottom": 736
+        },
+        {
+          "text": "이용약관",
+          "top": 753,
+          "bottom": 766
+        },
+        {
+          "text": "개인정보처리방침",
+          "top": 753,
+          "bottom": 766
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": 226,
+        "소개": null
+      },
+      "og": {
+        "title": null,
+        "description": null,
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "시간과 금액"
+      ],
+      "clickableAboveFold": 9
+    },
+    {
+      "target": "owner-intro-gig",
+      "who": "owner",
+      "required": false,
+      "url": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/owner-intro-gig-375x667.png",
+      "title": "잇닿 시연 — 사장님·근무자, 설치 없이 먼저 사용해 보세요",
+      "finalUrl": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "docHeight": 3894,
+      "headings": [
+        {
+          "text": "우리 근무 관리, 먼저 써보고 결정하세요",
+          "top": 60
+        }
+      ],
+      "buttons": [
+        {
+          "text": "사장님·관리자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "근무자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "병원·의원",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "약국",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "요양병원",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "단기·행사",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 495,
+          "bottom": 543
+        },
+        {
+          "text": "홈 화면에 앱 추가하기 · 선택사항",
+          "top": 596,
+          "bottom": 632
+        }
+      ],
+      "cutButtons": [
+        {
+          "text": "선택한 시연 공유",
+          "top": 657
+        },
+        {
+          "text": "다른 기기에서 보기 · QR",
+          "top": 657
+        }
+      ],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 2059,
+        "채용 수수료": 2938,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 2836,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": 742
+      },
+      "og": {
+        "title": "잇닿 — 설치 없이 먼저 시연해 보세요",
+        "description": "병원·약국·단기·행사 근무 관리. 사장님·근무자 화면 선택부터 설치 안내까지 한 링크로.",
+        "image": null
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 8
+    },
+    {
+      "target": "owner-intro-gig",
+      "who": "owner",
+      "required": false,
+      "url": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/owner-intro-gig-1280x800.png",
+      "title": "잇닿 시연 — 사장님·근무자, 설치 없이 먼저 사용해 보세요",
+      "finalUrl": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "docHeight": 3881,
+      "headings": [
+        {
+          "text": "우리 근무 관리, 먼저 써보고 결정하세요",
+          "top": 60
+        }
+      ],
+      "buttons": [
+        {
+          "text": "사장님·관리자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "근무자",
+          "top": 257,
+          "bottom": 305
+        },
+        {
+          "text": "병원·의원",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "약국",
+          "top": 348,
+          "bottom": 394
+        },
+        {
+          "text": "요양병원",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "단기·행사",
+          "top": 402,
+          "bottom": 447
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 495,
+          "bottom": 543
+        },
+        {
+          "text": "홈 화면에 앱 추가하기 · 선택사항",
+          "top": 596,
+          "bottom": 632
+        },
+        {
+          "text": "선택한 시연 공유",
+          "top": 657,
+          "bottom": 701
+        },
+        {
+          "text": "다른 기기에서 보기 · QR",
+          "top": 657,
+          "bottom": 701
+        },
+        {
+          "text": "먼저 소개 영상 보기 ↓",
+          "top": 742,
+          "bottom": 761
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 2085,
+        "채용 수수료": 2924,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 2822,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": 742
+      },
+      "og": {
+        "title": "잇닿 — 설치 없이 먼저 시연해 보세요",
+        "description": "병원·약국·단기·행사 근무 관리. 사장님·근무자 화면 선택부터 설치 안내까지 한 링크로.",
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "소개"
+      ],
+      "clickableAboveFold": 11
+    },
+    {
+      "target": "admin-demo",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/demo",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/admin-demo-375x667.png",
+      "title": "잇닿 관리자 앱 — 영상 보고 바로 설치",
+      "finalUrl": "https://admin.itdot.co.kr/demo",
+      "docHeight": 1354,
+      "headings": [
+        {
+          "text": "잇닿 관리자",
+          "top": 20
+        },
+        {
+          "text": "1 영상으로 먼저 보기",
+          "top": 88
+        },
+        {
+          "text": "2 관리자 앱 설치",
+          "top": 502
+        }
+      ],
+      "buttons": [],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": 1182
+      },
+      "og": {
+        "title": "잇닿 관리자 앱",
+        "description": "영상 보고 바로 설치해요",
+        "image": "https://admin.itdot.co.kr/og/demo.png"
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 0
+    },
+    {
+      "target": "admin-demo",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/demo",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/admin-demo-1280x800.png",
+      "title": "잇닿 관리자 앱 — 영상 보고 바로 설치",
+      "finalUrl": "https://admin.itdot.co.kr/demo",
+      "docHeight": 1076,
+      "headings": [
+        {
+          "text": "잇닿 관리자",
+          "top": 20
+        },
+        {
+          "text": "1 영상으로 먼저 보기",
+          "top": 88
+        },
+        {
+          "text": "2 관리자 앱 설치",
+          "top": 568
+        }
+      ],
+      "buttons": [],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": 904
+      },
+      "og": {
+        "title": "잇닿 관리자 앱",
+        "description": "영상 보고 바로 설치해요",
+        "image": "https://admin.itdot.co.kr/og/demo.png"
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 0
+    },
+    {
+      "target": "admin-login",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/login",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/admin-login-375x667.png",
+      "title": "잇닿 관리자 — 사업장 운영",
+      "finalUrl": "https://admin.itdot.co.kr/login",
+      "docHeight": 1015,
+      "headings": [
+        {
+          "text": "인력 관리, 전화·엑셀 없이",
+          "top": 104
+        }
+      ],
+      "buttons": [
+        {
+          "text": "카카오로 시작하기",
+          "top": 228,
+          "bottom": 276
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": 104,
+        "버튼 몇 번": 148,
+        "채용 수수료": 184,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 467,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null
+      },
+      "og": {
+        "title": null,
+        "description": null,
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "전화·엑셀",
+        "버튼 몇 번",
+        "채용 수수료",
+        "기간 제한 없이"
+      ],
+      "clickableAboveFold": 1
+    },
+    {
+      "target": "admin-login",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/login",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-07/shots/marketing/admin-login-1280x800.png",
+      "title": "잇닿 관리자 — 사업장 운영",
+      "finalUrl": "https://admin.itdot.co.kr/login",
+      "docHeight": 1011,
+      "headings": [
+        {
+          "text": "인력 관리, 전화·엑셀 없이",
+          "top": 142
+        }
+      ],
+      "buttons": [
+        {
+          "text": "카카오로 시작하기",
+          "top": 292,
+          "bottom": 340
+        },
+        {
+          "text": "병원 W여성병원",
+          "top": 672,
+          "bottom": 728
+        },
+        {
+          "text": "약국 수원 온누리약국",
+          "top": 672,
+          "bottom": 728
+        },
+        {
+          "text": "요양병원 수원요양병원",
+          "top": 736,
+          "bottom": 792
+        },
+        {
+          "text": "단기·행사 근태 팝업스토어",
+          "top": 736,
+          "bottom": 792
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": 142,
+        "버튼 몇 번": 186,
+        "채용 수수료": 222,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 499,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null
+      },
+      "og": {
+        "title": null,
+        "description": null,
+        "image": null
+      },
+      "keyPhrasesAboveFold": [
+        "전화·엑셀",
+        "버튼 몇 번",
+        "채용 수수료",
+        "기간 제한 없이"
+      ],
+      "clickableAboveFold": 5
+    }
+  ]
+}

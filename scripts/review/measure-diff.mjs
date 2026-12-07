@@ -18,6 +18,7 @@
 // - 과업에 partial 이 붙어 있으면 그 과업의 클릭 수는 '줄어든 것'이 아니라 '끝까지 못 잰 것'이다.
 // 마지막 줄: "핵심 N칸 중 달라진 것 M · 참고 값 달라진 것 K · 새 칸 A · 없어진 칸 R · 뺀 값 S"
 import {readFileSync} from 'node:fs';
+import {cellLabel as label} from './measure-common.mjs';
 
 const args = process.argv.slice(2);
 const ALL = args.includes('--all');
@@ -41,14 +42,6 @@ const CORE = [
 ];
 const isCore = (key) => CORE.some((re) => re.test(key));
 let skipped = 0;
-
-function label(o) {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  if (typeof o.step === 'string') return o.step;
-  if (typeof o.target === 'string' && typeof o.size === 'string') return `${o.target}@${o.size}`;
-  if (typeof o.text === 'string') return o.text;
-  return null;
-}
 
 function flatten(value, prefix, out) {
   if (Array.isArray(value)) {

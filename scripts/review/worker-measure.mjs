@@ -183,7 +183,7 @@ async function flowGig(run){
   if(entry!=='ok'){
    await step('gig_entry_fail',{page,taps:1,performed:1,anchorMs:ms,note:`시연 계정으로 시작 → ${entry}`,extra:{entry}});
    run.flows.gig.push({step:'invite',path:'/gig/join',taps:1,performed:0,basis:'코드 기준',note:'시연 입구 실패로 초대 화면 못 봄. 코드(JoinInvite): 초대 수락 1(앱 추가 안내형이면 설치 없이 지금 수락하기 1)',landed:'entry-failed'});
-   run.flows.gig.push({step:'gig_today',path:'/gig',taps:1,performed:0,basis:'코드 기준',note:'출근하기 1초 길게 1 + 첫 위치 권한 1, 퇴근 1'});
+   run.flows.gig.push({step:'gig_today',path:'/gig',taps:3,performed:0,basis:'코드 기준',note:'출근하기 1초 길게 1 + 첫 위치 권한 1 + 퇴근 1'});
    run.flows.gig.push({step:'gig_pay',path:'/gig/settlement',taps:2,performed:0,basis:'코드 기준',note:'하단 근태·지급 1 + 입금 확인 1'});
    throw Object.assign(new Error('gig demo entry failed'),{quiet:true});
   }else{
@@ -198,7 +198,7 @@ async function flowGig(run){
   ms=await timed(async()=>{await page.goto(BASE+'/gig');await page.getByRole('heading',{name:/오늘 근무|근무부터 지급 확인까지/}).first().waitFor({timeout:30000});await settle(page);});
   if(await has(page,'근무부터 지급 확인까지')){await step('gig_today',{page,taps:1,performed:0,anchorMs:ms,note:'연결된 초대 근무지가 없어 안내 화면'});throw new Error('초대 근무지 없음 — 근태·지급 생략');}
   const checkInVisible=await page.getByRole('button',{name:/출근하기/}).count();
-  await step('gig_today',{page,taps:1,performed:0,cta:'출근하기',anchorMs:ms,note:'출근하기 1초 길게 1(누르지 않음) + 첫 위치 권한 1, 퇴근 1',extra:{checkInVisible}});
+  await step('gig_today',{page,taps:3,performed:0,cta:'출근하기',anchorMs:ms,note:'출근하기 1초 길게 1(누르지 않음) + 첫 위치 권한 1 + 퇴근 1 — 병원 흐름의 check_in 2 + check_out 1 과 같게 센다(2026-12-07 고침, 전에는 1)',extra:{checkInVisible}});
   ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'근태·지급'}).click();await page.getByRole('heading',{name:'근태·지급'}).waitFor({timeout:30000});await settle(page);});
   const bankMissing=await has(page,'계좌를 먼저 등록해 주세요');
   const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
@@ -236,11 +236,11 @@ result.summary={
  signals:Object.fromEntries(Object.entries(signals).map(([k,v])=>[k,{...v,status:v.reproduced>=RUNS&&RUNS>=2?'재현됨':'재현 1회'}])),
 };
 result.summary.firstWorkMedical.total=Object.values(result.summary.firstWorkMedical).reduce((a,b)=>a+(b||0),0);
-// 보고서 맨 위 숫자와 같은 정의. withBank = 가입 + 근무 찾기·지원 + 내 근무 열기 + 출근·퇴근 + 지급 확인 + 계좌(면허 제외),
-// withBankAndLicense = 거기에 내 정보 열기 + 면허 사진까지. firstWorkMedical.total 은 계좌와 '내 근무 열기'를 뺀 값이라
+// 보고서 맨 위 숫자와 같은 정의. withBank = 가입 + 근무 찾기·지원 + 내 근무 열기 + 출근·퇴근 + 지급 확인 + 내 정보 열기 + 계좌(면허 제외),
+// withBankAndLicense = 거기에 면허 사진까지. 2026-12-07 전에는 withBank 에 '내 정보 열기' 1이 빠져 31 이었다(바로 세면 32). firstWorkMedical.total 은 계좌와 '내 근무 열기'를 뺀 값이라
 // 보고서 숫자(2026-12-04 보고서의 31·36)와 다르다 — 지난 결과와 비교하려고 그대로 둔다.
-const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','bank']);
-result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['settings','license'])};
+const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','settings','bank']);
+result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['license'])};
 await writeFile(OUT,JSON.stringify(result,null,1));
 console.log(JSON.stringify(result.summary,null,1));
 console.log(`결과 ${OUT} · 스크린샷 ${SHOTS}`);
