@@ -37,7 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <body className="bg-bg min-h-screen flex justify-center">
-        <div className="w-full max-w-app min-h-screen bg-white relative overflow-x-hidden">
+        {/* 가로 넘침은 막되 overflow-x: hidden 은 스크롤 상자를 만들어 안쪽 sticky(초대 수락 버튼·상점 머리글·대화 입력칸)가 화면에 붙지 않았다.
+            clip 은 스크롤 상자를 만들지 않는다 — 지원하는 브라우저만 clip, 아니면 전처럼 hidden(2026-12-08 QA 후속) */}
+        <div className="w-full max-w-app min-h-screen bg-white relative overflow-x-hidden supports-[overflow:clip]:overflow-x-clip">
           <ClientLayout>{children}</ClientLayout>
         </div>
       </body>
