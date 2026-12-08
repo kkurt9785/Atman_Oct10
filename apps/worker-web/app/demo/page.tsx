@@ -32,7 +32,7 @@ export default function WorkerDemoPage() {
       <div className="mx-auto max-w-md">
         <div className="flex items-center justify-between">
           <Wordmark size={20} />
-          <span className="rounded-full bg-ink px-3 py-1 text-[10px] font-extrabold tracking-[0.14em] text-white">DEMO</span>
+          <span className="rounded-full bg-ink px-3 py-1 text-[10px] font-extrabold tracking-[0.08em] text-white">시연</span>
         </div>
 
         <div className="mt-10 flex flex-col items-center text-center">
@@ -49,7 +49,7 @@ export default function WorkerDemoPage() {
             <li><b className="text-primary">③</b> 홈 → <b className="text-ink">출근하기</b> <span className="text-sub">(화면에 표시된 근무 시간·인증 안내 확인)</span></li>
           </ol>
           <p className="mt-2 text-[12px] leading-5 text-sub">여러 사람이 함께 쓰는 공용 시연이에요. 실제 개인정보는 입력하지 마세요.</p>
-          <Link href="/worker-intro#demo" className="mt-2 inline-block text-[12px] font-bold text-primary">먼저 1분 영상으로 보기 →</Link>
+          <Link href="/worker-intro#demo" className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-primary">먼저 1분 영상으로 보기 →</Link>
         </div>
 
         <p className="mt-6 text-[12px] font-extrabold tracking-[0.08em] text-primary">근무 찾기 · 직군을 골라 시작</p>

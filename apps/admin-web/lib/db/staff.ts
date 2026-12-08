@@ -21,6 +21,9 @@ export type StaffRow = {
   checkOutDistanceM?:number|null;
   checkoutRequestedAt?:string|null;
   earlyLeaveMinutes?:number;
+  /** 오늘 확정 근무의 예정 시간 — 카드에 없어서 공고 시작 6시간 전 출근 같은 어긋남을 사장님이 못 알아챘다(2026-12-08 QA1) */
+  startTime?:string|null;
+  endTime?:string|null;
 };
 
 export type SummaryInfo = {
@@ -65,7 +68,7 @@ export async function getStaff(): Promise<StaffRow[]> {
   // 오늘 이 시설의 매칭된 시프트
   const { data: todayShifts, error } = await sb
     .from('shifts')
-    .select('id, matched_worker_id')
+    .select('id, matched_worker_id, start_time, end_time')
     .eq('facility_id', facilityId)
     .eq('shift_date', today)
     .not('matched_worker_id', 'is', null);
@@ -137,6 +140,7 @@ export async function getStaff(): Promise<StaffRow[]> {
         checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
         checkInDistanceM:att?.check_in_distance_m??null,checkOutDistanceM:att?.check_out_distance_m??null,
         checkoutRequestedAt:att?.checkout_requested_at??null,earlyLeaveMinutes:Number(att?.early_leave_minutes??0),
+        startTime:shift.start_time??null,endTime:shift.end_time??null,
       } satisfies StaffRow;
     })
     .filter(Boolean) as StaffRow[];

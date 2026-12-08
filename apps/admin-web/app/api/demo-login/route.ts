@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { adminClient } from '@/lib/supabase';
 import { DENTAL_DEMO_EMAIL, ensureDentalDemoAccount, isValidDentalDemoKey } from '@/lib/demo/private-dental';
@@ -56,14 +56,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '데모 로그인에 실패했어요.' }, { status: 401 });
   }
   // 시연 대화·알림을 지금 시각 기준으로 다시 만든다 — 앞사람이 대화를 읽어 '대화' 숫자가 사라진 채로 다음 사람이 보지 않게.
-  // 2.5초 안에 안 끝나거나 실패해도 로그인은 그대로 진행한다.
+  // 기다림 상한 안에 안 끝나거나 실패해도 로그인은 그대로 진행한다.
   try {
     const service = adminClient();
     if (service && data.user && dental) {
       // 오늘 근태를 지금 시각 기준으로(아침 8시 반에 만든 '출근 전'이 낮 시연에 그대로 보이지 않게)
       await Promise.race([service.rpc('refresh_demo_dental_today'), new Promise((resolve) => setTimeout(resolve, 2500))]);
     }
-    if (service && data.user) await Promise.race([service.rpc('seed_demo_workrooms_for', { p_user: data.user.id }), new Promise((resolve) => setTimeout(resolve, 2500))]);
+    // 시연 입구 → 홈이 5~7초 걸렸다(2026-12-08 QA1). 대화 준비는 응답 뒤에도 마저 하게(after) 하고, 응답 전에는 0.8초만 기다린다
+    // — 그 안에 끝나면 홈의 '대화' 숫자가 바로 맞고, 못 끝나도 몇 초 뒤 대화 화면에서는 맞다.
+    if (service && data.user) {
+      const seeding = Promise.resolve(service.rpc('seed_demo_workrooms_for', { p_user: data.user.id })).catch(() => null);
+      after(() => seeding);
+      await Promise.race([seeding, new Promise((resolve) => setTimeout(resolve, 800))]);
+    }
   } catch { /* 시연 대화가 어제 것으로 보일 뿐 */ }
   return NextResponse.json({
     accessToken: data.session.access_token,

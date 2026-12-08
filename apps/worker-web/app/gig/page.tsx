@@ -228,8 +228,9 @@ function GigTodayContent() {
 
   return <main className="min-h-screen bg-bg px-4 pb-8 pt-5">
     <header className="flex items-start justify-between gap-3">
-      <div><Wordmark size={20} /><div className="mt-3"><ModeSwitch current="gig" /></div></div>
-      <div className="flex items-center gap-2">
+      <div className="min-w-0"><Wordmark size={20} /><div className="mt-3"><ModeSwitch current="gig" /></div></div>
+      {/* 글자를 크게 하면 왼쪽이 밀어 ⚙ 버튼이 화면 끝에서 잘렸다 — 오른쪽 버튼 묶음은 줄어들지 않게(2026-12-08 QA2) */}
+      <div className="flex shrink-0 items-center gap-2">
         <Link href="/gig/notifications" aria-label={unreadCount ? `근무 알림 ${unreadCount}건 안 읽음` : '근무 알림'} className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-sub focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
           {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}

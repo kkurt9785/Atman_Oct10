@@ -74,9 +74,9 @@ export default function GigDemoPage() {
 
         <div className="mt-4"><InstallAppButton label="잇닿 근무자 앱 설치" /></div>
         <p className="mt-2 text-center text-[11px] leading-4 text-tertiary">근무 찾기와 초대 근무 모두 잇닿 근무자 앱 하나로 써요.</p>
-        <a href="https://admin.itdot.co.kr/login?demo=gigworker" className="mt-3 flex h-10 items-center justify-center text-[13px] font-bold text-primary">사장님 화면도 시연해 보기 →</a>
-        <Link href="/demo" className="flex h-10 items-center justify-center text-[13px] font-bold text-sub">다른 시연 보기</Link>
-        <Link href="/" className="flex h-10 items-center justify-center text-[13px] font-bold text-tertiary">처음으로</Link>
+        <a href="https://admin.itdot.co.kr/login?demo=gigworker" className="mt-3 flex h-11 items-center justify-center text-[13px] font-bold text-primary">사장님 화면도 시연해 보기 →</a>
+        <Link href="/demo" className="flex h-11 items-center justify-center text-[13px] font-bold text-sub">다른 시연 보기</Link>
+        <Link href="/" className="flex h-11 items-center justify-center text-[13px] font-bold text-tertiary">처음으로</Link>
       </div>
     </main>
   );

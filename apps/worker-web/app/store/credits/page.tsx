@@ -10,6 +10,8 @@ import { useStaffFirst } from '@/lib/use-staff-first';
 
 type PaymentRow = {
   id: string;
+  shift_id?: string | null;
+  wage_calculation_id?: string | null;
   gross_amount: number;
   net_amount: number;
   deduction_status: string;
@@ -40,6 +42,8 @@ function attendanceApplicationId(value: PaymentRow['shift_attendances']) {
 export default function EarningsPage() {
   const router = useRouter();
   const [rows, setRows] = useState<PaymentRow[]>([]);
+  // 카드마다 '인정 시간 × 시급 (+가산)' — 금액만 있어 근무자가 검산할 수 없었다(2026-12-08 QA2). 못 읽어도 화면은 그대로
+  const [breakdown, setBreakdown] = useState<Record<string, { minutes: number; rate: number | null; extra: number }>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -56,14 +60,41 @@ export default function EarningsPage() {
     if (!user) { router.replace('/'); return; }
     const { data, error: queryError } = await supabase
       .from('wage_payment_instructions')
-      .select('id,gross_amount,net_amount,deduction_status,due_date,status,created_at,dispute_reason,shifts(shift_date,start_time,end_time,facilities(name)),shift_attendances(application_id)')
+      .select('id,shift_id,wage_calculation_id,gross_amount,net_amount,deduction_status,due_date,status,created_at,dispute_reason,shifts(shift_date,start_time,end_time,facilities(name)),shift_attendances(application_id)')
       .order('created_at', { ascending: false });
     if (queryError) setLoadError('지급 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
-    setRows((data ?? []) as unknown as PaymentRow[]);
+    const loaded = (data ?? []) as unknown as PaymentRow[];
+    setRows(loaded);
     setLoading(false);
+    void loadBreakdown(loaded);
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function loadBreakdown(loaded: PaymentRow[]) {
+    const calcIds = [...new Set(loaded.map((row) => row.wage_calculation_id).filter((id): id is string => Boolean(id)))];
+    const shiftIds = [...new Set(loaded.map((row) => row.shift_id).filter((id): id is string => Boolean(id)))];
+    if (!calcIds.length) return;
+    try {
+      const [calcs, rates] = await Promise.all([
+        supabase.from('wage_calculations').select('id,worked_minutes,overtime_premium,night_premium,holiday_premium').in('id', calcIds),
+        shiftIds.length ? supabase.from('shifts').select('id,hourly_wage').in('id', shiftIds) : Promise.resolve({ data: [] as Array<{ id: string; hourly_wage: number | null }> }),
+      ]);
+      const calcMap = new Map(((calcs.data ?? []) as Array<{ id: string; worked_minutes: number; overtime_premium: number | null; night_premium: number | null; holiday_premium: number | null }>).map((row) => [row.id, row]));
+      const rateMap = new Map(((rates.data ?? []) as Array<{ id: string; hourly_wage: number | null }>).map((row) => [row.id, row.hourly_wage]));
+      const next: Record<string, { minutes: number; rate: number | null; extra: number }> = {};
+      for (const row of loaded) {
+        const calc = row.wage_calculation_id ? calcMap.get(row.wage_calculation_id) : undefined;
+        if (!calc) continue;
+        next[row.id] = {
+          minutes: Number(calc.worked_minutes) || 0,
+          rate: row.shift_id ? Number(rateMap.get(row.shift_id)) || null : null,
+          extra: (Number(calc.overtime_premium) || 0) + (Number(calc.night_premium) || 0) + (Number(calc.holiday_premium) || 0),
+        };
+      }
+      setBreakdown(next);
+    } catch { /* 계산 근거를 못 읽어도 금액 카드는 그대로 보인다 */ }
+  }
 
   async function act(id: string, action: 'confirm' | 'dispute', reason: string | null = null) {
     if (action === 'dispute' && (!reason || reason.trim().length < 5)) return;
@@ -116,7 +147,7 @@ export default function EarningsPage() {
         const applicationId = attendanceApplicationId(row.shift_attendances);
         return <article key={row.id} className="bg-white rounded-2xl p-4 shadow-card">
           <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[12px] text-sub mt-1">{shift?.shift_date ?? new Date(row.created_at).toLocaleDateString('ko-KR')} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${state.style}`}>{state.label}</span></div>
-          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]"><div className="flex justify-between"><span className="text-sub">예상 세전액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">지급 예정액</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
+          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">예상 세전액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">지급 예정액</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
           {row.status === 'paid' && <button disabled={busyId===row.id} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">내 계좌 입금 확인</button>}
           {row.status==='worker_confirmed'&&confirmedId===row.id&&<p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-3 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
           {['approved','exported','paid'].includes(row.status) && <button disabled={busyId===row.id} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}

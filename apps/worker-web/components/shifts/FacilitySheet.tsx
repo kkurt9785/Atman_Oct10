@@ -59,6 +59,12 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
 
+  // Esc 로도 닫는다(키보드·화면 낭독기 사용자, 2026-12-08 QA2)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   useEffect(() => {
     let active = true;
     async function load() {
@@ -103,7 +109,7 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
               {/* 직업안정법 §25(2026-12-10) — 체불사업주 명단 공개·산재 공표 사업장이면 구직자에게 그 사실을 게재한다 */}
               <PublicFlagNotes flags={flags} />
             </div>
-            <button onClick={onClose} className="text-[22px] text-tertiary leading-none mt-1">✕</button>
+            <button type="button" onClick={onClose} aria-label="닫기" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center text-[22px] leading-none text-tertiary">✕</button>
           </div>
         </div>
 
@@ -173,7 +179,7 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
               {/* 사업장 소개 */}
               {facility?.intro && (
                 <div className="mb-5">
-                  <p className="text-[13px] font-extrabold text-ink mb-2">💬 {facility.facility_type==='pharmacy'?'약국':'병원'} 소개</p>
+                  <p className="text-[13px] font-extrabold text-ink mb-2">💬 {facility.facility_type==='pharmacy'?'약국':'병원'} 설명</p>
                   <p className="text-[13px] text-sub leading-relaxed">&quot;{facility.intro}&quot;</p>
                 </div>
               )}

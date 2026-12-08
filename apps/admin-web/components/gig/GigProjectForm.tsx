@@ -31,6 +31,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
   const changePeriod = (nextStart: string, nextEnd: string) => { setStartsOn(nextStart); setEndsOn(nextEnd); if (!weekdaysTouched) setWeekdays(defaultWeekdaysFor(nextStart, nextEnd)); };
   const [startTime, setStartTime] = useState(project?.startTime.slice(0, 5) ?? '10:00');
   const [endTime, setEndTime] = useState(project?.endTime.slice(0, 5) ?? '18:00');
+  // 2026-12-08 QA1: '자동'과 '자동으로 빠지지 않으니'가 함께 보여 헷갈렸다 — 이 값은 예상 금액에만 쓰이고(지급은 근태에 기록된 휴게만 뺀다) 그렇게 적는다.
   // 휴게는 근무시간에 맞춰 자동(근무 구간 4h↑ 30분·8h30m↑ 60분, 법정 최소 — 공용 calcBreakMinutes) — 사장님이 직접 고르면 그 값을 쓴다
   const [breakTouched, setBreakTouched] = useState(Boolean(project));
   const [breakMinutes, setBreakMinutes] = useState(project?.breakMinutes ?? calcBreakMinutes(spanMinutes('10:00', '18:00')));
@@ -79,7 +80,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
         <label className="text-label font-medium text-sub">출근시간<input name="start_time" type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClass} /></label>
         <label className="text-label font-medium text-sub">퇴근시간<input name="end_time" type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} className={inputClass} /></label>
       </div>
-      <label className="mt-4 block text-label font-medium text-sub">휴게시간 <span className="font-normal text-tertiary">· {breakTouched ? '직접 선택' : `근무 ${hoursText(span)} 기준 자동`}</span><select name="break_minutes" value={String(effectiveBreak)} onChange={(event) => { setBreakTouched(true); setBreakMinutes(Number(event.target.value)); }} className={inputClass}><option value="0">없음</option><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></label>
+      <label className="mt-4 block text-label font-medium text-sub">휴게시간 <span className="font-normal text-tertiary">· 예상 금액용 · {breakTouched ? '직접 선택' : `근무 ${hoursText(span)} 기준`}</span><select name="break_minutes" value={String(effectiveBreak)} onChange={(event) => { setBreakTouched(true); setBreakMinutes(Number(event.target.value)); }} className={inputClass}><option value="0">없음</option><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></label>
     </section>
 
     <section className="mt-5 grid grid-cols-2 gap-3">
@@ -93,7 +94,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
         {scheduleMode === 'repeat' && rate > 0 && workDays > 0 && (holiday > 0
           ? <p className="mt-1">주 {daysPerWeek}일 {hoursText(weeklyMinutes)} → 개근한 주는 <b className="text-ink">주휴수당 약 {won(holiday)}</b>이 별도로 생겨요 (주 15시간 이상, 1인 기준).</p>
           : <p className="mt-1">주 {daysPerWeek}일 {hoursText(weeklyMinutes)} · 주 15시간 미만이라 주휴수당은 없어요.</p>)}
-        <p className="mt-1 text-tertiary">예상 금액이에요. 실제 지급액은 출퇴근 기록으로 계산해요. 휴게시간은 자동으로 빠지지 않으니, 쉰 시간은 지급 전에 근태 내역에서 확인해 주세요.</p>
+        <p className="mt-1 text-tertiary">예상 금액이에요. 실제 지급액은 출퇴근 기록으로 계산해요. 위 휴게시간은 예상에만 쓰이고 지급에서는 자동으로 빠지지 않아요. 쉰 시간은 지급 전에 근태 내역에서 휴게로 넣어 주세요.</p>
         <p className="mt-1 text-tertiary">위 금액에는 야간(22~06시)·연장 가산이 들어 있지 않아요. 가산은 5인 이상 사업장에만 적용돼요. 정확한 금액은 세무사·노무사와 확인해 주세요.</p>
       </div>
       <label className="col-span-2 text-label font-medium text-sub">메모 <span className="font-normal text-tertiary">· 선택, 사장님만 봐요</span><input name="note" maxLength={500} defaultValue={project?.note ?? ''} className={inputClass} placeholder="예: 행사장 2층 안내데스크 집합" /></label>

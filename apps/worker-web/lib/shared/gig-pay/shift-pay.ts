@@ -34,3 +34,18 @@ export function estimatedShiftPay(startTime: string, endTime: string, hourlyWage
   if (minutes == null || !Number.isFinite(hourlyWage) || hourlyWage <= 0) return null;
   return roundPay(minutes, hourlyWage);
 }
+
+/** 근무 구간(자정 넘김 허용)이 밤 10시~아침 6시에 걸치는지 — 예상 지급액에 없는 야간 가산 안내를 띄울지 정한다.
+ *  정산(calculate_shift_wage_secure)은 5인 이상 사업장이면 22~06시 분에 50%를 더한다. 예상액은 사업장 규모를 모르니 더하지 않는다(2026-12-08 QA2). */
+export function overlapsNightPremium(startTime: string, endTime: string): boolean {
+  const start = parseClockToMinutes(startTime);
+  const end = parseClockToMinutes(endTime);
+  if (start == null || end == null) return false;
+  let total = end - start;
+  if (total <= 0) total += 24 * 60;
+  for (let minute = start; minute < start + total; minute += 1) {
+    const clock = minute % (24 * 60);
+    if (clock >= 22 * 60 || clock < 6 * 60) return true;
+  }
+  return false;
+}

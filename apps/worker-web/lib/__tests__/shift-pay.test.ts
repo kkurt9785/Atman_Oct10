@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcShiftMinutes, estimatedShiftPay, roundPay } from '../shared/gig-pay/shift-pay';
+import { calcShiftMinutes, estimatedShiftPay, overlapsNightPremium, roundPay } from '../shared/gig-pay/shift-pay';
 import { calcEstimatedShiftPay } from '../../../admin-web/lib/pay';
 
 describe('shift pay — one formula for admin, worker and seeds', () => {
@@ -33,5 +33,20 @@ describe('shift pay — one formula for admin, worker and seeds', () => {
     expect(calcShiftMinutes('9:00', '13:00')).toBeNull();
     expect(estimatedShiftPay('09:00', '13:00', 0)).toBeNull();
     expect(calcShiftMinutes('22:00', '22:00')).toBe(24 * 60 - 60);
+  });
+});
+
+describe('야간 가산 안내 — 밤 10시~아침 6시에 걸치는 근무만 (2026-12-08 QA2)', () => {
+  it('걸치면 true', () => {
+    expect(overlapsNightPremium('23:00', '07:00')).toBe(true);
+    expect(overlapsNightPremium('15:00', '23:00')).toBe(true);
+    expect(overlapsNightPremium('05:00', '09:00')).toBe(true);
+    expect(overlapsNightPremium('21:59', '22:01')).toBe(true);
+  });
+  it('안 걸치면 false — 06:00 시작, 22:00 끝은 경계 밖', () => {
+    expect(overlapsNightPremium('09:00', '18:00')).toBe(false);
+    expect(overlapsNightPremium('06:00', '14:00')).toBe(false);
+    expect(overlapsNightPremium('14:00', '22:00')).toBe(false);
+    expect(overlapsNightPremium('bad', '18:00')).toBe(false);
   });
 });

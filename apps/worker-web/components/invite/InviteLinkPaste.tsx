@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { rememberWorkerShell } from '@/lib/worker-mode';
 import { parseInviteToken } from '@/lib/invite-link';
@@ -11,6 +11,11 @@ export function InviteLinkPaste({ trigger, triggerClassName, beforeOpen }: { tri
   const [manual, setManual] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  // 첫 화면 아래쪽에서 누르면 칸과 안내가 폰 화면 밖(375×667 에서 712px)에 열려 아무 일 없어 보였다 — 열리면 보이는 데까지 올린다(2026-12-08 QA2)
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (manual || error) panelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [manual, error]);
 
   async function open(text: string, fromClipboard: boolean) {
     const token = parseInviteToken(text);
@@ -46,6 +51,7 @@ export function InviteLinkPaste({ trigger, triggerClassName, beforeOpen }: { tri
   return (
     <div>
       <button type="button" onClick={() => void pasteFromClipboard()} className={triggerClassName}>{trigger}</button>
+      <div ref={panelRef} className="scroll-mb-24">
       {manual && <div className="mt-2 flex gap-2">
         <input value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void open(value, false); }}
           placeholder="여기를 길게 눌러 붙여넣기" aria-label="초대 링크" inputMode="url"
@@ -53,6 +59,7 @@ export function InviteLinkPaste({ trigger, triggerClassName, beforeOpen }: { tri
         <button type="button" onClick={() => void open(value, false)} className="h-12 shrink-0 rounded-xl bg-primary px-4 text-[14px] font-extrabold text-white">열기</button>
       </div>}
       {error && <p role="alert" className="mt-2 text-[12px] font-bold leading-5 text-red-600">{error}</p>}
+      </div>
     </div>
   );
 }

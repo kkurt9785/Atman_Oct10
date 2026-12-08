@@ -167,6 +167,16 @@ function LoginInner() {
         </div>
       )}
 
+      {/* 시연 링크(?demo=)로 열면 자동으로 들어가는 동안 아래 시연 칸이 폰 첫 화면 밖이라, 기다림·실패를 맨 위에 보인다(2026-12-08 QA3).
+          안 보이면 흐린 카카오 버튼만 보여 가입해야 하는 줄 안다. */}
+      {showDemoLogin && demoParam && (demoLoadingKey || demoError) && (
+        <div className={`mx-auto mb-3 w-full max-w-md rounded-xl border px-4 py-3 ${demoError ? 'border-red-200 bg-red-50' : 'border-primary/20 bg-primary/5'}`}>
+          {demoError
+            ? <p role="alert" className="text-center text-[0.8125rem] font-bold text-red-600">{demoError}<br /><span className="font-semibold">아래 ‘가입 없이 시연하기’에서 유형을 다시 눌러 주세요.</span></p>
+            : <p role="status" className="text-center text-[0.8125rem] font-bold text-primary">시연 계정과 현장을 연결하고 있어요…<br /><span className="font-semibold text-sub">가입하지 않아도 돼요. 잠시만 기다려 주세요.</span></p>}
+        </div>
+      )}
+
       <div className="mx-auto flex w-full max-w-md flex-col gap-3">
         {installRequested && (
           <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
@@ -212,7 +222,7 @@ function LoginInner() {
             <p id="demo-title" className="px-1 text-[0.8125rem] font-extrabold text-ink"><span className="text-primary">가입 없이 시연하기</span> · 유형을 선택하세요</p>
             <p className="mt-2 px-1 text-xs font-bold leading-5 text-ink">치과·의원은 ‘병원’ 시연과 같은 화면이에요.</p>
             <p className="mt-1 px-1 text-xs leading-5 text-sub">공개 시연 계정으로 들어가요. 실제 개인정보는 입력하지 마세요. 다른 방문자와 데이터를 함께 사용하며, 이전 시연 내용이 남아 있을 수 있어요.</p>
-            {demoLoadingKey&&<p role="status" className="mt-2 px-1 text-sm text-primary">시연 계정과 현장을 연결하고 있어요…</p>}
+            {demoLoadingKey&&<p role={demoParam?undefined:'status'} className="mt-2 px-1 text-sm text-primary">시연 계정과 현장을 연결하고 있어요…</p>}
             <div className="mt-2 grid grid-cols-2 gap-2">
               {DEMO_ACCOUNTS.map((account) => {
                 const key = `${account.email}:${account.demoKind ?? 'default'}`;
@@ -226,10 +236,10 @@ function LoginInner() {
               })}
             </div>
             {demoError && (
-              <p role="alert" className="mt-2 text-center text-[0.75rem] font-bold text-red-500">{demoError}</p>
+              <p role={demoParam?undefined:'alert'} className="mt-2 text-center text-[0.75rem] font-bold text-red-500">{demoError}</p>
             )}
             <details className="mt-2">
-              <summary className="flex h-9 cursor-pointer list-none items-center justify-center text-[0.75rem] font-bold text-sub">시연 링크 보내기 · 앱 설치 ›</summary>
+              <summary className="flex h-11 cursor-pointer list-none items-center justify-center text-[0.75rem] font-bold text-sub">시연 링크 보내기 · 앱 설치 ›</summary>
               {!installRequested && <AdminInstallButton />}
               <DemoShareCard />
             </details>

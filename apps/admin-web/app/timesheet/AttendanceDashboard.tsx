@@ -9,6 +9,7 @@ import type { StaffRow } from '@/lib/db/staff';
 import type { UpcomingShiftRow } from '@/lib/db/staff';
 import { AttendanceRealtime } from './AttendanceRealtime';
 import { todayHeadcount } from '@/lib/today-headcount';
+import { STAFF_ROLE_LABEL } from '@/lib/constants';
 
 type Filter='all'|'working'|'waiting'|'completed'|'leave';
 type Failure={
@@ -59,8 +60,8 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
   const decisionKey=(p:Person)=>`${p.key}:${(p.kind==='staff'?p.staff.checkoutRequestedAt:p.shift.checkoutRequestedAt)??''}`;
   const decide=(p:Person,next:'completed'|'working')=>()=>{setDecided(current=>({...current,[decisionKey(p)]:next}));setDecidedNotice(`${p.name}님 ${next==='completed'?'퇴근을 승인했어요.':'조기 퇴근 요청을 반려했어요.'}`);};
   const rawPeople=useMemo<Person[]>(()=>[
-    ...staff.filter((s)=>s.scheduledToday||s.attendanceStatus!=='off').map((s):Person=>({kind:'staff',key:`staff-${s.id}`,name:s.name,subtitle:`${s.department??s.role??'업무 미지정'} · ${s.defaultStart.slice(0,5)}~${s.defaultEnd.slice(0,5)}`,employment:s.workerKind==='gig'?'단기 근무':ENGAGEMENT[s.engagementType]??'직원',status:s.attendanceStatus,checkInAt:s.checkInAt,checkOutAt:s.checkOutAt,method:s.checkOutMethod??s.checkInMethod,distance:s.checkOutDistanceM??s.checkInDistanceM,staff:s})),
-    ...matched.map((s):Person=>({kind:'shift',key:`shift-${s.shiftId}`,name:s.name,subtitle:`${s.job} · 오늘 확정 근무`,employment:'단기 근무',status:s.todayStatus==='근무중'?'working':s.todayStatus==='승인대기'?'checkout_pending':s.todayStatus==='퇴근'?'completed':s.todayStatus==='결근'?'absent':'scheduled',checkInAt:s.checkInAt??null,checkOutAt:s.checkOutAt??null,method:s.checkOutMethod??s.checkInMethod??null,distance:s.checkOutDistanceM??s.checkInDistanceM??null,shift:s})),
+    ...staff.filter((s)=>s.scheduledToday||s.attendanceStatus!=='off').map((s):Person=>({kind:'staff',key:`staff-${s.id}`,name:s.name,subtitle:`${s.department??(s.role?STAFF_ROLE_LABEL[s.role]??s.role:'업무 미지정')} · ${s.defaultStart.slice(0,5)}~${s.defaultEnd.slice(0,5)}`,employment:s.workerKind==='gig'?'단기 근무':ENGAGEMENT[s.engagementType]??'직원',status:s.attendanceStatus,checkInAt:s.checkInAt,checkOutAt:s.checkOutAt,method:s.checkOutMethod??s.checkInMethod,distance:s.checkOutDistanceM??s.checkInDistanceM,staff:s})),
+    ...matched.map((s):Person=>({kind:'shift',key:`shift-${s.shiftId}`,name:s.name,subtitle:`${s.job} · ${s.startTime&&s.endTime?`${s.startTime.slice(0,5)}~${s.endTime.slice(0,5)} 확정 근무`:'오늘 확정 근무'}`,employment:'단기 근무',status:s.todayStatus==='근무중'?'working':s.todayStatus==='승인대기'?'checkout_pending':s.todayStatus==='퇴근'?'completed':s.todayStatus==='결근'?'absent':'scheduled',checkInAt:s.checkInAt??null,checkOutAt:s.checkOutAt??null,method:s.checkOutMethod??s.checkInMethod??null,distance:s.checkOutDistanceM??s.checkInDistanceM??null,shift:s})),
   ],[staff,matched,isGigworker]);
   const people=useMemo(()=>rawPeople.map(p=>{const next=p.status==='checkout_pending'?decided[decisionKey(p)]:undefined;return next?{...p,status:next}:p;}),[rawPeople,decided]);
   // 홈 '오늘 근무 N명'과 같은 함수 — 휴가 제외·확인 필요 포함·같은 사람의 여러 기록은 1명. 휴가자는 목록에서 빼지 않고 '휴가' 칩으로 따로
@@ -104,7 +105,7 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
       {tiles.map(([key,label,count])=><button key={key} type="button" onClick={()=>setFilter(key)} aria-pressed={filter===key} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center rounded-xl ${filter===key?'bg-ink text-white':'text-sub active:bg-bg'}`}><b className={`text-[1.375rem] leading-7 ${filter===key?'text-white':count===0?'text-tertiary':key==='waiting'?'text-warn':key==='leave'?'text-purple-600':'text-ink'}`}>{count}</b><span className="text-[0.6875rem] font-bold">{label}</span></button>)}
     </div>
 
-    {visible.length===0?<Card className="mt-3 py-9 text-center"><p className="font-bold">{people.length?(filter==='all'?'오늘 근무할 사람이 없어요':'해당 상태의 근무자가 없어요'):'오늘 관리할 근무자가 없어요'}</p>{filter==='all'&&leavePeople.length>0&&<p className="mt-1 text-label text-sub">휴가 {head.onLeave}명은 '휴가'에서 볼 수 있어요.</p>}{people.length===0&&<Link href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</Link>}</Card>:
+    {visible.length===0?<Card className="mt-3 py-9 text-center"><p className="font-bold">{people.length?(filter==='all'?'오늘 근무할 사람이 없어요':'해당 상태의 근무자가 없어요'):'오늘 관리할 근무자가 없어요'}</p>{filter==='all'&&leavePeople.length>0&&<p className="mt-1 text-label text-sub">휴가 {head.onLeave}명은 '휴가'에서 볼 수 있어요.</p>}{people.length===0&&(isGigworker?<Link href="/staff?view=contract&entry=gigworker" className="mt-2 inline-block text-label font-bold text-primary">근무자 초대·수락 확인하기 →</Link>:<Link href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</Link>)}</Card>:
       <div className="mt-3 space-y-3">{visible.map(person=>{
         const state=STATUS[person.status]??STATUS.scheduled;
         const staffRow=person.kind==='staff'?person.staff:null;

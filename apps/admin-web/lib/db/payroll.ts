@@ -52,8 +52,9 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
       readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id').eq('facility_id',facilityId)),
       readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,work_date,check_in_at,check_out_at,break_minutes,status').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).eq('status','completed')),
       readAllRows(()=>sb.from('staff_wage_payments').select('id,staff_id,pay_basis,pay_rate,worked_minutes,worked_days,gross_amount,net_amount,status').eq('facility_id',facilityId).eq('period_month',periodMonth)),
-      // 퇴근까지 찍혔는데 완료가 아닌 기록(지각·승인 대기) — 급여엔 안 들어가므로 건수만 세어 안내한다
-      readAllRows(()=>sb.from('staff_attendances').select('id,staff_id').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).neq('status','completed').not('check_out_at','is',null)),
+      // 완료가 아닌 기록 — 퇴근까지 찍힌 것(지각·승인 대기)은 급여에 안 들어가므로 건수를 안내하고,
+      // 출근만 찍힌 것(지금 근무 중·퇴근 누락)은 '근태 기록 없음' 판정에서 기록이 있는 것으로 센다(2026-12-08 QA1)
+      readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,check_in_at,check_out_at').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).neq('status','completed')),
     ]);
   } catch {
     throw new Error('급여 자료 전체를 확인하지 못했어요. 일부 금액으로 처리하지 않도록 계산을 중단했어요.');
@@ -73,7 +74,13 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
   // 사업장이 이 달 근태를 아예 안 쓰면 행마다 '확인 필요'를 달지 않는다(화면 상단 한 줄 안내)
   const facilityUsesAttendance=(attendance??[]).length>0;
   const excludedMap=new Map<string,number>();
-  for(const row of (excluded??[]) as Array<{staff_id:string}>) excludedMap.set(row.staff_id,(excludedMap.get(row.staff_id)??0)+1);
+  const openMap=new Map<string,number>();
+  for(const row of (excluded??[]) as Array<{staff_id:string;check_in_at:string|null;check_out_at:string|null}>) {
+    if(row.check_out_at) excludedMap.set(row.staff_id,(excludedMap.get(row.staff_id)??0)+1);
+    else if(row.check_in_at) openMap.set(row.staff_id,(openMap.get(row.staff_id)??0)+1);
+  }
+  // 이번 달(집계 중)은 아직 근무일이 남아 '기록 없음 · 결근이면 공제'를 판정하지 않는다 — 지금 근무 중인 월급 직원에게 떴다(2026-12-08 QA1)
+  const monthClosed=selectedMonth<now.toISOString().slice(0,7);
   return ((staff??[]) as any[]).filter(row=>{
     const saved:any=paymentMap.get(row.id);
     const overlaps=(!row.contract_start||row.contract_start<=endDate)&&(!row.contract_end||row.contract_end>=periodMonth);
@@ -88,7 +95,7 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
     const startsMidMonth=Boolean(row.contract_start&&row.contract_start>periodMonth&&row.contract_start<=endDate);
     const endsMidMonth=Boolean(row.contract_end&&row.contract_end>=periodMonth&&row.contract_end<endDate);
     const needsProration=row.pay_basis==='monthly'&&(startsMidMonth||endsMidMonth);
-    const needsAttendanceCheck=!frozen&&row.pay_basis==='monthly'&&Boolean(rate)&&facilityUsesAttendance&&work.days===0&&(excludedMap.get(row.id)??0)===0;
+    const needsAttendanceCheck=!frozen&&monthClosed&&row.pay_basis==='monthly'&&Boolean(rate)&&facilityUsesAttendance&&work.days===0&&(excludedMap.get(row.id)??0)===0&&(openMap.get(row.id)??0)===0;
     const prorationReason=startsMidMonth&&endsMidMonth?'입·퇴사일이 모두 급여기간 안에 있어요':startsMidMonth?'급여기간 중 계약이 시작됐어요':endsMidMonth?'급여기간 중 계약이 종료됐어요':null;
     return {staffId:row.id,workerName:row.name,engagementType:row.engagement_type,periodMonth,
       payBasis:frozen?saved.pay_basis:row.pay_basis,payRate:frozen?saved.pay_rate:rate,workedMinutes:frozen?saved.worked_minutes:work.minutes,

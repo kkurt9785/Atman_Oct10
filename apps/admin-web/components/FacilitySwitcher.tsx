@@ -77,14 +77,17 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
   );
 
   return (
-    <label className="relative flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-line bg-white px-2">
+    <label className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-line bg-white px-2">
       <span aria-hidden>{badge.icon}</span>
+      {/* 고른 현장은 한 현장일 때처럼 이름·유형 두 줄로 보인다 — 한 줄 select 에 '이름 · 유형'을 넣으면 375 에서 '단기·행…'처럼 잘렸다(2026-12-08 QA1·QA3).
+          실제 고르기는 그 위에 투명하게 덮은 select 가 한다(폰의 기본 선택 창 그대로) */}
+      <span aria-hidden className="min-w-0 flex-1 pr-4"><span className="block truncate text-[0.6875rem] font-extrabold text-ink">{current.name}</span><span className="block text-[0.5625rem] font-bold text-sub">{badge.label}</span></span>
       <select
         value={selected}
         disabled={busy}
         onChange={(event) => void handleChange(event.target.value)}
-        className="h-11 min-w-0 flex-1 appearance-none bg-transparent pr-4 text-[0.6875rem] font-extrabold text-ink outline-none"
-        aria-label="사업장·현장 선택"
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+        aria-label={`사업장·현장 선택 — 지금 ${current.name} · ${badge.label}`}
       >
         {facilities.map((facility) => {
           const kind=facilityKindBadge(facility);

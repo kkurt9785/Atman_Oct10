@@ -319,7 +319,8 @@ export async function approveWorkforceRecommendationAction(formData: FormData) {
     shift_date: recommendation.date, start_time: requirement.start_time, end_time: requirement.end_time,
     hourly_wage: requirement.replacement_hourly_wage, estimated_total_pay: estimatedPay,
     description: requirement.replacement_description, department: requirement.department,
-    notes: `인력 공백 추천 승인 · ${recommendation.reason}`, posted_by: context.user.id,
+    notes: `인력 공백 대체 모집 · ${recommendation.reason}`, // 근무자 지원 화면은 '인력 공백'으로 시작하는 메모를 숨긴다(사업장 내부 사정) — 금지어 '추천'도 쓰지 않는다(2026-12-08)
+    posted_by: context.user.id,
   }));
   const { data: created, error } = await sb.from('shifts').insert(rows).select('id');
   if (error || !created?.length) throw new Error('대체 모집 공고를 만들지 못했어요.');

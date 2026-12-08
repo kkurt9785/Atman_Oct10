@@ -17,6 +17,11 @@ describe('parseInviteToken', () => {
     expect(parseInviteToken('안녕하세요')).toBeNull();
     expect(parseInviteToken('https://itdot.co.kr/')).toBeNull();
   });
+  it('다른 사이트 주소의 token 은 초대로 열지 않는다', () => {
+    expect(parseInviteToken(`https://example.com/?token=${TOKEN}`)).toBeNull();
+    expect(parseInviteToken(`https://itdot.co.kr.evil.example/gig/join?token=${TOKEN}`)).toBeNull();
+    expect(parseInviteToken(`https://www.itdot.co.kr/gig/join?token=${TOKEN}`)).toBe(TOKEN);
+  });
   it('링크 속 토큰이 깨졌으면 그대로 돌려준다 — 초대 화면이 "링크가 올바르지 않아요"로 안내한다', () => {
     expect(parseInviteToken('https://itdot.co.kr/gig/join?token=abc123')).toBe('abc123');
   });

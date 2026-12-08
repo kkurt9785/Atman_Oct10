@@ -41,6 +41,8 @@ export default function GigSettingsPage() {
         supabase.from('workers').select('id,role,name').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle(),
         supabase.from('facility_staff').select('worker_kind').neq('status', 'ended'),
       ]);
+      // 등록된 근무자 이름이 있으면 그 이름 — 카카오 별명만 쓰면 초대의 '등록 이름'과 달라 남의 초대처럼 보였다(2026-12-08 QA2)
+      if (worker?.name) setName(worker.name);
       setCanSwitch(hasMedicalContext(getLinkKinds(staffLinks), worker?.role));
     }
     void load();

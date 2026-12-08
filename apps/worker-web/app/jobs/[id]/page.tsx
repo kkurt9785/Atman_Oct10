@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { estimatedShiftPay } from '@/lib/shared/gig-pay/shift-pay';
+import { estimatedShiftPay, overlapsNightPremium } from '@/lib/shared/gig-pay/shift-pay';
 import {
   getPublicShift, getPublicShiftFlags, roleLabel, facilityLabel, formatDate, hhmm, shiftHours,
 } from '@/lib/public-jobs';
@@ -112,6 +112,7 @@ export default async function PublicJobDetail({ params }: Props) {
           <dd className="text-[14px] font-bold text-ink">{pay.toLocaleString('ko-KR')}원</dd>
         </div>
       </dl>
+      {overlapsNightPremium(shift.start_time, shift.end_time) && <p className="mt-2 px-1 text-[12px] leading-5 text-sub">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 예상 급여에는 빠져 있어요.</p>}
 
       {(flags?.wage_arrears || flags?.industrial_accident) && (
         <section className="mt-4 space-y-2" aria-label="구인자 공표 정보">

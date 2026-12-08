@@ -5,6 +5,7 @@ import type { Shift } from '@/app/shifts/page';
 import { applyToShift } from '@/lib/shifts';
 import { facilityName, facilityOf, mobilityLabel, timeLabel } from '@/lib/shift-display';
 import { payBasisLabel } from '@/lib/shift-pay-basis';
+import { overlapsNightPremium } from '@/lib/shared/gig-pay/shift-pay';
 import { loadPublicFlags, type PublicFlags } from '@/lib/public-flags';
 import { PublicFlagNotes } from './PublicFlags';
 import { ReportPostingForm } from './ReportPostingForm';
@@ -155,6 +156,7 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
                 <span className="font-extrabold text-primary text-[16px]">₩{pay}</span>
               </div>
               {payBasis && <p className="-mt-1 text-right text-[12px] text-sub">{payBasis}</p>}
+              {overlapsNightPremium(shift.start_time, shift.end_time) && <p className="rounded-lg bg-primary/5 px-3 py-2 text-[12px] leading-5 text-ink">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 예상 지급액에는 빠져 있어요.</p>}
             </div>
 
             <div className="bg-white border border-line rounded-card p-4 mb-6">
@@ -163,7 +165,7 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
                 <p>사업장이 수락하면 채용 확정으로 바뀌어요.</p>
                 {(shift.required_role === 'rn' || shift.required_role === 'na' || shift.required_role === 'pharmacist') && <p>면허 미등록 상태여도 지원할 수 있으며, 채용 확정 전 사업장이 자격을 확인해요.</p>}
                 <p>채용 확정 후 당일 취소는 사업장과 먼저 확인해 주세요.</p>
-                {shift.notes && !/^(DEMO-|LIVE-SALES-DEMO)/.test(shift.notes) && <p className="text-ink font-semibold">{shift.notes}</p>}
+                {shift.notes && !/^(DEMO-|LIVE-SALES-DEMO|인력 공백)/.test(shift.notes) && <p className="text-ink font-semibold">{shift.notes}</p>}
               </div>
             </div>
 

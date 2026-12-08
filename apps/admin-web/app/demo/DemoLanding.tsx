@@ -192,7 +192,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
 
         <a href={tryHref} className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl border border-line text-[0.875rem] font-bold text-primary active:bg-bg">{info && (standalone || install.installed) ? '바로 눌러 보기 →' : '설치 없이 바로 눌러 보기 →'}</a>
         <p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">{dental ? '이 치과 전용 시연이에요. 직원·근태·대화는 모두 예시 데이터예요.' : '공용 시연 계정이에요. 실제 개인정보는 입력하지 마세요.'}</p>
-        <a href={content.intro} className="mb-10 mt-3 flex min-h-11 items-center justify-center text-[0.8125rem] font-bold text-sub">자세한 소개 보기</a>
+        <a href={content.intro} className="mb-10 mt-3 flex min-h-11 items-center justify-center text-[0.8125rem] font-bold text-sub">자세히 보기</a>
       </div>
       {info && !info.kakao && !standalone && !install.installed && <SafariToolbarPointer info={info} />}
     </main>

@@ -309,7 +309,8 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
           <p className="mt-2 text-center text-[11px] leading-5 text-sub">홈 화면에 추가한 잇닿 근무자에서 카카오로 한 번만 로그인하면 수락까지 끝나요{isGig ? ' · 새 근무 알림도 받아요' : ''}</p>
           <button type="button" onClick={() => void claimInvite()} className="mt-1 flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-white text-[13px] font-bold text-ink">설치 없이 지금 수락하기</button>
         </>) : <>
-          <button type="button" onClick={() => void claimInvite()} className="mt-5 [@media(max-height:700px)]:mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-primary font-bold text-white">
+          {/* 주 버튼은 화면 아래(시연 띠 위)에 붙어 따라온다 — 360×740 에서 버튼이 시연 띠에 가려 윗부분만 보였다(2026-12-08 QA2) */}
+          <button type="button" onClick={() => void claimInvite()} className="sticky bottom-[calc(var(--demo-bar)+12px)] z-10 mt-5 [@media(max-height:700px)]:mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-primary font-bold text-white shadow-lg">
             {/* 카카오톡 안에서는 로그인이 안 돼 버튼이 바깥 브라우저부터 연다(startKakaoLogin) — 라벨도 그렇게 */}
             {!signedIn ? (inKakaoTalk ? `${kakaoIos ? '사파리로' : '크롬으로'} 열고 수락하기` : '카카오로 가입하고 초대 수락') : !hasWorker ? '인적사항 등록하고 초대 수락' : '초대 수락하고 연결'}
           </button>

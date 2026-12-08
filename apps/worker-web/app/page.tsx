@@ -86,7 +86,7 @@ function RootInner() {
             <div className="grid grid-cols-4 gap-1.5">
               {MEDICAL_DEMOS.map((demo) => (
                 <button key={demo.email} type="button" disabled={Boolean(demoLoading)} onClick={() => void tryDemo({ email: demo.email })}
-                  className="h-9 rounded-lg border border-line bg-white text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
+                  className="h-11 rounded-lg border border-line bg-white text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
                   {demoLoading === demo.email ? '여는 중' : demo.short}
                 </button>
               ))}
@@ -129,9 +129,10 @@ function FeatureCard({ icon, title, tag, desc, action }: {
   const body = <>
     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</span>
     <span className="min-w-0 flex-1">
-      <span className="flex items-center gap-1.5">
+      <span className="flex flex-wrap items-center gap-1.5">
         <b className="text-[15px] text-ink">{title}</b>
-        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-sub">{tag}</span>
+        {/* 글자 150% 에서 꼬리표가 세로로 접혔다 — 한 줄로 두고 모자라면 다음 줄로(2026-12-08 QA2) */}
+        <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-sub">{tag}</span>
         {action && <span className="ml-auto shrink-0 rounded-full bg-primary px-2.5 py-1 text-[12px] font-extrabold text-white">
           {action.label}{action.expanded === undefined ? ' →' : action.expanded ? ' ▴' : ' ▾'}
         </span>}

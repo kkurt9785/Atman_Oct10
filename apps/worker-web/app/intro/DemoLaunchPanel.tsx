@@ -63,7 +63,7 @@ export function DemoLaunchPanel() {
       <a href={demoHref} className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-primary px-3 py-3 text-[15px] font-extrabold text-white">설치 없이 시연하기 →</a>
       <p className="mt-2 text-[11px] leading-4 text-sub">공용 시연 계정을 사용해요. 실제 개인정보는 입력하지 마세요.</p>
       <details className="mt-4 border-t border-line pt-3">
-        <summary className="cursor-pointer py-2 text-[13px] font-bold text-ink">홈 화면에 앱 추가하기 · 선택사항</summary>
+        <summary className="cursor-pointer py-3 text-[13px] font-bold text-ink">홈 화면에 앱 추가하기 · 선택사항</summary>
         <p className="my-2 text-[12px] leading-5 text-sub">{role === 'admin' ? '관리자 앱으로 이동해 설치해요. 근무자 앱과 별개예요.' : '병원·약국과 단기·행사 근무 모두 근무자 앱 하나로 이용해요.'} 설치하지 않아도 웹에서 사용할 수 있어요.</p>
         {role === 'admin' ? <a href="https://admin.itdot.co.kr/login?install=1" className="flex min-h-12 items-center justify-center rounded-xl border border-line text-[14px] font-bold text-primary">관리자 앱 설치 안내 →</a> : <InstallAppButton label="근무자 앱 홈 화면에 추가" />}
       </details>

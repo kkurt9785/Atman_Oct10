@@ -32,6 +32,18 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
         ]);
         if (staff.error || applications.error) throw new Error();
         const rows = staffAgenda((staff.data ?? []) as unknown as StaffPlan[], from, compact ? 42 : new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate(), worker?.role as string | undefined);
+        // 오늘 직원 근무는 실제 출퇴근을 반영한다 — 홈은 '계약 기준 예정', 출퇴근 화면은 '근무 중 · 지각'으로 갈렸다(2026-12-08 QA2). 못 읽으면 예정 그대로
+        const today = dateKST();
+        const staffIds = ((staff.data ?? []) as unknown as Array<{ id: string }>).map(row => row.id);
+        if (staffIds.length) {
+          const { data: todayAttendance } = await supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,status').in('staff_id', staffIds).eq('work_date', today);
+          for (const att of (todayAttendance ?? []) as Array<{ staff_id: string; check_in_at: string | null; check_out_at: string | null; status: string | null }>) {
+            const item = rows.find(row => row.id === `staff-${att.staff_id}-${today}`);
+            if (!item || !att.check_in_at) continue;
+            const kind: AgendaKind = att.check_out_at ? 'done' : 'active';
+            Object.assign(item, { kind, status: att.status === 'checkout_pending' ? '퇴근 승인 대기' : AGENDA_STATUS[kind], active: kind === 'active' });
+          }
+        }
         for (const app of applications.data ?? []) {
           const shift = Array.isArray(app.shifts) ? app.shifts[0] : app.shifts;
           if (!shift || shift.status === 'cancelled') continue;

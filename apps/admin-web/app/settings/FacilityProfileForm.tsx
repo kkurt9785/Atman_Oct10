@@ -153,8 +153,8 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
 
       {/* 사업장 소개 */}
       <section className="bg-white rounded-2xl p-5 mb-6">
-        <p className="text-[0.8125rem] font-bold text-sub mb-2">{facilityWord} 소개</p>
-        <p className="text-[0.75rem] text-tertiary mb-3">근무자에게 보이는 한두 줄 소개예요</p>
+        <p className="text-[0.8125rem] font-bold text-sub mb-2">{facilityWord} 설명</p>
+        <p className="text-[0.75rem] text-tertiary mb-3">근무자에게 보이는 한두 줄 설명이에요</p>
         <textarea
           name="intro"
           defaultValue={profile?.intro ?? ''}

@@ -54,11 +54,12 @@ async function prepareDemoSession(target: { email: string } | 'gig'): Promise<st
     throw new Error('시연 전환을 취소했어요. 현재 계정은 그대로 유지돼요.');
   }
   // 준비 실패로 실제 사용자를 로그아웃시키지 않는다. 준비된 세션만 setSession으로 교체한다.
+  // 망이 끊기면 브라우저가 영어('Failed to fetch')를 던져 그대로 보였다(2026-12-08 QA2) — 우리 말로 바꾼다
   const response = await fetch('/api/demo-login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(gig ? { code: 'GIG2026' } : { email: target.email }),
-  });
+  }).catch(() => { throw new Error('연결이 끊겼어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.accessToken || !payload.refreshToken || (gig && !payload.gigInviteToken)) {
     throw new Error(payload.error ?? '시연 계정을 열지 못했어요.');

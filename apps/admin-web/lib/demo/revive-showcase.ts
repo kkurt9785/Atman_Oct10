@@ -221,10 +221,24 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
   const workerAt = (idx1: number) => workers[(idx1 - 1) % workers.length];
 
   // ── 6. 확정(in_progress) 시프트 50 + accepted 지원 + 출근 기록 ──────────────
+  // 출근 기록은 '지금 − 25분'이다. 근무 시간을 고정 표(07·15·23시)로 두면 15:00 근무에 08시대 출근, 07:00 근무에 지각 0 처럼
+  // 근태와 근무 시간이 어긋났다(2026-12-08 QA1·QA2). 근무 시작을 출근 시각의 정시로 맞춰 8시간으로 둔다.
+  const checkInClock = new Date(now - 25 * MIN + 9 * HOUR);
+  const startHour = checkInClock.getUTCHours();
+  const hh = (h: number) => String(h % 24).padStart(2, '0');
+  const workingWindow: [string, string] = [`${hh(startHour)}:00`, `${hh(startHour + 8)}:00`];
+  // 같은 사업장의 상시 직원이기도 한 근무자는 직원 근무와 공고 근무가 둘 다 '근무 중'으로 겹쳐 보였다(퇴근하기 버튼 2개).
+  // 그런 짝은 저녁 근무로 확정만 해 두고 출근 기록을 만들지 않는다.
+  const matchedWorkerIds = [...new Set(facilities.map((_, i) => workerAt((i + 1) * 2 - 1).id))];
+  const staffLinks = matchedWorkerIds.length
+    ? await req<Array<{ worker_id: string; facility_id: string }>>('GET', `/rest/v1/facility_staff?worker_id=in.(${matchedWorkerIds.join(',')})&select=worker_id,facility_id`)
+    : { status: 200, data: [] as Array<{ worker_id: string; facility_id: string }> };
+  const alsoStaff = new Set((Array.isArray(staffLinks.data) ? staffLinks.data : []).map((row) => `${row.facility_id}:${row.worker_id}`));
+  const EVENING: [string, string] = ['19:00', '23:00'];
   const matchedShifts = facilities.map((f, i) => {
     const rn = i + 1;
     const w = workerAt(rn * 2 - 1);
-    const [st, et] = times(rn, 'matched');
+    const [st, et] = alsoStaff.has(`${f.id}:${w.id}`) ? EVENING : workingWindow;
     const wage = w.role === 'rn' ? 17000 : 14000;
     const dept = f.facility_type === 'general_hospital' || f.facility_type === 'small_hospital' ? '일반병동' : '요양병동';
     return {
@@ -239,12 +253,12 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
       description: '시연용 확정 근무예요. 출퇴근 기록과 지급 확인까지 체험할 수 있어요.',
       department: dept,
       notes: `DEMO-SHOWCASE-MATCHED-${String(rn).padStart(4, '0')}`,
-      status: 'in_progress',
+      status: alsoStaff.has(`${f.id}:${w.id}`) ? 'matched' : 'in_progress',
       matched_worker_id: w.id,
       matched_at: iso(30 * MIN),
     };
   });
-  const created = await req<Array<{ id: string; matched_worker_id: string }>>(
+  const created = await req<Array<{ id: string; matched_worker_id: string; facility_id: string }>>(
     'POST',
     '/rest/v1/shifts',
     matchedShifts,
@@ -271,7 +285,9 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
   if (appRows.status !== 201 || !Array.isArray(appRows.data)) {
     throw new Error(`matched applications insert failed: ${appRows.status} ${JSON.stringify(appRows.data)}`);
   }
-  const attendances = appRows.data.map((a) => ({
+  const notWorkingYet = new Set(created.data.filter((s) => alsoStaff.has(`${s.facility_id}:${s.matched_worker_id}`)).map((s) => s.id));
+  const workingApps = appRows.data.filter((a) => !notWorkingYet.has(a.shift_id));
+  const attendances = workingApps.map((a) => ({
     shift_id: a.shift_id,
     worker_id: a.worker_id,
     application_id: a.id,
@@ -281,7 +297,7 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
   }));
   const att = await req('POST', '/rest/v1/shift_attendances', attendances);
   // 지원 행에도 출근 시각을 적는다 — 근무지 화면 카드는 '출근하기'인데 근태 내역은 '근무 중'으로 어긋나던 문제
-  const matchedIds = appRows.data.map((a) => a.id);
+  const matchedIds = workingApps.map((a) => a.id);
   if (matchedIds.length) {
     const patched = await req('PATCH', `/rest/v1/shift_applications?id=in.(${matchedIds.join(',')})`, { checked_in_at: iso(25 * MIN) });
     if (patched.status >= 300) throw new Error(`matched applications check-in patch failed: ${patched.status} ${JSON.stringify(patched.data)}`);

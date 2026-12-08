@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { useSheetBackClose } from '@/lib/use-sheet-back';
 import { supabase } from '@/lib/supabase';
 import { ApplySheet } from '@/components/shifts/ApplySheet';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
@@ -10,7 +11,7 @@ import { slotLabel } from '@/lib/work-agenda';
 import { WeekRoster } from '@/components/roster/WeekRoster';
 import { PHARMACY_SLOT_NAME, addCount, slotOf, upcomingWeek, type RosterCells, type RosterSlot } from '@/lib/roster';
 import { dateKST } from '@/lib/date';
-import { estimatedShiftPay } from '@/lib/shared/gig-pay/shift-pay';
+import { estimatedShiftPay, overlapsNightPremium } from '@/lib/shared/gig-pay/shift-pay';
 import { areaLabel, dateLabel, distanceKm, facilityName, mobilityLabel, timeLabel, hasStarted } from '@/lib/shift-display';
 import { SHIFT_ROLE_LABEL, type ShiftRole } from '@/lib/roles';
 import { PublicFlagBadges } from '@/components/shifts/PublicFlags';
@@ -153,7 +154,7 @@ function ShiftCard({ shift, onApply, onFacility, showRole = false, flags }: { sh
       {/* 시급 / 예상 지급액 + 지원 버튼 */}
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
         <div>
-          <p className="text-[11px] text-tertiary">예상 지급액 · 시급 {shift.hourly_wage.toLocaleString('ko-KR')}원</p>
+          <p className="text-[11px] text-tertiary">예상 지급액 · 시급 {shift.hourly_wage.toLocaleString('ko-KR')}원{overlapsNightPremium(shift.start_time, shift.end_time) ? ' · 야간 가산 별도' : ''}</p>
           <p className="text-[20px] font-extrabold text-ink">₩{pay}</p>
         </div>
         <button
@@ -178,6 +179,7 @@ export default function ShiftsPage() {
   // 공고 카드 공표 배지 — 목록이 바뀔 때 사업장 묶음으로 한 번 읽는다(실패하면 배지만 빠지고 지원 시트가 다시 확인)
   useEffect(() => { let active = true; void loadPublicFlags(shifts.map((s) => s.facility_id)).then((map) => { if (active && map) setFlagMap(map); }, () => undefined); return () => { active = false; }; }, [shifts]);
   const [facilityInfo, setFacilityInfo] = useState<{ id: string; name: string; shiftId?: string | null } | null>(null);
+  useSheetBackClose(Boolean(selected || facilityInfo), () => { setSelected(null); setFacilityInfo(null); });
   const [isGuest, setIsGuest] = useState(false);
   // 앞으로 7일 D·E·N 근무표 — 칸을 누르면 그 날·그 시간대 공고만. 간호사가 매일 보는 근무표 문법을 근무 찾기 입구로 쓴다
   const [rosterPick, setRosterPick] = useState<{ date: string; slot: RosterSlot } | null>(null);

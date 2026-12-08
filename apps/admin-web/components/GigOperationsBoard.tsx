@@ -27,7 +27,8 @@ function belongs(row:GigOperationWorker,filter:Filter) {
   return row.unpaidDays>0;
 }
 function actionFor(row:GigOperationWorker) {
-  if(row.status==='invite') return {href:'/staff?view=contract&entry=gigworker',label:'초대 확인'};
+  // 그 사람 카드로 바로 간다 — 전에는 근무자 전체 목록 맨 위로 가서 다시 찾아야 했다(2026-12-08 QA1)
+  if(row.status==='invite') return {href:`/staff?view=contract&entry=gigworker#staff-${encodeURIComponent(row.staffId)}`,label:'초대 확인'};
   // 퇴근 누락은 퇴근시간을 넣는 일이라 직원 한 명 화면이 아니라 조치 목록(오래된 순)으로 보낸다
   if(row.status==='review'&&row.statusLabel==='퇴근 누락') return {href:'/timesheet#missing-checkout',label:'퇴근시간 입력'};
   if(row.status==='review'||row.status==='late') return {href:`/timesheet?staff=${encodeURIComponent(row.staffId)}`,label:'근태 처리'};

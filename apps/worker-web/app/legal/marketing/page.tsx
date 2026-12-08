@@ -1,6 +1,6 @@
 import { LegalDoc, COMPANY } from '@/components/legal/LegalDoc';
 
-export const metadata = { title: '마케팅 정보 수신 동의 | 잇닿' };
+export const metadata = { title: '마케팅 정보 수신 동의 | 잇닿', description: '잇닿 마케팅 정보 수신 동의 안내 전문이에요.' };
 
 export default function MarketingPage() {
   return (

@@ -24,7 +24,7 @@ function setData(data:Record<string,unknown[]>,failure='') {
       select:()=>q, gte:()=>q, lte:()=>q,
       // eq 는 픽스처에 그 열이 있을 때만 거른다(status='completed' 등). facility_id 처럼 픽스처에 없는 열은 통과
       eq:(col:string,val:unknown)=>{filters.push(row=>!(col in row)||row[col]===val);return q;},
-      // 급여 화면이 '완료 외' 기록 수를 세는 조회(neq status · not check_out_at is null)
+      // 급여 화면이 '완료 외' 기록을 세는 조회(neq status)
       neq:(col:string,val:unknown)=>{filters.push(row=>row[col]!==val);return q;},
       not:(col:string)=>{filters.push(row=>row[col]!=null);return q;},
       order:(col:string)=>{if(col==='id')byId=true;return q;},
@@ -53,6 +53,20 @@ describe('월 급여 집계 및 상태 전환 무결성',()=>{
     expect(rows.find(r=>r.staffId==='staff')?.needsAttendanceCheck).toBe(false);
     setData({facility_staff:[monthly],staff_attendances:[]});
     expect((await getStaffWagePayments('2026-09'))[0]).toMatchObject({grossAmount:3000000,needsAttendanceCheck:false});
+  });
+  it('출근만 찍힌 기록(퇴근 누락)이 있으면 근태 기록 없음으로 띄우지 않는다(2026-12-08 QA1)',async()=>{
+    const monthly={...staff,id:'monthly',name:'월급 직원',pay_basis:'monthly',pay_rate:3000000};
+    setData({facility_staff:[staff,monthly],staff_attendances:[attendance,{...attendance,staff_id:'monthly',status:'working',check_out_at:null}]});
+    const rows=await getStaffWagePayments('2026-09');
+    expect(rows.find(r=>r.staffId==='monthly')).toMatchObject({workedDays:0,excludedRecords:0,needsAttendanceCheck:false});
+  });
+  it('이번 달(집계 중)은 지금 근무 중인 월급 직원에게 결근 확인을 띄우지 않는다(2026-12-08 QA1)',async()=>{
+    const month=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,7);
+    const monthly={...staff,id:'monthly',name:'월급 직원',pay_basis:'monthly',pay_rate:3000000};
+    const today={...attendance,work_date:`${month}-01`,check_in_at:`${month}-01T09:00:00+09:00`,check_out_at:`${month}-01T18:00:00+09:00`};
+    setData({facility_staff:[staff,monthly],staff_attendances:[today]});
+    const rows=await getStaffWagePayments(month);
+    expect(rows.find(r=>r.staffId==='monthly')).toMatchObject({grossAmount:3000000,needsAttendanceCheck:false});
   });
   it.each(['facility_staff','staff_attendances','staff_wage_payments'])('%s 조회 실패는 빈 급여가 아니다',async table=>{
     setData({facility_staff:[staff],staff_attendances:[attendance]},table);

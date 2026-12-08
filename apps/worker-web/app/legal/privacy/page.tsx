@@ -1,7 +1,7 @@
 import { LegalDoc, COMPANY } from '@/components/legal/LegalDoc';
 import Link from 'next/link';
 
-export const metadata = { title: '개인정보 처리방침 | 잇닿' };
+export const metadata = { title: '개인정보 처리방침 | 잇닿', description: '잇닿 개인정보 처리방침 전문이에요.' };
 
 export default function PrivacyPage() {
   return (

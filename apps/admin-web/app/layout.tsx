@@ -13,6 +13,14 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: '잇닿 관리자 — 사업장 운영',
   description: '결원 대응부터 출퇴근·급여까지, 전화·엑셀 없이 버튼 몇 번으로 끝내요.',
+  // 관리자 링크(로그인·시연)를 카톡으로 보내면 미리보기가 비어 있었다(2026-12-08 QA3) — /intro 사장님용과 같은 그림
+  openGraph: {
+    title: '잇닿 관리자 — 월말 근태·급여 정리, 엑셀 없이',
+    description: '직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요. 30일 무료, 채용 수수료는 0원이에요.',
+    url: 'https://admin.itdot.co.kr/login',
+    type: 'website',
+    images: [{ url: 'https://itdot.co.kr/og/intro-owner.png', width: 1200, height: 630, alt: '월말 근태·급여 정리, 엑셀 없이' }],
+  },
   manifest: '/manifest.json',
   icons: {
     icon: '/icon-192.png',
