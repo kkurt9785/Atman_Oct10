@@ -1,0 +1,134 @@
+{
+ "area": "marketing",
+ "decidedOn": "2026-12-07",
+ "unit": "스크롤 없이 누를 수 있는 것의 수(clickableAboveFold)",
+ "facts": [
+  {
+   "id": "M1",
+   "fact": "첫 화면에 오는 길은 지금 영업이 보낸 링크뿐이다 — 사장님은 QR 카드·카톡·메일·팩스로 /intro(단기는 ?role=admin&kind=gigworker), 근무자는 사장님 초대 링크(/gig/join·직원 초대)와 공고 링크(/jobs). 검색·동료의 말로 몇 명이 오는지는 잴 수단이 없다(두 앱에 방문 분석 코드가 없다).",
+   "kind": "코드",
+   "basis": "docs/sales_playbook.md 1절 표(대면 QR → /intro · 팝업 QR → ?role=admin&kind=gigworker · 근무자 → /jobs) · docs/sales/sales_email_nursing_hospital_v2.md·sales_fax_nursing_hospital_v1.md(itdot.co.kr/intro) · apps/worker-web/app/intro/DemoLaunchPanel.tsx:13(공유 주소 /intro?role=&kind=) · apps/admin-web/app/login/DemoShareCard.tsx:18 · apps/worker-web·apps/admin-web 에서 @vercel/analytics·gtag·googletagmanager 검색 0건(2026-12-07)",
+   "check": ""
+  },
+  {
+   "id": "M2",
+   "fact": "결원이 드문 사업장은 잇닿을 쓸 이유가 없다고 했다. 결원 대응은 결원이 잦은 곳에서만 손해다.",
+   "kind": "고객이 한 말",
+   "basis": "docs/sales_playbook.md:3 — 2026-08-13 병원 원장 '사람이 안 나가서 쓸 이유가 없다' · docs/sales_target_hospitals.md:3-4(같은 말로 타깃을 좁힘) · 2026-11-16 사용자: 치과에 써 보라고 했지만 인력 충원이 잦은 곳이 아니라 어려울 듯(사용자 메모리 wip-atman, 레포 밖)",
+   "check": ""
+  },
+  {
+   "id": "M3",
+   "fact": "대상마다 이미 느끼는 손해를 이렇게 본다 — 요양병원: 야간·주말 결원 날 전화 돌리기·연장근무 / 치과·의원: 월말 출근부·엑셀로 근태·급여·연차 맞추기 / 팝업: 단톡·엑셀로 단기 근무자 출퇴근·지급 챙기기 / 근무자: 받을 금액 직접 계산, 입금됐는지 묻기, 개인 번호 공개. 크기(원·시간·전화 수)는 고객에게 들은 적이 없다.",
+   "kind": "가정",
+   "basis": "고객에게 들은 말 없음. 출발점은 우리 문서의 주장뿐 — docs/sales/sales_email_nursing_hospital_v2.md:13('지인 전화 돌리고 기존 직원 연장근무로 메우는') · docs/sales_playbook.md 3절 핵심 질문 3개(답을 기록한 곳 없음) · apps/worker-web/app/intro/page.tsx:41-44(계산기를 두드릴 필요가 없어요)",
+   "check": "요양병원 수간호사 1명: '지난달 빈 근무가 몇 번, 한 번 메우는 데 전화 몇 통·몇 분?' / 치과 실장 1명: '월말 근태·급여 정리에 몇 시간, 무엇으로?' / 팝업 매니저 1명: '한 현장 근무자 몇 명, 출퇴근·지급 확인을 어디서 몇 분?' / 근무자 3명: '받을 금액을 직접 계산하나요, 입금을 사장님께 묻나요?' — 답은 docs/sales/ 에 날짜와 함께 적는다"
+  },
+  {
+   "id": "M4",
+   "fact": "잇닿이 줄인다고 댈 수 있는 것은 손으로 옮기고 묻는 일이다 — 근무자 출근·퇴근 3탭(첫 위치 권한 1 포함)으로 근태가 쌓이고 지급 확인 3탭, 관리자는 지난달 지급 화면까지 2클릭, 최근 공고 조건을 불러오면 공고는 날짜 1칸, 단기 근무자는 초대 수락 1탭·출근·퇴근 3·지급 확인 2, 대타는 '대타 확정' 1번(코드). 시간이 얼마나 줄어드는지는 잰 적 없다.",
+   "kind": "측정",
+   "basis": "docs/review/2026-12-07/worker-measure.json summary.firstWorkMedical.checkInOut=3 · summary.firstWorkMedical.pay=3 · summary.gig.invite=1 · summary.gig.today=3 · summary.gig.pay=2 / docs/review/2026-12-07/admin-measure.json tasks.T6.clicks=2 · tasks.T4.inputs=1 / apps/admin-web/app/applications/CoverRequestCard.tsx:57-58",
+   "check": ""
+  },
+  {
+   "id": "M5",
+   "fact": "써 보는 데 드는 것 — 시연은 1번 누르고 0원. 실제로 쓰면 돈은 의료 30일 0원 뒤 월 59,000~119,000원(부가세 별도) 또는 Free(근태 3명), 단기 10명까지 기간 제한 없이 0원, 근무자 0원. 시간은 직원 1명마다 사장님 직원 등록 8(클릭 2·확정 2·입력 4) + 직원 가입 16탭, 단기 초대 근무자는 가입 12탭(코드 기준). 근태·급여의 값은 한 달 기록이 쌓인 월말에 보이는데 드는 것은 첫날 다 낸다 → 가장 큰 하나는 직원(근무자) 전원을 옮기는 시간.",
+   "kind": "측정",
+   "basis": "docs/review/2026-12-07/admin-measure.json tasks.T1.clicks=1 · tasks.T2(clicks 2 · plannedClicks 2 · inputs 4) · tasks.T2B(3·2·2, 2명) / scripts/review/floor-admin.json T2 지금 8·바닥 5, T0 사업장 셀프 등록 5(코드)·운영자 확인으로 넘어감 / docs/review/2026-12-07/worker-measure.json summary.signupToHome=16 / scripts/review/floor-worker.json gig-signup now 12(코드) / apps/admin-web/lib/plan-intro.ts:3-11 / docs/pricing_policy.md(2026-12-04 단기 10명 기간 제한 없음 · 전환 설계 30일 뒤 Free · 규칙 7 근무자 무료)",
+   "check": ""
+  },
+  {
+   "id": "M6",
+   "fact": "잇닿은 직업정보제공사업이라 사람을 이어 준다·골라 준다고 말할 수 없다. 말할 수 있는 것은 공고·초대 → 근무자가 스스로 지원·수락 → 채용 판단은 사업장, 채용 수수료 0원, 임금은 사업장이 직접 지급.",
+   "kind": "법",
+   "basis": "docs/legal_ruling_job_info_provider.md(고용노동부 고용서비스정책과 2026-07-23 국민신문고 답변 원문 · 직업안정법 제2조의2 제2호·제8호 · 직업정보제공사업 신고업무 처리규정) · apps/worker-web/app/intro/page.tsx:241-244(첫 화면 아래 고지)",
+   "check": ""
+  },
+  {
+   "id": "M7",
+   "fact": "첫 화면에서 방문자만 정할 수 있는 것 — 사장님 /intro: 더 볼지(시연 열기) 1 + 사업장 유형 1(주소에 kind 가 없으면 시스템이 모르고, 의료와 단기는 첫 화면에 쓸 얻는 것이 다르다). 역할은 주소가 이미 안다(/intro 는 사장님 영업 주소, role 기본값 admin). 병원·약국·요양병원 구분은 첫 화면 문구가 같아 시연을 열 때 필요하다. 근무자 itdot.co.kr: 가입할지 1 · 가입 전에 써 볼지 1 · 받은 초대 링크 열기 1(초대를 시스템이 알 길이 없다). 근무 찾기/초대 근무 갈래와 직군은 로그인 뒤 자료나 가입 단계가 정한다.",
+   "kind": "코드",
+   "basis": "apps/worker-web/app/intro/demo-selection-params.ts:11-16(role 기본 admin, kind 기본 hospital) · apps/worker-web/app/intro/page.tsx:24-66(POINTS 는 병원·약국·요양병원 공통, GIG_POINTS 는 단기) · apps/worker-web/app/page.tsx:63-64(로그인 뒤 갈 화면은 데이터가 정한다) · :103-104(병원·의원 직원도 이 화면에 온다, 2026-11-10 치과 QA) · scripts/review/floor-worker.json signup must '직군 고르기'(가입 단계)",
+   "check": ""
+  },
+  {
+   "id": "M8",
+   "fact": "지금 공개 공고는 0건이다. 근무자 첫 화면 제목 '한 번 등록으로 원하는 일은 바로'의 약속을 오늘 가입한 근무자에게 지킬 수 없고, 공고·결원 대타는 첫날 효과가 없다(대타는 함께 일한 근무자가 있어야 한다). 첫날부터 되는 것은 이미 있는 직원의 출퇴근·근태·지급이다.",
+   "kind": "측정",
+   "basis": "https://itdot.co.kr/jobs 2026-12-07 읽기만: '지금은 모집 중인 공고가 없어요'(apps/worker-web/lib/public-jobs.ts:35-38 은 조회 실패도 빈 목록으로 돌려줘 '0건 또는 못 읽음') · apps/worker-web/app/page.tsx:75(지금 제목) · docs/demo_video_script_80s.md 관리자 5장면(이 사업장에서 함께 일했던 근무자가 대타를 신청)",
+   "check": ""
+  }
+ ],
+ "tasks": [
+  {
+   "id": "owner-375",
+   "name": "사장님 /intro 첫 화면 · 375×667",
+   "now": ["results[owner-intro@375x667].clickableAboveFold"],
+   "often": "한 사람이 한 번(모두가 지나는 문)",
+   "assumed": false,
+   "must": [
+    {"what": "더 볼지 정함(시연 열기)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "사업장 유형 알려 주기(주소에 kind 가 없을 때, 유형 바꾸기 하나)", "kind": "입력", "count": 1, "fact": "M7"}
+   ],
+   "waste": [
+    {"what": "사장님·관리자 / 근무자 역할 버튼(주소가 이미 사장님)", "kind": "다시 묻기", "count": 2, "where": "/intro 시연 선택판 '어떤 화면을 볼까요?'"},
+    {"what": "병원·의원·약국·요양병원·단기 네 버튼 가운데 셋(병원·약국·요양병원 구분은 시연을 열 때 필요, 첫 화면 문구는 같음)", "kind": "미리 묻기", "count": 3, "where": "/intro 시연 선택판 '사업장 유형'"},
+    {"what": "홈 화면에 앱 추가하기 · 선택사항(써 보기로 정하기 전)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 접힘"}
+   ]
+  },
+  {
+   "id": "owner-1280",
+   "name": "사장님 /intro 첫 화면 · 1280×800",
+   "now": ["results[owner-intro@1280x800].clickableAboveFold"],
+   "often": "한 사람이 한 번(모두가 지나는 문)",
+   "assumed": false,
+   "must": [
+    {"what": "더 볼지 정함(시연 열기)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "사업장 유형 알려 주기(주소에 kind 가 없을 때, 유형 바꾸기 하나)", "kind": "입력", "count": 1, "fact": "M7"}
+   ],
+   "waste": [
+    {"what": "사장님·관리자 / 근무자 역할 버튼(주소가 이미 사장님)", "kind": "다시 묻기", "count": 2, "where": "/intro 시연 선택판 '어떤 화면을 볼까요?'"},
+    {"what": "병원·의원·약국·요양병원·단기 네 버튼 가운데 셋(병원·약국·요양병원 구분은 시연을 열 때 필요, 첫 화면 문구는 같음)", "kind": "미리 묻기", "count": 3, "where": "/intro 시연 선택판 '사업장 유형'"},
+    {"what": "홈 화면에 앱 추가하기 · 선택사항(써 보기로 정하기 전)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 접힘"},
+    {"what": "선택한 시연 공유(써 보기 전에 남에게 보낼지)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 아래"},
+    {"what": "다른 기기에서 보기 · QR", "kind": "이동", "count": 1, "where": "/intro 시연 선택판 아래"},
+    {"what": "먼저 소개 영상 보기 ↓(같은 페이지 아래로 내리는 링크)", "kind": "이동", "count": 1, "where": "/intro 머리 끝"}
+   ]
+  },
+  {
+   "id": "worker-375",
+   "name": "근무자 itdot.co.kr 첫 화면 · 375×667",
+   "now": ["results[worker-start@375x667].clickableAboveFold"],
+   "often": "한 사람이 한 번(모두가 지나는 문)",
+   "assumed": false,
+   "must": [
+    {"what": "가입할지 정함(카카오로 시작하기)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "가입 전에 써 볼지 정함(시연 입구 하나)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "받은 초대 링크 열기", "kind": "입력", "count": 1, "fact": "M7"}
+   ],
+   "waste": [
+    {"what": "시연 입구가 직군 4(간호사·조무사·약사·약국 사무) + 초대 근무 써보기 1로 다섯 — 하나면 되고 직군·갈래는 시연을 연 뒤 고른다", "kind": "미리 묻기", "count": 4, "where": "itdot.co.kr 근무 찾기·초대 근무 카드"}
+   ]
+  },
+  {
+   "id": "worker-1280",
+   "name": "근무자 itdot.co.kr 첫 화면 · 1280×800",
+   "now": ["results[worker-start@1280x800].clickableAboveFold"],
+   "often": "한 사람이 한 번(모두가 지나는 문)",
+   "assumed": false,
+   "must": [
+    {"what": "가입할지 정함(카카오로 시작하기)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "가입 전에 써 볼지 정함(시연 입구 하나)", "kind": "결정", "count": 1, "fact": "M7"},
+    {"what": "받은 초대 링크 열기", "kind": "입력", "count": 1, "fact": "M7"}
+   ],
+   "waste": [
+    {"what": "시연 입구가 직군 4(간호사·조무사·약사·약국 사무) + 초대 근무 써보기 1로 다섯 — 하나면 되고 직군·갈래는 시연을 연 뒤 고른다", "kind": "미리 묻기", "count": 4, "where": "itdot.co.kr 근무 찾기·초대 근무 카드"},
+    {"what": "이용약관·개인정보처리방침 링크(동의는 가입 단계 Terms.tsx 에서 따로 받는다 — 처리방침 공개 위치를 법이 첫 화면으로 정하는지는 미확인)", "kind": "미리 묻기", "count": 2, "where": "itdot.co.kr 맨 아래 줄"}
+   ]
+  }
+ ],
+ "changes": [
+  "2026-12-07 처음 세움(전체 모드). 지금 값은 docs/review/2026-12-07/marketing-measure.json(14:46 측정, 그 뒤 배포 없음). 필수 화면 2 × 크기 2만 과업으로 두고 참고 화면(owner-intro-gig·admin-demo·admin-login)은 보고서에서 판정만 한다. 바닥은 첫 화면에서 '방문자만 정할 수 있는 것'(M7) — 사장님 2 · 근무자 3. 근무자 쪽 시연 입구는 '가입 전에 써 볼지'라는 방문자만의 결정이라 바닥에 하나 넣었다(써 보는 데 드는 것을 0 으로 두는 입구)."
+ ]
+}

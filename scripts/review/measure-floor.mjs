@@ -11,6 +11,7 @@
 // - must 의 fact 와 zeroFact 는 facts 에 있는 번호여야 한다. 기댈 사실이 없는 바닥은 바닥이 아니다.
 // - 칸을 못 찾으면 그 과업은 '못 잼'이다(0 으로 치지 않는다).
 // - 지금 < 바닥이면 바닥을 잘못 셌거나 덜 잰 것이다 → '바닥 아래'로 표시하고 군더더기 합에 넣지 않는다.
+//   다만 지금 흐름에 꼭 있어야 할 것이 빠진 것이면 missing(must 의 what 목록)에 적는다 — 그 수만큼은 경고 없이 '빠진 것'으로 센다.
 // - waste(군더더기 갈래)의 합이 지금 − 바닥과 다르면 경고한다. 갈래가 안 붙은 군더더기가 있다는 뜻이다.
 // 끝나는 값: 0 = 경고 없음, 1 = 경고 있음, 2 = 볼 영역이 하나도 없음.
 import {existsSync, readFileSync} from 'node:fs';
@@ -89,31 +90,33 @@ for (const area of AREAS) {
     }
     const mustText = must.map((m) => `${m.what}(${m.kind}${(m.count ?? 1) > 1 ? ` ×${m.count}` : ''})`).join(' · ') || (task.zeroFact ? `없음(사실 ${task.zeroFact})` : '—');
     const wasteText = (task.waste ?? []).map((w) => `${w.what}(${w.kind}${(w.count ?? 1) > 1 ? ` ×${w.count}` : ''})`).join(' · ') || '—';
-    const floorText = `${floorN}${task.assumed ? '(가정)' : ''}`;
+    const missing_ = task.missing ?? [];
+    for (const w of missing_) if (!must.some((m) => m.what === w)) warnings.push(`${area} ${task.id}: missing '${w}'이 must 에 없어요(must 의 what 을 그대로 적어요).`);
+    const missingN = must.filter((m) => missing_.includes(m.what)).reduce((sum, m) => sum + (m.count ?? 1), 0);
+    const floorText = `${floorN}${task.assumed ? '(가정)' : ''}${missingN ? ` · 빠진 것 ${missingN}` : ''}`;
     if (task.now === undefined || missing.length) {
       unmeasured++;
       if (missing.length) warnings.push(`${area} ${task.id}: 결과에 없는 칸 ${missing.join(', ')}`);
       console.log(`| ${cell(name)} | 못 잼 | ${floorText} | — | ${cell(task.often ?? '—')} | ${cell(mustText)} | ${cell(wasteText)} |`);
       continue;
     }
-    const gap = now - floorN;
+    const gap = now - floorN; // 군더더기 = 지금 − (바닥 − 빠진 것) = gap + missingN
     const nowText = `${now}${byCode ? '(코드)' : ''}`;
-    if (gap < 0) {
+    if (gap + missingN < 0) {
       warnings.push(`${area} ${task.id}: 지금 ${now} < 바닥 ${floorN}. 바닥을 잘못 셌거나 덜 잰 거예요.`);
       console.log(`| ${cell(name)} | ${nowText} | ${floorText} | 바닥 아래(확인) | ${cell(task.often ?? '—')} | ${cell(mustText)} | ${cell(wasteText)} |`);
       continue;
     }
-    if (gap === 0) atFloor++;
-    wasteSum += gap;
+    const waste = gap + missingN;
+    if (waste === 0 && missingN === 0) atFloor++;
+    wasteSum += waste;
     const wasteN = count(task.waste);
-    if (wasteN !== gap) warnings.push(`${area} ${task.id}: 군더더기 ${gap} 가운데 갈래를 붙인 것은 ${wasteN}. 차이 ${gap - wasteN}.`);
-    console.log(`| ${cell(name)} | ${nowText} | ${floorText} | ${gap} | ${cell(task.often ?? '—')} | ${cell(mustText)} | ${cell(wasteText)} |`);
+    if (wasteN !== waste) warnings.push(`${area} ${task.id}: 군더더기 ${waste} 가운데 갈래를 붙인 것은 ${wasteN}. 차이 ${waste - wasteN}.`);
+    console.log(`| ${cell(name)} | ${nowText} | ${floorText} | ${waste} | ${cell(task.often ?? '—')} | ${cell(mustText)} | ${cell(wasteText)} |`);
   }
-  console.log(`과업 ${(floor.tasks ?? []).length}개 · 군더더기 합 ${wasteSum} · 바닥에 닿은 과업 ${atFloor} · 못 잼 ${unmeasured}`);
+  console.log(`\n과업 ${(floor.tasks ?? []).length}개 · 군더더기 합 ${wasteSum} · 바닥에 닿은 과업 ${atFloor} · 못 잼 ${unmeasured}`);
 }
 
-if (warnings.length) {
-  console.log(`\n### 경고 ${warnings.length}개`);
-  for (const w of warnings) console.log(`- ${w}`);
-}
+console.log(`\n### 경고 ${warnings.length}개`);
+for (const w of warnings) console.log(`- ${w}`);
 process.exit(seen === 0 ? 2 : warnings.length ? 1 : 0);

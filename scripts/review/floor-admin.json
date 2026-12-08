@@ -1,0 +1,234 @@
+{
+ "area": "admin",
+ "decidedOn": "2026-12-07",
+ "unit": "클릭 + 누르지 않은 확정 클릭 + 입력 칸(clicks+plannedClicks+inputs)",
+ "facts": [
+  {
+   "id": "A1",
+   "fact": "사장님의 일은 다섯이다 — 사람을 들인다(T2·T2B, 그 앞에 사업장 등록 T0) · 일을 맡긴다(T4) · 한 일을 확인한다(T5, 입구는 T1) · 돈을 준다(T6) · 자격을 책임진다(T3). 홈 '확인이 필요한 업무'에 있는 대타 승인·연차 승인과 직원 퇴사 처리(사람을 내보낸다)는 다섯 안에 들지만 재는 과업이 없다.",
+   "kind": "코드",
+   "basis": "apps/admin-web/app/page.tsx:152-157(홈 할 일 5종: 대타 승인·출퇴근 확인·연차 신청·새 지원자·지급 대기) · apps/admin-web/lib/actions/clinic-workforce.ts:559(직원 퇴사 처리) · 측정 tasks.T1.findings.todoItems",
+   "check": ""
+  },
+  {
+   "id": "A2",
+   "fact": "과업마다 사장님만 알거나 정할 수 있는 것은 이것뿐이다 — 로그인(본인만 할 수 있음) · 들일 사람의 이름·맡길 직종·고용 형태·급여, 그 사람에게 닿는 길(연락처는 선택이고 자동 발송이 없어 초대 링크는 사장님이 보낸다) · 근무 날짜와 누구에게 먼저 요청할지 · 이 사람을 받을지 · 인정할 출퇴근 시각과 조기 퇴근 수락 · 이 금액으로 지급할지와 '돈을 보냈다'. 시간·시급·업무는 지난 공고에, 출퇴근 시각·계산 금액·자격 상태·만료일은 시스템에 이미 있다. 앱을 연결하지 않은 직원도 근태·급여에 오르므로 이름은 사장님이 적어야 한다.",
+   "kind": "코드",
+   "basis": "apps/admin-web/app/staff/StaffRegistrationForm.tsx:86-104,133(이름·근무 형태·급여 required, 직종 select) · StaffRegistrationForm.tsx:89('초대는 등록 뒤 직접 보내요') · apps/admin-web/app/shifts/new/NewShiftForm.tsx:156('시간·시급·업무를 채우고 날짜만 새로 선택해요') · apps/admin-web/app/payroll/page.tsx:67(실제 계좌 이체는 사업장이 직접) · 측정 tasks.T4.findings.weekRows('점검용 직원' — 앱 미연결 직원이 주간표에 있음) · apps/admin-web/app/login/page.tsx(카카오 로그인)",
+   "check": ""
+  },
+  {
+   "id": "A3",
+   "fact": "정상은 시스템이 처리하고 어긋난 것만 사람에게 와야 한다. 코드가 '어긋난 것'으로 세는 것은 — 출퇴근: 조기 퇴근 승인 대기·미출근·인증 실패·퇴근 누락 / 자격: 간호사·간호조무사·약사 지원자 중 잇닿 확인도 사업장 확인도 없는 사람 / 지급: 저장된 지급 행(검토 전 · 승인 · 이체 준비) / 자격 만료: 30일 안. 그런데 홈은 자격 확인 필요를 따로 세지 않고(새 지원자에 섞임), 지급 대기는 아직 행이 없는 지난달 급여를 0건으로 세며, 자격 만료는 인력 운영 화면에만 있고 알림이 없다.",
+   "kind": "코드",
+   "basis": "apps/admin-web/lib/today-headcount.ts(attendanceReviewCount) · apps/admin-web/app/applications/ApplicantCard.tsx:98-101(needsFacilityCredentialCheck) · apps/admin-web/lib/db/operations.ts:365-381(pendingWage 는 wage_payment_instructions·staff_wage_payments 행만 셈) · apps/admin-web/app/page.tsx:156(새 지원자 = 전체) · apps/admin-web/app/operations/page.tsx:182(30일 안 만료) · 측정 tasks.T1.findings.todoItems('지급 대기 0건') ↔ tasks.T6.findings.pendingSummary('검토 전 예상 5명')",
+   "check": ""
+  },
+  {
+   "id": "A4",
+   "fact": "되돌릴 수 없는 동작 — 지원 거절(applied→rejected, 되돌리는 함수 없음) · 지급 승인→이체 준비→지급 완료(한 방향) · 공고 올리기와 사람 골라 요청(근무자 알림이 바로 나간다. 공고는 취소되지만 나간 알림은 못 거둔다) · 초대 링크 보내기(링크가 앱 밖으로 나간다). 되돌릴 수 있는 것 — 직원 등록(퇴사 처리) · 근태 마감(마감 풀기) · 조기 퇴근 승인과 기록 수정(지급 승인 전까지 다시 수정) · 공고(취소하기). 되돌릴 수 있는 일을 마무리하는 버튼은 이동, 되돌릴 수 없는 일을 일으키는 버튼은 바닥(결정·확인)이다.",
+   "kind": "코드",
+   "basis": "supabase/migrations/20260710231000_p0_shift_attendance_settlement.sql:382-412(reject_shift_application) · supabase/migrations/20261015010000_atomic_staff_payroll_and_payout_outbox.sql(transition_staff_wage_payment: draft→approved→exported→paid만) · apps/admin-web/lib/actions/shifts.ts:138(공고 등록 시 get_shift_notification_recipients 로 알림) · apps/admin-web/lib/actions/clinic-workforce.ts:559 · apps/admin-web/app/attendance-history/page.tsx:51(마감 풀기) · supabase/migrations/20261014220000_atomic_attendance_corrections.sql:70(승인·지급된 달은 수정 불가)",
+   "check": ""
+  },
+  {
+   "id": "A5",
+   "fact": "법이 사장님에게 요구하는 것은 결과다 — 의료인(간호조무사·약사 포함)이 아닌 사람에게 그 일을 시키지 않는다. '누가·언제·무엇을 보고' 확인하라는 방식은 법에 없다고 본다. 그래서 확인 방식 고르기·확인 체크는 법이 요구하는 동작이 아니고, 다른 사업장이 이미 확인한 사람을 다시 확인하라는 규정도 없다고 본다.",
+   "kind": "가정",
+   "basis": "의료법 제27조 제5항·제80조의2, 약사법 제23조(조문 번호만, 본문 못 읽음 — law.go.kr 본문이 도구로 안 읽힘, easylaw·고용노동부 페이지도 못 읽음, 2026-12-07)",
+   "check": "브라우저로 law.go.kr 의료법 제27조·제80조의2·약사법 제23조 본문을 열어 '확인 방식' 문구가 없는지 본다. 요양병원 인력 신고(심평원) 때 면허 확인 서류를 따로 남기라는 규정이 있는지 심평원 요양기관 현황신고 안내에서 본다."
+  },
+  {
+   "id": "A6",
+   "fact": "면허가 등록돼 있는지 아는 원천은 보건복지부 면허 등록이고, 기관은 직원 채용 때 정보주체 동의를 받아 기관조회로 등록 여부를 볼 수 있다(참고용, 행정처분은 안 나옴). 지금 잇닿의 '✓ 자격 확인'은 잇닿 운영자가 사진을 보고 승인한 것이고 사업장 확인은 사장님 체크라, 둘 다 원천 조회가 아니다. 같은 사업장의 앞선 확인은 대타·결원 요청에서만 이어 받고, 일반 지원은 들어올 때마다 '사업장 확인 필요'로 되돌린다.",
+   "kind": "공식 자료",
+   "basis": "https://lic.mohw.go.kr/instt/instt_useguid_guid.do?MENU_ID=O-01-01 (2026-12-07, 직원 채용서류 면허(자격) 등록여부 확인 · 정보주체 동의 후 조회 · 행정처분사항은 확인되지 않음) · apps/admin-web/lib/db/workers.ts:17-28(면허 심사는 플랫폼 운영자 기능) · apps/admin-web/lib/actions/workers.ts:23-28 · supabase/migrations/20260818100000_progressive_nursing_credential_verification.sql:40-51 · supabase/migrations/20261002100000_shift_cover_requests.sql:84-104(prior_facility_credential, 호출은 :134·:454·20261002140000_vacancy_invites.sql:66,288 뿐)",
+   "check": ""
+  },
+  {
+   "id": "A7",
+   "fact": "잇닿은 임금을 보내지 않는다. 사장님이 직접 이체하므로 '이 금액으로 준다'는 사장님만 정하고 '돈을 보냈다'는 사장님만 안다.",
+   "kind": "코드",
+   "basis": "apps/admin-web/app/payroll/page.tsx:67(실제 계좌 이체는 사업장이 직접, 지급완료 표시는 실제 이체 확인 후) · apps/worker-web/app/legal/terms/page.tsx:78(임금은 사업장이 직접 지급)",
+   "check": ""
+  },
+  {
+   "id": "A8",
+   "fact": "얼마나 자주 하나 — 홈 확인 매일 · 근태 정정은 어긋난 근무마다(오늘 시연 2건) · 자격 확인은 면허 직군 지원마다 · 공고 주 1번 · 초대는 사람마다 1번 · 급여는 월 1번 × 직원 수 · 사업장 등록은 한 번. 급여가 월 단위인 것만 코드로 확인했고 나머지는 가정이다.",
+   "kind": "가정",
+   "basis": "supabase/migrations/20261015010000_atomic_staff_payroll_and_payout_outbox.sql(period_month — 급여는 월 단위) · 측정 tasks.T1.findings.todoItems('출퇴근 확인 2건') · 나머지는 근거 없음",
+   "check": "운영 DB 를 읽기만 해서(조회는 사용자가 실행) 실제 사업장별 30일 공고 수 · 지원 수(면허 직군) · 근태 정정 수 · 직원 급여 처리 수를 센다."
+  }
+ ],
+ "tasks": [
+  {
+   "id": "T0",
+   "name": "사업장 셀프 등록(코드 — 실행 금지, 카카오 로그인 뒤부터)",
+   "now": 5,
+   "often": "한 사람이 한 번(모두가 지나는 문)",
+   "assumed": false,
+   "must": [
+    {"what": "어느 사업장인지 알림(검색어)", "kind": "입력", "count": 1, "fact": "A2"},
+    {"what": "검색 결과에서 내 사업장 고르기", "kind": "입력", "count": 1, "fact": "A2"},
+    {"what": "이 사업장으로 등록하기로 정함(운영자 확인으로 넘어감)", "kind": "결정", "count": 1, "fact": "A1"}
+   ],
+   "waste": [
+    {"what": "시작 방식 고르기(검색 전 갈림길)", "kind": "이동", "count": 1, "where": "/setup/claim-facility"},
+    {"what": "검색 버튼(입력 칸 Enter 로 될 것)", "kind": "이동", "count": 1, "where": "/setup/claim-facility"}
+   ]
+  },
+  {
+   "id": "T1",
+   "name": "첫 진입 → 오늘 처리할 일",
+   "now": ["tasks.T1.clicks", "tasks.T1.plannedClicks", "tasks.T1.inputs"],
+   "often": "매일",
+   "assumed": false,
+   "must": [
+    {"what": "로그인(시연은 시연 버튼)", "kind": "입력", "count": 1, "fact": "A2"}
+   ],
+   "waste": []
+  },
+  {
+   "id": "T2",
+   "name": "직원 1명 초대(링크, 요양병원)",
+   "now": ["tasks.T2.clicks", "tasks.T2.plannedClicks", "tasks.T2.inputs"],
+   "often": "사람마다 1번",
+   "assumed": false,
+   "must": [
+    {"what": "이름", "kind": "입력", "count": 1, "fact": "A2"},
+    {"what": "직종", "kind": "결정", "count": 1, "fact": "A2"},
+    {"what": "근무 형태", "kind": "결정", "count": 1, "fact": "A2"},
+    {"what": "세전 월급", "kind": "결정", "count": 1, "fact": "A2"},
+    {"what": "초대 보내기(닿는 길은 사장님만 앎, 링크가 밖으로 나감)", "kind": "입력", "count": 1, "fact": "A4"}
+   ],
+   "waste": [
+    {"what": "하단 탭 직원", "kind": "이동", "count": 1, "where": "/ → /staff"},
+    {"what": "＋ 직원 등록(접힌 폼 열기)", "kind": "이동", "count": 1, "where": "/staff"},
+    {"what": "직원 등록하기(되돌릴 수 있는 저장)", "kind": "이동", "count": 1, "where": "/staff"}
+   ]
+  },
+  {
+   "id": "T2B",
+   "name": "단기 근무자 2명 일괄 초대(단기 시연)",
+   "now": ["tasks.T2B.clicks", "tasks.T2B.plannedClicks", "tasks.T2B.inputs", 1],
+   "often": "사람마다 1번",
+   "assumed": false,
+   "must": [
+    {"what": "이름", "kind": "입력", "count": 2, "fact": "A2"},
+    {"what": "사람별 초대 보내기", "kind": "입력", "count": 2, "fact": "A4"}
+   ],
+   "waste": [
+    {"what": "하단 탭 근무", "kind": "이동", "count": 1, "where": "/ → /gig-work"},
+    {"what": "근무 건 열기", "kind": "이동", "count": 1, "where": "/gig-work → /gig-work/<id>"},
+    {"what": "+ 한 명 더(칸 늘리기)", "kind": "이동", "count": 1, "where": "/gig-work/<id>"},
+    {"what": "2명 등록하고 초대 만들기(되돌릴 수 있는 저장)", "kind": "이동", "count": 1, "where": "/gig-work/<id>"}
+   ]
+  },
+  {
+   "id": "T3",
+   "name": "자격 확인 — 찾기·보기·채용 확정·만료 확인(실측, 이미 확인된 지원자)",
+   "now": ["tasks.T3.clicks", "tasks.T3.plannedClicks", "tasks.T3.inputs"],
+   "often": "면허 직군 지원마다",
+   "assumed": true,
+   "must": [
+    {"what": "이 사람을 받기로 정함(채용 확정)", "kind": "결정", "count": 1, "fact": "A2"}
+   ],
+   "waste": [
+    {"what": "홈 새 지원자(자격 확인 필요가 따로 없음)", "kind": "이동", "count": 1, "where": "/ → /applications"},
+    {"what": "필터 자격 확인 필요(첫 화면 아래)", "kind": "이동", "count": 1, "where": "/applications"},
+    {"what": "필터 전체로 되돌아감(0명이라)", "kind": "이동", "count": 1, "where": "/applications"},
+    {"what": "카드의 수락으로 시트를 열고 시트에서 채용 확정", "kind": "이동", "count": 1, "where": "/applications 수락 시트"},
+    {"what": "사업장 확인 기록 보기(펼치기)", "kind": "이동", "count": 1, "where": "수락 시트"},
+    {"what": "시트 닫기(측정이 확정을 누르지 않아 생김)", "kind": "이동", "count": 1, "where": "수락 시트"},
+    {"what": "하단 탭 관리", "kind": "이동", "count": 1, "where": "/more"},
+    {"what": "인력 운영", "kind": "이동", "count": 1, "where": "/more/operations"},
+    {"what": "함께한 근무자 재요청(만료 배지를 보러)", "kind": "이동", "count": 1, "where": "/workforce"}
+   ]
+  },
+  {
+   "id": "T3R",
+   "name": "자격 확인 필요 지원자 1명 승인(코드 — 시연 지원자는 모두 확인 상태)",
+   "now": 7,
+   "often": "면허 직군 지원마다",
+   "assumed": true,
+   "must": [
+    {"what": "자격이 맞고 이 사람을 받기로 정함", "kind": "결정", "count": 1, "fact": "A5"}
+   ],
+   "waste": [
+    {"what": "홈 새 지원자", "kind": "이동", "count": 1, "where": "/ → /applications"},
+    {"what": "필터 자격 확인 필요", "kind": "이동", "count": 1, "where": "/applications"},
+    {"what": "면허 사진 보기(카드에 바로 안 보임)", "kind": "이동", "count": 1, "where": "/applications 지원자 카드"},
+    {"what": "사진 닫기", "kind": "이동", "count": 1, "where": "/applications"},
+    {"what": "카드의 수락으로 시트 열기", "kind": "이동", "count": 1, "where": "/applications 수락 시트"},
+    {"what": "'자격을 확인했어요' 체크(채용 확정과 한 번에 될 것)", "kind": "나눠 묻기", "count": 1, "where": "수락 시트"}
+   ]
+  },
+  {
+   "id": "T4",
+   "name": "공고 1건 + 사람 골라 요청 + 주간 근무표 보기",
+   "now": ["tasks.T4.clicks", "tasks.T4.plannedClicks", "tasks.T4.inputs"],
+   "often": "주 1번",
+   "assumed": false,
+   "must": [
+    {"what": "근무 날짜", "kind": "입력", "count": 1, "fact": "A2"},
+    {"what": "공고 올리기(알림이 나감)", "kind": "확인", "count": 1, "fact": "A4"},
+    {"what": "누구에게 요청할지 정함(N명에게 요청 보내기)", "kind": "결정", "count": 1, "fact": "A2"}
+   ],
+   "waste": [
+    {"what": "홈 ＋ 근무자 모집", "kind": "이동", "count": 1, "where": "/ → /shifts/new"},
+    {"what": "최근 공고 조건 불러오기(시스템이 아는 지난 조건)", "kind": "다시 묻기", "count": 1, "where": "/shifts/new"},
+    {"what": "사람 골라 요청(공고 목록에서 다시 들어감)", "kind": "이동", "count": 1, "where": "/shifts → /vacancy"},
+    {"what": "하단 탭 근태", "kind": "이동", "count": 1, "where": "/timesheet"},
+    {"what": "주간 탭(공고 근무는 표에 없음)", "kind": "이동", "count": 1, "where": "/timesheet/week"}
+   ]
+  },
+  {
+   "id": "T5",
+   "name": "근태 정정 — 조기 퇴근 승인 + 기록 1건 수정",
+   "now": ["tasks.T5.clicks", "tasks.T5.plannedClicks", "tasks.T5.inputs", 2],
+   "often": "어긋난 근무마다",
+   "assumed": false,
+   "must": [
+    {"what": "조기 퇴근을 받아들임(퇴근 승인)", "kind": "결정", "count": 1, "fact": "A2"},
+    {"what": "인정할 시각 고쳐 넣기", "kind": "입력", "count": 1, "fact": "A2"}
+   ],
+   "waste": [
+    {"what": "홈 출퇴근 확인", "kind": "이동", "count": 1, "where": "/ → /timesheet"},
+    {"what": "전체 근태 내역", "kind": "이동", "count": 1, "where": "/timesheet → /attendance-history"},
+    {"what": "기록 수정 펼치기", "kind": "이동", "count": 1, "where": "/attendance-history"},
+    {"what": "수정 사유 5자 이상(필수, 기댈 사실 없음)", "kind": "이유 못 찾음", "count": 1, "where": "/attendance-history 기록 수정"},
+    {"what": "사유와 함께 수정(되돌릴 수 있는 저장)", "kind": "이동", "count": 1, "where": "/attendance-history 기록 수정"}
+   ]
+  },
+  {
+   "id": "T6",
+   "name": "정산·지급 — 직원 1명 지난달 급여(마감 전 달)",
+   "now": ["tasks.T6.clicks", "tasks.T6.plannedClicks", "tasks.T6.inputs", 7],
+   "often": "월 1번 × 직원 수",
+   "assumed": false,
+   "must": [
+    {"what": "이 금액으로 지급하기로 정함(지급 승인)", "kind": "결정", "count": 1, "fact": "A7"},
+    {"what": "돈을 보냈다(지급 완료 표시, 되돌릴 수 없음)", "kind": "확인", "count": 1, "fact": "A7"}
+   ],
+   "waste": [
+    {"what": "홈 지급 대기(0건이라 이번 달로 감)", "kind": "이동", "count": 1, "where": "/ → /payroll"},
+    {"what": "‹ 지난달", "kind": "이동", "count": 1, "where": "/payroll"},
+    {"what": "하단 탭 근태", "kind": "이동", "count": 1, "where": "/timesheet"},
+    {"what": "전체 근태 내역", "kind": "이동", "count": 1, "where": "/attendance-history"},
+    {"what": "‹ 지난달", "kind": "이동", "count": 1, "where": "/attendance-history"},
+    {"what": "마감 메모 5자 이상(필수, 기댈 사실 없음)", "kind": "이유 못 찾음", "count": 1, "where": "/attendance-history?month="},
+    {"what": "이 달 근태 마감하기(지급 승인과 한 번에 될 것)", "kind": "나눠 묻기", "count": 1, "where": "/attendance-history?month="},
+    {"what": "하단 탭 관리", "kind": "이동", "count": 1, "where": "/more"},
+    {"what": "급여 지급", "kind": "이동", "count": 1, "where": "/more → /payroll"},
+    {"what": "‹ 지난달", "kind": "이동", "count": 1, "where": "/payroll"},
+    {"what": "이체 준비 완료 표시", "kind": "이유 못 찾음", "count": 1, "where": "/payroll?month="}
+   ]
+  }
+ ],
+ "changes": [
+  "2026-12-07 처음 세움(전체 모드). 지금 값은 docs/review/2026-12-07/admin-measure.json(14:48 KST 측정, 다시 재지 않음). 숫자로 적은 now 는 코드 기준 — T0 5 = 시작 방식 1 + 검색어 1 + 검색 1 + 결과 고르기 1 + 등록 1(전화·사업자번호·등록증은 선택, 지도 핀은 기본값) · T3R 7 = 홈 새 지원자 1 + 필터 1 + 사진 보기 1 + 사진 닫기 1 + 수락 1 + 확인 체크 1 + 채용 확정 1(확인 방법은 기본값 '원본 확인'이면 안 바꿈).",
+  "2026-12-07 측정이 덜 센 곳 셋을 코드 숫자로 더함(측정 스크립트는 미커밋 변경이 있어 고치지 않음 — 다음에 스크립트로 옮길 것) — T2B +1: '사람별 초대 보내기 ×2' 를 planned 1 로 셈 · T5 +2: 기록 수정에 필수인 시각 1칸·사유 1칸을 inputs 로 안 셈 · T6 +7: '근태 탭→전체 근태 내역→‹ 지난달→마감 메모→마감하기' 를 planned 1 로 셈(실제 5) + 마감 뒤 급여로 돌아오는 관리→급여→‹ 지난달 3 을 안 셈. 그래서 이 셋은 표에 '(코드)'가 붙는다.",
+  "2026-12-07 T3 의 '닫기' 1 은 측정이 채용 확정을 누르지 않아 생긴 클릭이다(실제로는 확정하면 시트가 닫힘). 지금은 이동으로 두고 스크립트를 고칠 때 뺀다.",
+  "2026-12-07 지원 거절(코드 1클릭, 되돌릴 수 없음)은 과업으로 넣지 않았다 — 거절 1클릭 자체가 결정이라 바닥 1 = 지금 1. 사유 전달은 클릭 수가 아니라 '막힌 곳·틀린 곳'에 적었다."
+ ]
+}
