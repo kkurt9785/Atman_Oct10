@@ -131,3 +131,20 @@ export async function getPendingCount(): Promise<number> {
 
   return count ?? 0;
 }
+
+// 홈 '자격 확인 필요' 줄(2026-12-09) — 새 지원자 가운데 사업장이 면허·자격을 확인해야 채용할 수 있는 사람 수.
+// 있을 때만 홈에 세우고 지원 현황의 '자격 확인 필요' 필터로 바로 연다(전에는 홈 → 새 지원자 → 필터 2번)
+export async function getCredentialCheckCount(): Promise<number> {
+  const facilityId = await getCurrentFacilityId();
+  const sb = adminClient();
+  if (!sb || !facilityId) return 0;
+  const { data: shiftRows, error: shiftError } = await sb.from('shifts').select('id').eq('facility_id', facilityId).eq('status', 'open');
+  if (shiftError || !shiftRows?.length) return 0;
+  const { count, error } = await sb
+    .from('shift_applications')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'applied')
+    .eq('credential_review_status', 'pending_facility_check')
+    .in('shift_id', shiftRows.map((s: any) => s.id));
+  return error ? 0 : count ?? 0;
+}

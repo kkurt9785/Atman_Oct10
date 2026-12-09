@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { DEFAULT_AREA } from '@/lib/default-area';
 
 type Area = { label: string; radius: number; lat?: number; lng?: number };
 
@@ -67,11 +68,11 @@ export function ActivityArea({
   disabled?: boolean;
 }) {
   const [primary, setPrimary] = useState<Area>({
-    label: initialLocations?.[0]?.label ?? '수원 팔달구',
-    radius: initialLocations?.[0]?.radius_km ?? 5,
-    ...AREA_COORDS[initialLocations?.[0]?.label ?? '수원 팔달구'],
+    label: initialLocations?.[0]?.label ?? DEFAULT_AREA.label,
+    radius: initialLocations?.[0]?.radius_km ?? DEFAULT_AREA.radius_km,
+    ...AREA_COORDS[initialLocations?.[0]?.label ?? DEFAULT_AREA.label],
   });
-  const [primaryRadius, setPrimaryRadius] = useState(initialLocations?.[0]?.radius_km ?? 5);
+  const [primaryRadius, setPrimaryRadius] = useState(initialLocations?.[0]?.radius_km ?? DEFAULT_AREA.radius_km);
   const [second, setSecond] = useState<Area | null>(
     initialLocations?.[1] ? { label: initialLocations[1].label, radius: initialLocations[1].radius_km, ...AREA_COORDS[initialLocations[1].label] } : null
   );

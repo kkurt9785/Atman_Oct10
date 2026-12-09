@@ -2,6 +2,7 @@ import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { todayKST } from '../date';
 import { readAllRows } from './read-all-rows';
+import { getStaffWageMonth } from './payroll';
 
 export type ShiftTemplateRow = {
   id: string;
@@ -373,11 +374,20 @@ export async function getOperationsSummary(): Promise<OperationsSummary> {
   const pendingWageRows = (pendingWageResult.data ?? []) as any[];
   const pendingStaffWageRows = (pendingStaffWageResult.data ?? []) as any[];
   const pendingWageCount = pendingWageRows.length;
-  const pendingStaffWageCount = pendingStaffWageRows.length;
+  // 지난달 직원 급여는 승인 전까지 저장된 행이 없다(급여 화면의 '검토 전 예상'). 그래서 홈 '지급 대기'가 0건으로 이번 달을 열고,
+  // 관리자가 ‹ 지난달로 돌아가야 했다(2026-12-07 관리자 검증 T6). 급여 화면과 같은 계산으로 지난달 처리할 직원을 세고 그 달로 연다.
+  // 지난달 한 달만 센다(그 전 달의 저장 안 된 예상치까지 끌어오지 않는다). 못 읽으면 예전처럼 저장된 행만 센다.
+  const lastMonthDate = new Date(`${monthStart}T00:00:00Z`); lastMonthDate.setUTCMonth(lastMonthDate.getUTCMonth() - 1);
+  const lastMonth = lastMonthDate.toISOString().slice(0, 7);
+  const lastMonthStaffTodo = await getStaffWageMonth(lastMonth)
+    .then(({ rows }) => rows.filter((row) => ['draft', 'approved', 'exported'].includes(row.status)).length)
+    .catch(() => null);
+  const staffRowsOtherMonths = lastMonthStaffTodo === null ? pendingStaffWageRows : pendingStaffWageRows.filter((row: any) => String(row.period_month ?? '').slice(0, 7) !== lastMonth);
+  const pendingStaffWageCount = staffRowsOtherMonths.length + (lastMonthStaffTodo ?? 0);
   const shiftMonths = pendingWageRows.map((row: any) => String((Array.isArray(row.shifts) ? row.shifts[0] : row.shifts)?.shift_date ?? '').slice(0, 7)).filter((month) => /^\d{4}-\d{2}$/.test(month));
-  const staffMonths = pendingStaffWageRows.map((row: any) => String(row.period_month ?? '').slice(0, 7)).filter((month) => /^\d{4}-\d{2}$/.test(month));
+  const staffMonths = [...staffRowsOtherMonths.map((row: any) => String(row.period_month ?? '').slice(0, 7)), ...(lastMonthStaffTodo ? [lastMonth] : [])].filter((month) => /^\d{4}-\d{2}$/.test(month));
   const pendingWageMonth = [...shiftMonths, ...staffMonths].sort()[0] ?? null;
-  // 홈 '지급 대기 N건'이 여는 탭 — 저장된 대기 건이 실제로 있는 탭으로(직원 급여 탭의 '검토 전' 예상 행은 대기 건이 아니다)
+  // 홈 '지급 대기 N건'이 여는 탭 — 가장 이른 달에 처리할 것이 있는 탭으로(같은 달에 둘 다 있으면 공고 지원 인력)
   const pendingWageTab: 'shift' | 'staff' | null = !pendingWageMonth ? null : shiftMonths.includes(pendingWageMonth) ? 'shift' : 'staff';
 
   const urgentIds = (urgent ?? []).map((row: any) => row.id);

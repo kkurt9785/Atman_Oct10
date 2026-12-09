@@ -16,6 +16,9 @@ const BANKS = [
 
 export type BankAccountValue = { bankCode: string; bankName: string; accountNumber: string };
 
+// 자주 쓰는 은행은 펼쳐 둔 버튼으로 바로 고른다 — 목록을 여는 한 번을 없앴다(2026-12-09, 계좌 등록 6 → 3). 나머지는 '다른 은행'에서
+const QUICK_BANK_CODES = ['090', '092', '004', '088', '081', '020', '011', '003'] as const;
+
 // onSkip 이 오면 계좌 없이 가입을 끝낼 수 있다. 사업장이 초대한 직원은 급여를
 // 사업장에서 직접 받으므로 가입 첫날 계좌를 요구할 이유가 없다.
 // compact: 설정 화면 안에 끼워 넣을 때 (온보딩용 제목·여백 없이 은행·계좌번호·저장 버튼만)
@@ -33,10 +36,11 @@ export function BankAccount({ onNext, onSkip, submitting, submitError, compact =
       {/* 초대 가입에서는 저장하면 수락과 함께 바로 전달된다 — 아래 안내와 반대되는 말을 같이 보여 줬다(2026-11-11 단기 근로 QA) */}
       {!compact && <p className="text-[15px] text-sub mb-8">{shareOnInviteAccept ? '저장하면 초대 수락과 함께 이 근무지의 지급 담당자에게 전달돼요.' : '미리 안전하게 저장해 두고, 근무 완료 뒤 내가 전달할 때만 해당 관리자에게 보여요.'}</p>}
       <div className="relative mb-4">
-        <label id="bank-label" className="block text-[13px] font-bold text-ink mb-2">은행</label>
-        <button type="button" aria-labelledby="bank-label bank-value" aria-haspopup="listbox" aria-expanded={showDropdown} aria-controls="bank-options" onClick={() => setShowDropdown((value) => !value)} className="w-full h-[52px] flex items-center justify-between px-4 bg-white rounded-card border border-line">
-          <span id="bank-value" className={`text-[16px] ${selected ? 'text-ink font-medium' : 'text-tertiary'}`}>{selected?.name ?? '은행 선택'}</span><span aria-hidden="true">⌄</span>
-        </button>
+        <p id="bank-label" className="block text-[13px] font-bold text-ink mb-2">은행</p>
+        <div role="group" aria-labelledby="bank-label" className="grid grid-cols-3 gap-2">
+          {QUICK_BANK_CODES.map((code) => { const bank = BANKS.find((item) => item.code === code)!; const on = bankCode === code; return <button key={code} type="button" aria-pressed={on} onClick={() => { setBankCode(code); setShowDropdown(false); }} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${on ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink'}`}>{bank.name}</button>; })}
+          {(() => { const other = selected && !(QUICK_BANK_CODES as readonly string[]).includes(selected.code); return <button type="button" aria-haspopup="listbox" aria-expanded={showDropdown} aria-controls="bank-options" aria-pressed={Boolean(other)} onClick={() => setShowDropdown((value) => !value)} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${other ? 'border-primary bg-primary text-white' : 'border-line bg-white text-sub'}`}>{other ? selected!.name : '다른 은행'} <span aria-hidden="true">⌄</span></button>; })()}
+        </div>
         {showDropdown && <div id="bank-options" role="listbox" aria-labelledby="bank-label" className="absolute top-full left-0 right-0 mt-1 bg-white rounded-card shadow-card border border-line z-10 overflow-hidden">{BANKS.map((bank) => <button type="button" role="option" aria-selected={bank.code === bankCode} key={bank.code} onClick={() => { setBankCode(bank.code); setShowDropdown(false); }} className="w-full px-4 py-3.5 text-left text-[16px] text-ink hover:bg-bg border-b border-line last:border-0">{bank.name}</button>)}</div>}
       </div>
       <label htmlFor="account-number" className="text-[13px] font-bold text-ink mb-2">계좌번호</label>

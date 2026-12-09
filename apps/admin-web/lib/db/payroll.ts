@@ -4,6 +4,7 @@ import { summarizeAttendancePeriod, type RecordedAttendance } from '../shared/gi
 import { roundPay } from '../shared/gig-pay/shift-pay';
 import { readAllRows } from './read-all-rows';
 import { loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
+import { staffInPayrollMonth } from '../staff-start';
 
 export type WagePaymentRow = {
   id: string; workerName: string; shiftDate: string; grossAmount: number; netAmount: number;
@@ -36,6 +37,20 @@ function validMonth(value?:string){
 }
 
 export async function getStaffWagePayments(requestedMonth?:string):Promise<StaffWagePaymentRow[]>{
+  return (await getStaffWageMonth(requestedMonth)).rows;
+}
+
+/** 그 달 직원 급여 행 + 입사일 없이 그 달 뒤에 등록해 목록에서 뺀 직원 수(화면 안내용) */
+// 이 달 근태가 마감됐나 — 급여 화면의 승인 버튼 문구('근태 마감하고 지급 승인')와 안내에 쓴다. 못 읽으면 마감 전으로 본다(승인할 때 서버가 다시 확인)
+export async function isAttendanceMonthClosed(month:string):Promise<boolean>{
+  const facilityId=await getCurrentFacilityId();
+  const sb=adminClient();
+  if(!sb||!facilityId||!validMonth(month))return false;
+  const {data}=await sb.from('attendance_period_closures').select('status').eq('facility_id',facilityId).eq('period_month',`${month}-01`).maybeSingle();
+  return data?.status==='closed';
+}
+
+export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:StaffWagePaymentRow[];hiddenBeforeStart:number}>{
   const facilityId=await getCurrentFacilityId();
   const sb=adminClient();
   if(!sb||!facilityId)throw new Error('사업장 또는 서버 연결 정보를 확인하지 못했어요.');
@@ -49,7 +64,7 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
   let staff:any[], attendance:any[], payments:any[], excluded:any[];
   try {
     [{data:staff},{data:attendance},{data:payments},{data:excluded}]=await Promise.all([
-      readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id').eq('facility_id',facilityId)),
+      readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,created_at,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id').eq('facility_id',facilityId)),
       readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,work_date,check_in_at,check_out_at,break_minutes,status').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).eq('status','completed')),
       readAllRows(()=>sb.from('staff_wage_payments').select('id,staff_id,pay_basis,pay_rate,worked_minutes,worked_days,gross_amount,net_amount,status').eq('facility_id',facilityId).eq('period_month',periodMonth)),
       // 완료가 아닌 기록 — 퇴근까지 찍힌 것(지각·승인 대기)은 급여에 안 들어가므로 건수를 안내하고,
@@ -81,10 +96,13 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
   }
   // 이번 달(집계 중)은 아직 근무일이 남아 '기록 없음 · 결근이면 공제'를 판정하지 않는다 — 지금 근무 중인 월급 직원에게 떴다(2026-12-08 QA1)
   const monthClosed=selectedMonth<now.toISOString().slice(0,7);
-  return ((staff??[]) as any[]).filter(row=>{
-    const saved:any=paymentMap.get(row.id);
-    const overlaps=(!row.contract_start||row.contract_start<=endDate)&&(!row.contract_end||row.contract_end>=periodMonth);
-    return Boolean(saved)||overlaps;
+  // 입사일이 빈 직원은 등록일을 시작일로 본다 — 등록 전 달에 월급 전액으로 잡히지 않게(2026-12-04 #3). 그 달 근태 기록이 하나라도 있으면 넣는다
+  const recordedStaff=new Set<string>([...((attendance??[]) as any[]),...((excluded??[]) as any[])].map(row=>row.staff_id));
+  let hiddenBeforeStart=0;
+  const rows=((staff??[]) as any[]).filter(row=>{
+    if(paymentMap.has(row.id)||staffInPayrollMonth(row,periodMonth,endDate,recordedStaff.has(row.id)))return true;
+    if(!row.contract_start&&(!row.contract_end||row.contract_end>=periodMonth))hiddenBeforeStart+=1;
+    return false;
   }).map(row=>{
     const work=summarizeAttendancePeriod(attendanceMap.get(row.id)??[],periodMonth,endDate);
     const saved:any=paymentMap.get(row.id);
@@ -105,6 +123,7 @@ export async function getStaffWagePayments(requestedMonth?:string):Promise<Staff
       needsProration,prorationReason,accountReady:bank.source!=='none',
       saved:Boolean(saved),excludedRecords:excludedMap.get(row.id)??0,needsAttendanceCheck};
   });
+  return {rows,hiddenBeforeStart};
 }
 
 export async function getUnifiedWorkforceSummary(){

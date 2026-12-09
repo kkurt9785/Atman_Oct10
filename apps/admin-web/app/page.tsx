@@ -4,7 +4,7 @@ import { Card } from '@/components/ui';
 import { getShop } from '@/lib/db/shop';
 import { isPlatformAdminUser } from '@/lib/platform-admin';
 import { getStaff } from '@/lib/db/staff';
-import { getPendingCount } from '@/lib/db/applications';
+import { getCredentialCheckCount, getPendingCount } from '@/lib/db/applications';
 import { getOperationsSummary, getOperationsAlerts } from '@/lib/db/operations';
 import { getClinicStaff, getPendingLeaveCount, getTodayAttendanceFailures } from '@/lib/db/clinic-workforce';
 import { getAdminContext } from '@/lib/admin-auth';
@@ -23,7 +23,7 @@ import { getMissingCheckouts } from '@/lib/db/missing-checkouts';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ brn?: string }> }) {
   const brnFailed = (await searchParams).brn === 'failed';
-  const [shop, staff, clinicStaff, attendanceFailures, pendingCount, ops, alerts, context, covers, pendingLeaveCount, missingCheckouts] = await Promise.all([
+  const [shop, staff, clinicStaff, attendanceFailures, pendingCount, ops, alerts, context, covers, pendingLeaveCount, missingCheckouts, credentialCheckCount] = await Promise.all([
     getShop(),
     getStaff(),
     getClinicStaff(),
@@ -37,6 +37,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     getPendingLeaveCount().catch(() => 0),
     // 퇴근 누락(오래된 것 포함) — 조회 실패 시 0건
     getMissingCheckouts(),
+    getCredentialCheckCount().catch(() => 0),
   ]);
   if (!context) redirect('/login');
   const canViewPayroll = context?.canViewPayroll ?? false;
@@ -145,7 +146,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         </div>
       </Card>
 
-      <section className="mt-4">
+      {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}
+      <section className="mt-4" data-credential-check={credentialCheckCount}>
         <div className="mb-3 flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="text-[0.75rem] font-bold text-sub">전체 관리 →</Link></div>
         <Card className="divide-y divide-line p-0 overflow-hidden">
           {[
@@ -153,6 +155,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             ...(coverToApprove>0?[{label:'대타 승인',description:'못 나오게 된 근무를 동료가 맡겠다고 했어요',count:coverToApprove,href:'/applications#cover'}]:[]),
             {label:'출퇴근 확인',description:missingCheckouts.total>0?`퇴근 기록 없는 근무 ${missingCheckouts.total}건 · 조기 퇴근·미출근·인증 실패`:'조기 퇴근·미출근·퇴근 누락·인증 실패를 확인해요',count:attendanceReviewCount,href:missingCheckouts.total>0?'/timesheet#missing-checkout':'/timesheet'},
             {label:'연차 신청',description:'직원이 신청한 연차·휴가를 승인하거나 반려해요',count:pendingLeaveCount,href:'/leave'},
+            // 면허 확인이 필요한 지원자는 따로 세운다 — 필터를 찾아 누르지 않게 그 목록으로 바로(2026-12-09)
+            ...(credentialCheckCount>0?[{label:'자격 확인 필요',description:'면허·자격을 확인하고 채용을 확정해요',count:credentialCheckCount,href:'/applications?filter=needs_check'}]:[]),
             {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications'},
             {label:'지급 대기',description:canViewPayroll?(ops.pendingWageMonth?`${Number(ops.pendingWageMonth.slice(5,7))}월 급여 · 근무시간을 확인하고 지급을 완료해요`:'근무시간을 확인하고 지급을 완료해요'):'급여 담당자에게 확인을 요청해요',count:canViewPayroll?ops.pendingWageCount:0,href:canViewPayroll?(ops.pendingWageMonth?`/payroll?month=${ops.pendingWageMonth}${ops.pendingWageTab?`&tab=${ops.pendingWageTab}`:''}`:'/payroll'):'/timesheet'},
           ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[72px] items-center justify-between gap-3 px-5 py-3 active:bg-bg">

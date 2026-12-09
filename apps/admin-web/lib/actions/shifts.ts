@@ -164,7 +164,9 @@ export async function createShiftAction(formData: FormData): Promise<ShiftAction
     console.error('[shift/outbox] enqueue failed', error);
   }
 
-  redirect('/shifts');
+  // 공개 공고는 올린 뒤 바로 그 근무의 '사람 골라 요청' 화면으로 — 공고 목록에서 다시 찾아 들어가던 것을 없앤다(2026-12-09, 공고 6 → 4).
+  // 같은 직군 직원·함께한 근무자에게 요청을 더 보낼 수 있고, 없으면 공개 공고로 열려 있다는 안내만 보인다. 반복근무 요청(특정 1명)은 예전처럼 목록으로
+  redirect(invitedWorker ? '/shifts' : `/vacancy?shift=${shiftId}&posted=1`);
 }
 
 export async function cancelShiftAction(shiftId: string): Promise<ShiftActionResult> {

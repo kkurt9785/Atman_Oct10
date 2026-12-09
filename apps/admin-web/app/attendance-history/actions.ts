@@ -27,7 +27,8 @@ export async function correctStaffAttendanceAction(form:FormData){
   if(!sb)throw new Error('서버 설정을 확인해 주세요.');
   const id=text(form,'attendance_id'),month=text(form,'month'),reason=text(form,'reason');
   const checkIn=text(form,'check_in'),checkOut=text(form,'check_out'),breakText=text(form,'break_minutes');const breakMinutes=Number(breakText);
-  if(!id||!validMonth(month)||reason.length<5||!checkIn||!checkOut||!breakText||!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>480)throw new Error('수정 시간·휴게시간·사유를 확인해 주세요.');
+  // 사유는 선택(2026-12-09) — 비우면 DB 가 '사유 없이 수정'으로 남긴다(20261209120000). 누가·언제·무엇을 바꿨는지는 수정 이력에 그대로
+  if(!id||!validMonth(month)||reason.length>500||!checkIn||!checkOut||!breakText||!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>480)throw new Error('수정 시간·휴게시간을 확인해 주세요.');
   // 폼은 분까지만 보낸다 — 손대지 않은 칸은 저장된 시각을 초까지 그대로 쓴다(lib/attendance-correction.ts). 저장된 값을 못 읽으면 저장하지 않는다
   const {data:current,error:readError}=await sb.from('staff_attendances').select('check_in_at,check_out_at').eq('id',id).eq('facility_id',context.facilityId).maybeSingle();
   if(readError)throw new Error('근태 수정과 이력을 저장하지 못했어요. 다시 확인해 주세요.');
@@ -47,7 +48,7 @@ export async function correctShiftAttendanceAction(form:FormData){
   const context=await requireAdminContext(['owner','operator','super']);const sb=userClient(context.accessToken);
   if(!sb)throw new Error('서버 설정을 확인해 주세요.');
   const id=text(form,'attendance_id'),reason=text(form,'reason'),checkIn=text(form,'check_in'),checkOut=text(form,'check_out');
-  if(!id||reason.length<5||!checkIn||!checkOut)throw new Error('출퇴근 시간과 사유(5자 이상)를 확인해 주세요.');
+  if(!id||reason.length>500||!checkIn||!checkOut)throw new Error('출퇴근 시간을 확인해 주세요.');
   const inAt=new Date(`${checkIn}:00+09:00`),outAt=new Date(`${checkOut}:00+09:00`);
   if(!Number.isFinite(inAt.getTime())||!Number.isFinite(outAt.getTime())||outAt<=inAt)throw new Error('퇴근시간은 출근시간보다 늦어야 해요.');
   const {error}=await sb.rpc('correct_shift_attendance',{p_attendance_id:id,p_check_in:inAt.toISOString(),p_check_out:outAt.toISOString(),p_reason:reason});

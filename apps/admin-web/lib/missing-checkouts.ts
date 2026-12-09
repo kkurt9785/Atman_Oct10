@@ -9,6 +9,8 @@ export type MissingCheckout = {
   workDate: string; // YYYY-MM-DD (KST 근무일)
   checkInAt: string;
   scheduledEnd: string | null; // HH:MM:SS
+  scheduledStart?: string | null; // HH:MM:SS — 야간 근무의 예정 퇴근 날짜를 고를 때(suggestedCheckOut)
+  breakMinutes?: number; // 직원 근태의 저장된 휴게(분) — 오늘 근태 화면에서 바로 저장할 때 그대로 보낸다
   flaggedAt: string;
 };
 

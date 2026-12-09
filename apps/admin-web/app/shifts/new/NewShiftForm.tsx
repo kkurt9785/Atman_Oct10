@@ -46,14 +46,24 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
   const [invitedWorker, setInvitedWorker] = useState<{ id: string; name: string } | null>(null);
   const [selectedTasks,setSelectedTasks]=useState<string[]>([]);
   const loadingRecent=useRef(false);
+  // 지난 공고 조건으로 채웠는지 — 처음 열 때 자동으로 채우고(2026-12-09, 공고 6 → 4), '처음부터 새로 쓰기'로 되돌린다
+  const [prefilled,setPrefilled]=useState(false);
 
   function applyRecentShift(){
     if(!recentShift)return;
-    loadingRecent.current=true;
-    if(roles.some(item=>item.value===recentShift.required_role))setRole(recentShift.required_role);
+    // 직군이 실제로 바뀔 때만 '불러오는 중' 표시 — 같은 직군이면 직군 효과가 돌지 않아 표시가 남고, 다음에 직군을 바꿀 때 기본값이 한 번 빠졌다
+    if(recentShift.required_role!==role&&roles.some(item=>item.value===recentShift.required_role)){loadingRecent.current=true;setRole(recentShift.required_role);}
     setStartTime(recentShift.start_time.slice(0,5));setEndTime(recentShift.end_time.slice(0,5));
     setHourlyWage(recentShift.hourly_wage);setDescription(recentShift.description);
     setDepartment(recentShift.department??'');setNotes(recentShift.notes??'');
+    setPrefilled(true);
+  }
+
+  function startBlank(){
+    const first=isPharmacy?'pharmacist':'rn';
+    // 업무·부서는 여기서 직접 비운다 — 직군 효과는 약국 직군일 때만 이 칸을 비운다(미리보기에서 업무 설명이 남던 것, 2026-12-09)
+    setPrefilled(false);setSelectedTasks([]);setStartTime('');setEndTime('');setNotes('');setDescription('');setDepartment('');
+    if(role!==first)setRole(first);else setHourlyWage(defaultWage(first));
   }
 
   function toggleTask(task:string){
@@ -89,7 +99,9 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
     if (id && name) setInvitedWorker({ id, name });
   }, []);
 
-  useEffect(()=>{if(copiedShift&&recentShift)applyRecentShift();},[copiedShift]); // 선택한 과거 공고는 진입 즉시 채운다
+  // 지난 공고 조건으로 진입 즉시 채운다 — 날짜만 새로 고르면 된다. 고른 과거 공고(copiedShift)도 같다.
+  // 특정 근무자에게 보내는 반복근무 요청(?workerId=)은 채우지 않는다(그 화면은 따로 안내한다)
+  useEffect(()=>{if(recentShift&&!new URLSearchParams(window.location.search).get('workerId'))applyRecentShift();},[copiedShift]);
 
   // 시급을 지운 채(빈 칸) 날짜만 고른 상태에서 최저시급 오류가 먼저 빨갛게 뜨지 않게 — 값이 있을 때만 검사한다(빈 칸은 제출 때 안내)
   const wageError = shiftDate && hourlyWage > 0 ? shiftHourlyWageError(hourlyWage, shiftDate, startTime, endTime) : null;
@@ -152,8 +164,11 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
         <h1 className="text-title font-extrabold text-ink">새 공고</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        {recentShift&&!invitedWorker&&<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">{copiedShift?'이 공고 조건을 불러왔어요':'최근 공고 조건 불러오기'}</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">{copiedShift?'✓':'›'}</span></button>}
+      {/* data-post-then-request: 올린 뒤 바로 '함께한 근무자에게 요청' 화면으로 가는 판(2026-12-09) — 측정(admin-measure T4)이 알아보는 표시 */}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-post-then-request="1">
+        {recentShift&&!invitedWorker&&(prefilled
+          ?<div role="status" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4"><span><b className="block text-[0.8125rem] text-primary">{copiedShift?'고른 공고 조건으로 채웠어요':'지난 공고 조건으로 채웠어요'}</b><span className="mt-0.5 block text-[0.6875rem] text-sub">날짜만 고르면 돼요. 바꿀 칸은 그대로 고치세요.</span></span><button type="button" onClick={startBlank} className="min-h-11 shrink-0 px-1 text-[0.75rem] font-bold text-sub underline">처음부터 새로 쓰기</button></div>
+          :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
         {invitedWorker && (
           <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5">
             <p className="text-label font-bold text-primary">자체 인력풀 반복근무 요청</p>

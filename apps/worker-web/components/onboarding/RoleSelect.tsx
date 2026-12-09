@@ -1,7 +1,5 @@
 'use client';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/Button';
 import type { WorkerRole } from '@/lib/roles';
 
 const ROLES: Array<{
@@ -67,21 +65,24 @@ const ROLES: Array<{
   },
 ];
 
-export function RoleSelect({ onNext }: { onNext: (role: WorkerRole) => void }) {
-  const [selected, setSelected] = useState<WorkerRole | null>(null);
-
+// 직군을 누르면 바로 다음 화면으로 넘어간다 — '다음 단계' 버튼을 없앴다(2026-12-09, 누르는 곳 2 → 1).
+// current: 뒤로 돌아왔을 때 앞서 고른 직군을 표시한다.
+export function RoleSelect({ current = null, onNext }: { current?: WorkerRole | null; onNext: (role: WorkerRole) => void }) {
   return (
     <div className="flex flex-col min-h-screen px-6 pt-14 pb-10">
       <p className="text-[13px] font-medium text-tertiary mb-2">기본 선택 / 정보 입력</p>
-      <h1 className="text-[28px] font-bold text-ink letter-tight mb-8">어떤 자격이신가요?</h1>
+      <h1 className="text-[28px] font-bold text-ink letter-tight mb-2">어떤 자격이신가요?</h1>
+      <p className="text-[15px] text-sub mb-6">하나를 누르면 바로 다음으로 넘어가요.</p>
 
       <div className="flex flex-col gap-4 flex-1">
         {ROLES.map((r) => (
           <button
             key={r.id}
-            onClick={() => setSelected(r.id)}
-            className={`flex items-center gap-5 p-6 rounded-card border-2 transition-all text-left ${
-              selected === r.id
+            type="button"
+            aria-pressed={current === r.id}
+            onClick={() => onNext(r.id)}
+            className={`flex items-center gap-5 p-6 rounded-card border-2 transition-all text-left active:border-primary active:bg-primary-light ${
+              current === r.id
                 ? 'border-primary bg-primary-light'
                 : 'border-line bg-white'
             }`}
@@ -89,7 +90,7 @@ export function RoleSelect({ onNext }: { onNext: (role: WorkerRole) => void }) {
           >
             {r.icon}
             <div>
-              <p className={`text-[18px] font-bold ${selected === r.id ? 'text-primary' : 'text-ink'}`}>{r.title}</p>
+              <p className={`text-[18px] font-bold ${current === r.id ? 'text-primary' : 'text-ink'}`}>{r.title}</p>
               <p className="text-[14px] text-sub mt-0.5">{r.desc}</p>
             </div>
           </button>
@@ -98,8 +99,6 @@ export function RoleSelect({ onNext }: { onNext: (role: WorkerRole) => void }) {
           약국 전산·사무직은 조제·의약품 판매·복약지도 등 약사 면허 업무를 수행하지 않습니다.
         </p>
       </div>
-
-      <Button onClick={() => selected && onNext(selected)} disabled={!selected}>다음 단계</Button>
     </div>
   );
 }

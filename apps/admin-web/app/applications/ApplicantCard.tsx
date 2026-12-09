@@ -39,14 +39,11 @@ export function ApplicantCard({
   const [loading, setLoading] = useState<'accept' | 'reject' | null>(null);
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [credentialConfirmed, setCredentialConfirmed] = useState(false);
   const [credentialVerificationMethod, setCredentialVerificationMethod] = useState('original_document');
   const [actionError, setActionError] = useState('');
 
   function openAcceptConfirm() {
-    // 이미 확인된 지원은 체크박스 자체가 숨겨지고, 서버 게이트는 저장된 상태로 통과한다.
-    // 여기서 true를 넘기면 확인 RPC가 재호출돼 감사로그가 중복되므로 항상 false에서 시작.
-    setCredentialConfirmed(false);
+    // 이미 확인된 지원(사업장 확인·플랫폼 확인)은 확인 RPC 를 다시 부르지 않는다 — 감사로그가 중복된다(needsFacilityCredentialCheck 가 false)
     setCredentialVerificationMethod('original_document');
     setActionError('');
     setConfirmOpen(true);
@@ -58,7 +55,7 @@ export function ApplicantCard({
     try {
       const result = await acceptApplication(
         applicant.applicationId, shiftId, applicant.workerId,
-        credentialConfirmed && needsFacilityCredentialCheck,
+        needsFacilityCredentialCheck,
         credentialVerificationMethod,
       );
       if (!result.ok) {
@@ -169,11 +166,16 @@ export function ApplicantCard({
               <span className="text-[0.8125rem] text-sub w-12 flex-shrink-0">{applicant.role === 'pharmacy_staff' ? '이력서' : '면허증'}</span>
               {applicant.licensePhotoUrl ? (
                 <>
+                  {/* 사진을 카드에 바로 보인다 — 전에는 '사진 보기'를 눌러 열고 닫아야 했다(2026-12-09, 자격 확인 7 → 3). 누르면 크게 */}
                   <button
+                    type="button"
                     onClick={() => setLicenseOpen(true)}
-                    className="text-[0.75rem] font-semibold text-primary underline"
+                    aria-label={`${applicant.role === 'pharmacy_staff' ? '이력서' : '면허증'} 크게 보기`}
+                    className="flex items-center gap-2 text-left"
                   >
-                    사진 보기 →
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={applicant.licensePhotoUrl} alt="" loading="lazy" className="h-16 w-24 rounded-lg border border-line bg-bg object-cover" />
+                    <span className="text-[0.75rem] font-semibold text-sub">{applicant.licenseNumber ? <>번호 <b className="text-ink">{applicant.licenseNumber}</b><br/></> : null}눌러서 크게 보기</span>
                   </button>
                   {licenseOpen && (
                     <div
@@ -267,30 +269,29 @@ export function ApplicantCard({
               </details>
             )}
 
+            {/* 자격 확인과 채용 확정을 버튼 하나로(2026-12-09). 체크 칸을 따로 누르던 것을 버튼 문구가 대신한다 —
+                누르면 '면접·채용 과정에서 자격을 확인했어요'와 확인 방법·관리자·시각이 감사 기록에 남는다(confirm_application_credential) */}
             {needsFacilityCredentialCheck && (
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                <input type="checkbox" checked={credentialConfirmed} onChange={(event) => setCredentialConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 accent-primary" />
-                <span className="min-w-0 flex-1"><b className="block text-[0.875rem] text-ink">면접·채용 과정에서 자격을 확인했어요</b><span className="mt-1 block text-[0.75rem] leading-5 text-sub">확인 방법과 관리자·시간이 감사 기록에 남아요.</span>
-                  <select value={credentialVerificationMethod} onChange={(event) => setCredentialVerificationMethod(event.target.value)} className="mt-3 h-10 w-full rounded-xl border border-amber-200 bg-white px-3 text-[0.8125rem] font-semibold text-ink">
+              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-[0.875rem] font-bold text-ink">채용 전에 면허·자격을 확인해 주세요</p>
+                <p className="mt-1 text-[0.75rem] leading-5 text-sub">아래 버튼을 누르면 ‘면접·채용 과정에서 자격을 확인했어요’로 확인 방법·관리자·시각이 감사 기록에 남아요.</p>
+                <label className="mt-3 block text-[0.75rem] font-bold text-sub">확인 방법
+                  <select value={credentialVerificationMethod} onChange={(event) => setCredentialVerificationMethod(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-amber-200 bg-white px-3 text-[0.8125rem] font-semibold text-ink">
                     <option value="original_document">원본 확인</option>
                     <option value="official_lookup">공식 조회</option>
                     <option value="internal_hr_process">병원 내부 절차</option>
                   </select>
-                </span>
-              </label>
+                </label>
+              </div>
             )}
 
             <div className="mt-5 flex flex-col gap-2">
-                {needsFacilityCredentialCheck && !credentialConfirmed && (
-                  <p id="credential-gate-help" className="text-[0.75rem] font-medium text-amber-700">자격을 확인하고 위 항목에 체크해야 채용을 확정할 수 있어요.</p>
-                )}
                 <button
                   onClick={handleAccept}
-                  aria-describedby={needsFacilityCredentialCheck && !credentialConfirmed ? 'credential-gate-help' : undefined}
-                  disabled={loading != null || (needsFacilityCredentialCheck && !credentialConfirmed)}
+                  disabled={loading != null}
                   className="w-full h-14 bg-primary text-white text-[1rem] font-extrabold rounded-2xl disabled:opacity-50"
                 >
-                  {loading === 'accept' ? '확정 중...' : '채용 확정하기'}
+                  {loading === 'accept' ? '확정 중...' : needsFacilityCredentialCheck ? '자격 확인하고 채용 확정' : '채용 확정하기'}
                 </button>
               <button
                 onClick={() => setConfirmOpen(false)}

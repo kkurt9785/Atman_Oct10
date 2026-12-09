@@ -13,11 +13,11 @@ export async function getMissingCheckouts(): Promise<{ items: MissingCheckout[];
   if (!sb || !facilityId) return { items: [], total: 0 };
   const [staffResult, shiftResult] = await Promise.all([
     sb.from('staff_attendances')
-      .select('id,work_date,check_in_at,scheduled_end,missing_checkout_at,facility_staff(name)', { count: 'exact' })
+      .select('id,work_date,check_in_at,scheduled_start,scheduled_end,break_minutes,missing_checkout_at,facility_staff(name)', { count: 'exact' })
       .eq('facility_id', facilityId).not('missing_checkout_at', 'is', null).is('check_out_at', null)
       .order('work_date', { ascending: true }).order('check_in_at', { ascending: true }).limit(50),
     sb.from('shift_attendances')
-      .select('id,check_in_at,missing_checkout_at,workers(name),shifts!inner(facility_id,shift_date,end_time)', { count: 'exact' })
+      .select('id,check_in_at,missing_checkout_at,workers(name),shifts!inner(facility_id,shift_date,start_time,end_time)', { count: 'exact' })
       .eq('shifts.facility_id', facilityId).not('missing_checkout_at', 'is', null).is('check_out_at', null)
       .order('check_in_at', { ascending: true }).limit(50),
   ]);
@@ -31,10 +31,12 @@ export async function getMissingCheckouts(): Promise<{ items: MissingCheckout[];
       workDate: row.work_date as string,
       checkInAt: row.check_in_at as string,
       scheduledEnd: (row.scheduled_end as string | null) ?? null,
+      scheduledStart: (row.scheduled_start as string | null) ?? null,
+      breakMinutes: Number(row.break_minutes ?? 0),
       flaggedAt: row.missing_checkout_at as string,
     })),
     ...(shiftResult.data ?? []).map((row) => {
-      const shift = first(row.shifts as Joined<{ shift_date: string; end_time: string | null }>);
+      const shift = first(row.shifts as Joined<{ shift_date: string; start_time: string | null; end_time: string | null }>);
       return {
         id: row.id as string,
         kind: 'shift' as const,
@@ -42,6 +44,7 @@ export async function getMissingCheckouts(): Promise<{ items: MissingCheckout[];
         workDate: shift?.shift_date ?? String(row.check_in_at).slice(0, 10),
         checkInAt: row.check_in_at as string,
         scheduledEnd: shift?.end_time ?? null,
+        scheduledStart: shift?.start_time ?? null,
         flaggedAt: row.missing_checkout_at as string,
       };
     }),

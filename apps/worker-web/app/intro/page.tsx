@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DemoLaunchPanel } from './DemoLaunchPanel';
+import { DemoSharePanel } from './DemoSharePanel';
 import { DemoSelectionProvider, SelectedDemoActions } from './DemoSelection';
 import { ForGigKind } from './ForGigKind';
 import { introMeta, parseDemoSelection } from './demo-selection-params';
@@ -166,8 +167,8 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
             <p className="mt-3 text-[14px] leading-6 text-sub">사장님이 보낸 초대 링크로 앱 설치 없이 시작해요.<br />근무자는 무료예요.</p>
           </>}
         />
+        {/* 첫 화면에서 누를 것은 시연 열기·유형 바꾸기 둘(2026-12-09). 영상은 바로 아래 구역이라 내려가는 링크를 두지 않는다 */}
         <DemoLaunchPanel />
-        <a href="#admin-demo" className="mt-2 flex min-h-11 items-center justify-center text-[13px] font-bold text-sub">먼저 영상으로 보기 ↓</a>
       </header>
       <section id="admin-demo" className="border-y border-line bg-bg px-6 py-10 scroll-mt-4" aria-labelledby="admin-demo-title">
         <ForGigKind
@@ -228,6 +229,7 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
           <p className="text-[12px] font-extrabold text-primary">시연이 마음에 드셨나요?</p>
           <h3 className="mt-1 text-[18px] font-extrabold text-ink">선택한 화면으로 이어서 확인하세요</h3>
           <SelectedDemoActions />
+          <DemoSharePanel />
         </div>
       </section>
 

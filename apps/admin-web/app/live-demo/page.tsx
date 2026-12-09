@@ -97,6 +97,6 @@ export default async function LiveDemoPage({ searchParams }: { searchParams: Pro
           </div>}</Card>;
       })}</div>}
     </section>
-    <p className="mt-6 px-1 text-[0.75rem] leading-5 text-sub">시연용 지급 완료는 실제 이체를 실행하지 않고 시연 지급 상태와 근무자 알림만 바꿔요. 일반 구독 사업장은 기존의 금액 검토 → 지급 승인 → 이체 준비 → 지급 완료 절차를 그대로 써요.</p>
+    <p className="mt-6 px-1 text-[0.75rem] leading-5 text-sub">시연용 지급 완료는 실제 이체를 실행하지 않고 시연 지급 상태와 근무자 알림만 바꿔요. 일반 구독 사업장은 기존의 금액 검토 → 지급 승인 → 지급 완료 절차를 그대로 써요.</p>
   </main>;
 }

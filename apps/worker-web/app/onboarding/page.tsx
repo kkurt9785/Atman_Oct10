@@ -6,37 +6,38 @@ import { supabase } from '@/lib/supabase';
 import { Splash } from '@/components/onboarding/Splash';
 import { Terms, type TermsValue } from '@/components/onboarding/Terms';
 import { RoleSelect } from '@/components/onboarding/RoleSelect';
-import { ActivityArea, type AreaPref } from '@/components/onboarding/ActivityArea';
 import { LicenseUpload } from '@/components/onboarding/LicenseUpload';
 import { BasicInfo, type BasicInfoValue } from '@/components/onboarding/BasicInfo';
-import { BankAccount, type BankAccountValue } from '@/components/onboarding/BankAccount';
-import { ReviewPending } from '@/components/onboarding/ReviewPending';
-import { Approval } from '@/components/onboarding/Approval';
-import { NotificationSetup } from '@/components/onboarding/NotificationSetup';
+import { DEFAULT_AREA } from '@/lib/default-area';
 import { type WorkerRole } from '@/lib/roles';
 import { invalidateWorkerShellContext, rememberWorkerShell, type WorkerShell } from '@/lib/worker-mode';
 
-type Step = 'splash' | 'terms' | 'role' | 'license' | 'info' | 'area' | 'bank' | 'notification' | 'review' | 'approval';
-const VALID_STEPS = new Set<Step>(['splash','terms','role','license','info','area','bank','notification','review','approval']);
+// 가입은 약관 → 직군 → 이름·휴대폰에서 끝난다(2026-12-09, 가입 → 홈 누르는 곳 16 → 9).
+// 예전에 가입에 있던 단계는 필요해지는 때로 옮겼다:
+//   활동 지역 → 기본값(lib/default-area.ts)으로 시작, 근무 찾기 > 지역 설정에서 바꾼다
+//   알림 허용 → 홈의 알림 줄(PushNudge)과 첫 지원 완료 화면(ApplySheet)
+//   가입 완료 안내 → 없음(바로 홈). 약국 전산·사무직의 프로필 완성 안내는 근무 찾기 화면이 한다
+//   계좌(단기 초대) → 초대 수락 뒤 안내(LinkedNotice)와 근태·지급 탭
+type Step = 'splash' | 'terms' | 'role' | 'license' | 'info';
+const VALID_STEPS = new Set<Step>(['splash','terms','role','license','info']);
+// 없앤 단계의 옛 주소(?step=area 등)로 오면 가입을 마친 사람은 홈으로, 아니면 처음으로 보낸다
+const RETIRED_STEPS = new Set(['area','bank','notification','review','approval']);
 const MIME_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' };
 
 function OnboardingInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const param = searchParams.get('step') as Step | null;
-  const terminalDeepLink = param === 'notification' || param === 'review' || param === 'approval';
-  const [step, setStep] = useState<Step>(param && VALID_STEPS.has(param) ? param : 'splash');
-  const [checkingDeepLink, setCheckingDeepLink] = useState(terminalDeepLink);
+  const param = searchParams.get('step');
+  const retiredDeepLink = param !== null && RETIRED_STEPS.has(param);
+  const [step, setStep] = useState<Step>(param && VALID_STEPS.has(param as Step) ? param as Step : 'splash');
+  const [checkingDeepLink, setCheckingDeepLink] = useState(retiredDeepLink);
   const [terms, setTerms] = useState<TermsValue | null>(null);
   const [role, setRole] = useState<WorkerRole | null>(null);
-  const [areas, setAreas] = useState<AreaPref[]>([]);
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [licenseNumber, setLicenseNumber] = useState('');
-  const [basicInfo, setBasicInfo] = useState<BasicInfoValue | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [completionStep, setCompletionStep] = useState<'review' | 'approval'>('approval');
-  // 근태 초대(긱워커 /gig/join, 사업장 직원 /workplace/join)로 들어온 가입은 직군·서류·지역 단계를 건너뛴다.
+  // 근태 초대(긱워커 /gig/join, 사업장 직원 /workplace/join)로 들어온 가입은 직군·서류 단계를 건너뛴다.
   // 두 초대는 가입 단계는 같지만 첫 화면 브랜딩·문구가 다르므로 어느 제품 초대인지 구분해 둔다.
   const [inviteVariant, setInviteVariant] = useState<WorkerShell | null>(null);
   const attendanceInvite = inviteVariant !== null;
@@ -63,17 +64,18 @@ function OnboardingInner() {
     }
   };
 
-  // bank 가 null 이면 계좌를 건너뛴 것이다. 병원·약국 직원 초대는 계좌 단계 없이 끝나고,
-  // 긱 초대는 계좌 단계를 보여 주되 '나중에'를 허용한다(수락 뒤 근태·지급 탭에서 등록·전달).
-  async function handleSubmit(bank: BankAccountValue | null, infoOverride: BasicInfoValue | null = basicInfo, roleOverride: WorkerRole | null = role, areasOverride: AreaPref[] = areas) {
+  // 이름·휴대폰 화면의 버튼이 가입을 끝낸다. 계좌는 가입 때 받지 않는다(병원·약국은 내 정보 > 지급 계좌, 단기 초대는 근태·지급 탭).
+  // 활동 지역: 근무를 찾는 가입은 기본 지역으로 시작하고, 초대로 온 직원은 근무를 찾지 않으므로 비워 둔다.
+  async function handleSubmit(info: BasicInfoValue, roleValue: WorkerRole | null) {
     if (submitting) return;
-    if (!terms || !roleOverride || !infoOverride) {
+    if (!terms || !roleValue) {
       setSubmitError('가입 정보가 일부 누락됐어요. 처음부터 다시 확인해 주세요.');
       return;
     }
     setSubmitting(true);
     setSubmitError('');
     let uploadedPath: string | null = null;
+    let finished = false;
 
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -90,16 +92,16 @@ function OnboardingInner() {
       }
 
       const { error: rpcError } = await supabase.rpc('complete_worker_onboarding', {
-        p_role: roleOverride,
-        p_name: infoOverride.name,
-        p_phone: infoOverride.phone || null,
+        p_role: roleValue,
+        p_name: info.name,
+        p_phone: info.phone || null,
         p_birth_date: terms.birthDate,
-        p_areas: areasOverride,
+        p_areas: attendanceInvite ? [] : [DEFAULT_AREA],
         p_license_path: uploadedPath,
-        p_bank_code: bank?.bankCode ?? null,
-        p_bank_name: bank?.bankName ?? null,
-        p_account_number: bank?.accountNumber ?? null,
-        p_account_holder_name: bank ? infoOverride.name : null,
+        p_bank_code: null,
+        p_bank_name: null,
+        p_account_number: null,
+        p_account_holder_name: null,
         p_consents: terms.consents,
       });
       if (rpcError) throw new Error(rpcError.message.replace(/^.*?: /, ''));
@@ -114,28 +116,26 @@ function OnboardingInner() {
           });
       }
 
-      // 전산·사무직은 서류(이력서)와 무관하게 프로필 완성이 승인 경로 → approval 안내 화면으로
-      // 플랫폼 심사 대기 화면은 이제 어느 직군에도 해당하지 않는다 (자격은 사업장이 확정 전 확인)
-      setCompletionStep('approval');
-      if (attendanceInvite) {
-        finishOnboarding();
-      } else {
+      if (!attendanceInvite) {
         // 긱 전용 계정이 직군을 등록해 의료 워커가 된 경우: 15초 캐시된 셸 판단이 /home 을 /gig 로 되돌리지 않게 비운다
         invalidateWorkerShellContext();
         rememberWorkerShell('medical');
-        go('notification');
       }
+      // 가입 완료 안내·알림 화면 없이 바로 간다 — 초대로 왔으면 초대 화면, 아니면 홈
+      finished = true;
+      finishOnboarding();
     } catch (error) {
       if (uploadedPath) await supabase.storage.from('license-photos').remove([uploadedPath]).catch(() => undefined);
       setSubmitError(error instanceof Error ? error.message : '가입 정보 저장에 실패했어요.');
     } finally {
-      setSubmitting(false);
+      // 가입이 끝났으면 화면이 넘어갈 때까지 버튼을 잠근 채로 둔다(한 번 더 눌러 '이미 가입' 오류가 뜨지 않게)
+      if (!finished) setSubmitting(false);
     }
   }
 
   // ?step= 딥링크로 선행 상태 없이 진입하면 백지가 되므로 스플래시로 되돌린다.
   useEffect(() => {
-    const needsTerms: Step[] = ['role', 'license', 'info', 'area', 'bank'];
+    const needsTerms: Step[] = ['role', 'license', 'info'];
     if (needsTerms.includes(step) && !terms) {
       setStep('splash');
       window.history.replaceState({ onboardingStep: 'splash' }, '', '/onboarding');
@@ -152,37 +152,27 @@ function OnboardingInner() {
   }, []);
 
   useEffect(() => {
-    if (!terminalDeepLink) return;
+    if (!retiredDeepLink) return;
     let active = true;
     void (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        if (active) { setStep('splash'); setCheckingDeepLink(false); }
+      const { data: profile } = user
+        ? await supabase.from('profiles').select('onboarding_done').eq('id', user.id).maybeSingle()
+        : { data: null };
+      if (!active) return;
+      if (profile?.onboarding_done) {
+        const next = window.localStorage.getItem('atman_auth_next');
+        if (next?.startsWith('/')) window.localStorage.removeItem('atman_auth_next');
+        router.replace(next?.startsWith('/') ? next : '/home');
         return;
       }
-      const [{ data: profile }, { data: worker }] = await Promise.all([
-        supabase.from('profiles').select('onboarding_done').eq('id', user.id).maybeSingle(),
-        supabase.from('workers').select('role,verification_status').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle(),
-      ]);
-      if (!active) return;
-      if (!profile?.onboarding_done || !worker?.role) {
-        setStep('splash');
-      } else {
-        setRole(worker.role as WorkerRole);
-        // 간호직·약국사무는 플랫폼 심사를 거치지 않으므로 '심사 중' 화면이 영구히 남는다.
-        // 자격은 사업장이 확정 전에 확인하는 구조라 완료 안내로 보낸다.
-        // 플랫폼 심사 대기 화면은 어느 직군에도 걸리지 않는다. 자격은 사업장이 확정 전 확인한다.
-        const skipsPlatformReview = typeof worker.role === 'string' && worker.role.length > 0;
-        setCompletionStep(
-          worker.verification_status === 'approved' || skipsPlatformReview ? 'approval' : 'review',
-        );
-      }
+      window.history.replaceState({ onboardingStep: 'splash' }, '', '/onboarding');
       setCheckingDeepLink(false);
     })();
     return () => { active = false; };
-  }, [terminalDeepLink]);
+  }, [retiredDeepLink, router]);
 
-  const PREV: Partial<Record<Step, Step>> = { terms: 'splash', role: 'terms', license: 'role', area: 'info', bank: attendanceInvite ? 'info' : 'area' };
+  const PREV: Partial<Record<Step, Step>> = { terms: 'splash', role: 'terms', license: 'role' };
   const prevStep = step === 'info' ? (attendanceInvite ? 'terms' : 'role') : PREV[step];
 
   return (
@@ -203,15 +193,9 @@ function OnboardingInner() {
       {step === 'splash' && <Splash inviteVariant={inviteVariant} />}
       {step === 'terms' && <Terms onNext={(value) => { setTerms(value); if (attendanceInvite) { setRole('other'); go('info'); } else { go('role'); } }} />}
       {/* 가입은 짧게 — 면허·서류는 가입 뒤 내 정보 > 프로필에서(자격은 사업장이 근무 확정 전에 확인), 계좌는 내 정보 > 지급 계좌에서 받는다 */}
-      {step === 'role' && <RoleSelect onNext={(value) => { setRole(value); go('info'); }} />}
+      {step === 'role' && <RoleSelect current={role} onNext={(value) => { setRole(value); go('info'); }} />}
       {step === 'license' && <LicenseUpload role={role} onNext={({ file, number }) => { setLicenseFile(file); setLicenseNumber(number); go('info'); }} onSkip={() => { setLicenseFile(null); setLicenseNumber(''); go('info'); }} />}
-      {step === 'info' && terms && <BasicInfo birthDate={terms.birthDate} attendanceInvite={attendanceInvite} submitting={submitting} submitError={submitError} onNext={(value) => { setBasicInfo(value); if (inviteVariant === 'gig') { go('bank'); } else if (attendanceInvite) { void handleSubmit(null, value, 'other'); } else { go('area'); } }} />}
-      {step === 'area' && submitError && <p role="alert" className="mx-6 mt-16 rounded-xl bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">{submitError}</p>}
-      {step === 'area' && <ActivityArea buttonLabel={submitting ? '가입하는 중...' : '가입 완료'} onNext={(value) => { setAreas(value); void handleSubmit(null, basicInfo, role, value); }} onSkip={() => { setAreas([]); void handleSubmit(null, basicInfo, role, []); }} />}
-      {step === 'bank' && <BankAccount onNext={handleSubmit} onSkip={() => handleSubmit(null)} submitting={submitting} submitError={submitError} shareOnInviteAccept={inviteVariant === 'gig'} skipLabel={inviteVariant === 'gig' ? '계좌는 나중에 등록할게요' : undefined} skipHint={inviteVariant === 'gig' ? '지급 받을 계좌는 나중에 근태·지급에서 등록해도 돼요.' : undefined} />}
-      {step === 'notification' && <NotificationSetup onNext={() => go(completionStep)} />}
-      {step === 'review' && <ReviewPending onHome={finishOnboarding} />}
-      {step === 'approval' && <Approval role={role} onStart={finishOnboarding} onBrowse={finishOnboarding} />}
+      {step === 'info' && terms && <BasicInfo birthDate={terms.birthDate} attendanceInvite={attendanceInvite} submitting={submitting} submitError={submitError} onNext={(value) => { void handleSubmit(value, attendanceInvite ? 'other' : role); }} />}
       </>}
     </main>
   );

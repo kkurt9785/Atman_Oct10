@@ -47,9 +47,11 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="px-4 pb-28">
-      <ManageBackLink href="/operations" label="인력 운영" />
+      {params.posted ? <ManageBackLink href="/shifts" label="공고 목록" /> : <ManageBackLink href="/operations" label="인력 운영" />}
+      {/* 새 공고를 올리고 바로 온 경우(lib/actions/shifts.ts) — 올린 사실과 다음에 할 수 있는 일을 한 줄로 */}
+      {params.posted && params.sent === undefined && <p role="status" className="mt-2 rounded-2xl bg-success/10 px-4 py-3 text-label font-bold text-success">공고를 올렸어요. 근처 근무자에게 알림이 갔어요.<span className="block font-medium text-sub">함께 일한 사람에게도 바로 요청할 수 있어요. 필요 없으면 이대로 두면 돼요.</span></p>}
       <div className="mt-2 mb-5 px-1">
-        <p className="text-label font-bold text-primary">결원 채우기</p>
+        <p className="text-label font-bold text-primary">{params.posted ? '새 공고 · 사람에게 요청' : '결원 채우기'}</p>
         <h1 className="mt-1 text-display font-extrabold text-ink">{dateLabel(vacancy.date)} {vacancy.startTime}~{vacancy.endTime}</h1>
         <p className="mt-1 text-body text-sub">{vacancy.department ? `${vacancy.department} · ` : ''}{ROLE_LABEL[vacancy.role] ?? vacancy.role} 1명 · {vacancy.cause}</p>
         {/* 미출근 대체는 원래 시작이 이미 지났다 — 이동 시간을 두고 지금부터 연다(원래 시각이면 요청·수락·지원이 모두 거부됨) */}

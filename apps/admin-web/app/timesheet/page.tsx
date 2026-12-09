@@ -37,7 +37,8 @@ export default async function TimesheetPage({searchParams}:{searchParams:Promise
   const hasShortTerm=matched.length>0||upcoming.length>0;
   const today=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Seoul'});
 
-  return <main className="px-4 pb-28">
+  // data-inline-checkout: 퇴근 누락을 이 화면에서 바로 넣는 판(2026-12-09)인지 측정(admin-measure T5)이 알아보는 표시
+  return <main className="px-4 pb-28" data-inline-checkout="1">
     <AttendanceTabs active="today"/>
     <div className="mt-1 px-1">
       <p className="text-label font-bold text-primary">{isGigworker||!hasShortTerm?'오늘 출퇴근을 한눈에':`${facilityWord} 인력을 한 흐름으로`}</p>

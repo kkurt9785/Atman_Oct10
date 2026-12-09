@@ -102,11 +102,23 @@ try{
   m.set('capacity',(await page.goto(`${BASE}/staff`,{waitUntil:'networkidle'}).then(()=>page.getByText(/현장별 등록 한도/).first().innerText()).catch(()=>'')).trim());
  });
  await run('T3','care',async(page,m)=>{
-  await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
-  await m.shot('applications');
-  await m.click(page.getByRole('link',{name:'자격 확인 필요',exact:true}),'필터 자격 확인 필요');
-  m.set('needsCheckEmpty',(await page.locator('main').innerText()).includes('이 조건에 맞는 지원자가 없어요'));
-  await m.click(page.getByRole('link',{name:'전체',exact:true}).first(),'필터 전체');
+  // 2026-12-09 부터 홈이 '자격 확인 필요 N건'을 확인할 사람이 있을 때만 세우고 그 목록으로 바로 연다(표시: 처리할 일 카드의 data-credential-check).
+  // 새 홈이면 줄이 없을 때 확인할 사람이 없다는 뜻이라 필터를 찾아 누르지 않는다. 옛 홈이면 12/07 처럼 필터를 눌러 확인한다.
+  const newHome=(await page.locator('[data-credential-check]').count())>0;
+  const credLine=page.locator('a[href="/applications?filter=needs_check"]');
+  m.set('newHome',newHome);m.set('homeCredentialLine',await credLine.count());
+  if(newHome){
+   if(await credLine.count())await m.click(credLine,'홈 자격 확인 필요');
+   else await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
+   m.set('needsCheckEmpty',!(await credLine.count().catch(()=>0)));
+   await m.shot('applications');
+  }else{
+   await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
+   await m.shot('applications');
+   await m.click(page.getByRole('link',{name:'자격 확인 필요',exact:true}),'필터 자격 확인 필요');
+   m.set('needsCheckEmpty',(await page.locator('main').innerText()).includes('이 조건에 맞는 지원자가 없어요'));
+   await m.click(page.getByRole('link',{name:'전체',exact:true}).first(),'필터 전체');
+  }
   const txt=await page.locator('main').innerText();
   m.set('verifiedBadges',(txt.match(/✓ 자격 확인/g)||[]).length);m.set('licensePhotoButtons',await page.getByRole('button',{name:/사진 보기/}).count());
   m.set('rejectButtons',await page.getByRole('button',{name:'거절',exact:true}).count());
@@ -115,8 +127,9 @@ try{
   const sheet=page.locator('div.fixed.bottom-0');
   if(await sheet.getByText('사업장 확인 기록 보기').count()){await m.click(sheet.getByText('사업장 확인 기록 보기'),'사업장 확인 기록 보기',{nav:false});m.set('credentialRecord',(await sheet.locator('details').innerText()).replace(/\s+/g,' '));}
   m.set('credentialCheckboxes',await sheet.locator('input[type=checkbox]').count());
-  await m.shot('accept-sheet');m.planned('채용 확정하기');
-  await m.click(sheet.getByRole('button',{name:'닫기'}),'닫기',{nav:false});
+  await m.shot('accept-sheet');m.planned((await sheet.getByRole('button',{name:'자격 확인하고 채용 확정'}).count())?'자격 확인하고 채용 확정':'채용 확정하기');
+  // 닫기는 세지 않는다 — 실제 사장님은 '채용 확정하기'를 누르고 시트가 그대로 닫힌다. 측정이 확정을 누르지 않아서 생기는 클릭이다(2026-12-09)
+  await sheet.getByRole('button',{name:'닫기'}).click();m.r.steps.push('(세지 않음) 닫기 — 확정을 누르지 않아 생긴 클릭');
   await m.click(page.locator('nav a[href="/more"]'),'하단 탭 관리');
   await m.click(page.locator('a[href="/more/operations"]'),'인력 운영');
   await m.click(page.locator('a[href="/workforce"]'),'함께한 근무자 재요청');
@@ -133,9 +146,12 @@ try{
   const form=page.locator('form').filter({has:page.locator('input[name="shift_date"]')});
   await m.fill(form.locator('input[name="shift_date"]'),new Date(Date.now()+9*3600e3+2*86400e3).toISOString().slice(0,10),'근무 날짜','(모레)');
   m.set('submitEnabled',!(await form.locator('button[type=submit]').isDisabled()));
-  await m.shot('new-shift');m.planned('공고 올리기');m.planned('사람 골라 요청');m.planned('N명에게 요청 보내기');
-  await m.click(page.locator('nav a[href="/timesheet"]'),'하단 탭 근태');
-  await m.click(page.locator('a[href="/timesheet/week"]').first(),'주간 탭');
+  // 새 판(2026-12-09): 폼이 지난 공고 조건으로 미리 채워지고, 올리면 바로 그 근무의 '사람 골라 요청' 화면으로 간다(표시: form[data-post-then-request])
+  m.set('prefilledFromRecent',await page.getByText(/공고 조건으로 채웠어요/).count());
+  const postThenRequest=(await page.locator('form[data-post-then-request]').count())>0;m.set('postThenRequest',postThenRequest);
+  await m.shot('new-shift');m.planned('공고 올리기');if(!postThenRequest)m.planned('사람 골라 요청');m.planned('N명에게 요청 보내기');
+  // 주간표 보기는 공고를 올리는 일과 따로 — 볼 때만 본다. 표에 공고 근무가 보이는지(weekFootnote)만 참고로 남기고 클릭은 세지 않는다(2026-12-09)
+  await page.goto(`${BASE}/timesheet/week`,{waitUntil:'networkidle'});m.r.steps.push('(세지 않음) 주간표 — 참고로만 봄');
   m.set('weekRows',await page.$$eval('tbody th[scope=row]',t=>t.map(x=>x.innerText.split('\n')[0].trim())));
   m.set('weekFootnote',((await page.locator('main').innerText()).match(/공고로 온 근무자[^\n]*/)||[''])[0]);
   await m.shot('week');
@@ -147,6 +163,24 @@ try{
   await m.click(page.locator('a[href^="/timesheet"]').filter({hasText:'출퇴근 확인'}),'홈 출퇴근 확인');
   m.set('earlyCheckoutApproveButtons',await page.getByRole('button',{name:'퇴근 승인'}).count());
   await m.shot('timesheet');m.planned('퇴근 승인');
+  // 새 판(2026-12-09): 퇴근 누락은 오늘 근태의 '퇴근 기록이 없는 근무' 카드에서 바로 — 예정 퇴근·사유를 미리 채운 퇴근 칸 + 저장(표시: main[data-inline-checkout]).
+  // 퇴근 누락이 지금 없으면 코드 기준으로 센다(퇴근 칸 1 + 저장 1). 일반 기록 수정(근태 내역)은 줄이지 않았으므로 참고 값(historyEditPath)으로만 남긴다.
+  if(await page.locator('main[data-inline-checkout]').count()){
+   const inline=page.locator('#missing-checkout form');
+   m.set('inlineMissingCheckoutForms',await inline.count());
+   if(await inline.count()){
+    m.set('inlineSuggestedCheckOut',await inline.first().locator('input[name="check_out"]').inputValue());
+    m.set('inlineReason',await inline.first().locator('input[name="reason"]').inputValue());
+    await inline.first().scrollIntoViewIfNeeded();await m.shot('inline-checkout');
+   }else m.r.partial='퇴근 누락 건이 지금 없어 오늘 근태 카드의 바로 저장은 코드 기준으로 셌다(퇴근 칸 1 + 저장 1)';
+   m.r.inputs++;m.r.steps.push('입력 퇴근시각(예정 퇴근으로 미리 채움 — 확인하고 다르면 고침)');m.planned('이 시각으로 저장');
+   await page.goto(`${BASE}/attendance-history`,{waitUntil:'networkidle'});
+   const hd=page.locator('details').filter({has:page.locator('summary',{hasText:'기록 수정'})});
+   m.set('editableRows',await hd.count());
+   if(await hd.count()){await hd.first().locator('summary').click();const f=hd.first().locator('form');m.set('editFields',await f.evaluate(x=>[...x.querySelectorAll('input:not([type=hidden]),select,textarea')].map(e=>`${e.name}${e.required?'*':''}`)));m.set('reasonPresets',await hd.first().getByRole('group',{name:'자주 쓰는 수정 사유'}).getByRole('button').count());}
+   m.set('historyEditPath','오늘 근태 → 전체 근태 내역 1 · 기록 수정 펼치기 1 · 시각 1 · 사유(버튼으로 고름) 1 · 저장 1 = 5 — 줄이지 않음(사유를 버튼으로 고르게만 함)');
+   return;
+  }
   await m.click(page.locator('a[href="/attendance-history"]').first(),'전체 근태 내역');
   // 수정할 기록이 있는지는 시연 자료·잰 시각에 달렸다. 없으면 '클릭이 줄었다'가 아니라 '못 쟀다'로 남긴다(partial).
   const dets=page.locator('details').filter({has:page.locator('summary',{hasText:'기록 수정'})});
@@ -164,25 +198,41 @@ try{
    m.set('editPrefilledCheckIn',cin);m.set('editRowDateAndStart',row);
    m.set('checkInDateDiffersFromWorkDay',Boolean(row[0]&&cin&&`${Number(cin.slice(5,7))}/${Number(cin.slice(8,10))}`!==row[0]));
    await f.scrollIntoViewIfNeeded();await m.shot('edit-form');m.planned('사유와 함께 수정');
+   // 옛 판: 필수인 시각 1칸·사유 1칸(12/07 에는 바닥값 파일의 +2 로 셌다)
+   m.r.inputs+=2;m.r.steps.push('입력 인정 시각 1 · 수정 사유 5자 이상 1');
   }
  });
  await run('T6','care',async(page,m)=>{
   const todo=page.locator('a').filter({hasText:'지급 대기'}).first();
   m.set('homePayTodo',(await todo.innerText()).replace(/\s+/g,' '));
   await m.click(todo,'홈 지급 대기');
-  const prev=page.locator('a[href*="/payroll?month="]').filter({hasText:'‹'}).first();
-  await prev.waitFor({timeout:20000});await m.click(prev,'‹ 지난달');
+  // 2026-12-09 부터 홈 지급 대기가 지난달 급여로 바로 연다 — 이미 지난달이면 ‹ 지난달을 누르지 않는다
+  const lastDate=new Date(Date.now()+9*3600e3);lastDate.setUTCDate(1);lastDate.setUTCMonth(lastDate.getUTCMonth()-1);const lastMonth=lastDate.toISOString().slice(0,7);
+  m.set('homeOpenedMonth',new URL(page.url()).searchParams.get('month'));
+  if(new URL(page.url()).searchParams.get('month')!==lastMonth){
+   const prev=page.locator('a[href*="/payroll?month="]').filter({hasText:'‹'}).first();
+   await prev.waitFor({timeout:20000});await m.click(prev,'‹ 지난달');
+  }
   const main=await page.locator('main').innerText();
   m.set('month',new URL(page.url()).searchParams.get('month'));
   m.set('approveButtons',await page.getByRole('button',{name:/지급 승인/}).count());
   m.set('bulkButtons',await page.getByRole('button',{name:/모두|전체|한 번에|일괄/}).count());
   m.set('pendingSummary',(main.match(/지급 예정[\s\S]{0,80}?원[\s\S]{0,60}/)||[''])[0].replace(/\s+/g,' '));
   m.set('futureHireRowsWithoutStart',(main.match(/근태 기록 없음 · 확인 필요/g)||[]).length);
+  // 새 흐름(2026-12-09) 표시: 급여 화면의 흐름 안내(접힌 칸이라 textContent 로 본다) — 근태 화면으로 넘어가기 전에 읽는다
+  const newFlow=await page.locator('main').evaluate(el=>el.textContent.includes('마감 전 달이면 근태 마감을 겸함')).catch(()=>false);
+  m.set('newPayFlow',newFlow);m.set('approveClosesMonthButtons',await page.getByRole('button',{name:'근태 마감하고 지급 승인'}).count());
   await m.shot('payroll-last-month');
   const hist=await page.goto(`${BASE}/attendance-history?month=${m.r.findings.month}`,{waitUntil:'networkidle'}).then(()=>page.locator('main').innerText());
   m.set('lastMonthClosed',hist.includes('이 달 근태를 마감했어요'));
-  m.set('note','지난달이 마감 전이면 지급 승인은 오류(근태 내역에서 해당 월을 먼저 마감) — 실측 2026-12-04 T6. 이 스크립트는 누르지 않는다');
-  m.planned('근태 탭→전체 근태 내역→‹ 지난달→마감 메모→마감하기 (마감 전일 때)');m.planned('지급 승인');m.planned('이체 준비 완료 표시');m.planned('지급 완료 표시');
+  m.set('note',newFlow?'마감 전 달이면 지급 승인이 근태 마감을 겸한다(2026-12-09). 이 스크립트는 누르지 않는다':'지난달이 마감 전이면 지급 승인은 오류(근태 내역에서 해당 월을 먼저 마감) — 실측 2026-12-04 T6. 이 스크립트는 누르지 않는다');
+  // 새 흐름(2026-12-09): 지급 승인이 마감을 겸하고 '이체 준비' 단계가 없다
+  if(newFlow){m.planned('지급 승인(마감 전 달이면 근태 마감을 겸함)');m.planned('지급 완료 표시');m.planned('이체 확인했어요 · 지급 완료 확정');}
+  else{
+   // 옛 흐름: 마감 전 달이면 근태에서 마감하고 급여로 돌아온다(12/07 에는 이 사슬을 planned 1 + 바닥값 파일의 +7 로 셌다)
+   if(!m.r.findings.lastMonthClosed)for(const s of ['하단 탭 근태','전체 근태 내역','‹ 지난달','마감 메모','이 달 근태 마감하기','하단 탭 관리','급여 지급','‹ 지난달'])m.planned(`${s} (마감 전일 때)`);
+   m.planned('지급 승인');m.planned('이체 준비 완료 표시');m.planned('지급 완료 표시');
+  }
  });
 }catch(e){console.error('측정 중 오류:',e.message.split('\n')[0]);process.exitCode=1;}
 // 결과를 먼저 쓰고 닫는다(이유는 measure-common.mjs closeAndExit)

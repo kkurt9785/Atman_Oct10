@@ -43,3 +43,9 @@ export function introMeta(selection: { role: Role; kind: DemoKind }): { title: s
     image: 'intro-owner.png',
   };
 }
+
+/** 지금 고른 시연의 이름표. 단기·행사는 앱 문구와 같이 '사장님'(병원·약국·요양병원은 그대로 '관리자') */
+export function selectionLabel(role: Role, kind: DemoKind): string {
+  if (role === 'admin') return kind === 'gigworker' ? '단기·행사 사장님' : `${TYPES.find(type => type.id === kind)?.label} 관리자`;
+  return kind === 'gigworker' ? '단기·행사 근무자' : '병원·약국 근무자';
+}

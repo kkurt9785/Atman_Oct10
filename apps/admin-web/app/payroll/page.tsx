@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ui';
 import { getShop } from '@/lib/db/shop';
-import { getStaffWagePayments, getWagePayments } from '@/lib/db/payroll';
+import { getStaffWageMonth, getWagePayments, isAttendanceMonthClosed } from '@/lib/db/payroll';
 import { won, formatDate } from '@/lib/format';
 import { getAdminContext } from '@/lib/admin-auth';
 import Link from 'next/link';
@@ -30,12 +30,17 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
     <div className="mt-3 mb-5 px-1"><p className="text-label font-bold text-primary">{facilityWord} 직접 지급</p><h1 className="text-display font-extrabold text-ink">급여 지급관리</h1></div>
     <Card className="py-10 text-center"><p className="text-[1.75rem]">🔒</p><p className="mt-2 font-bold">급여 열람 권한이 없어요</p><p className="mt-2 text-label text-sub leading-5">급여 정보는 {facilityWord} 소유자와<br/>허용된 관리자만 볼 수 있어요.<br/>필요하면 설정 → 관리자 권한에서 허용을 요청해 주세요.</p><Link href="/" className="mt-5 inline-flex h-11 items-center rounded-xl bg-ink px-5 text-label font-bold text-white">홈으로</Link></Card>
   </main>;
-  const [paymentResult, staffResult] = await Promise.all([
+  const [paymentResult, staffResult, monthClosed] = await Promise.all([
     getWagePayments(selectedMonth),
-    getStaffWagePayments(selectedMonth).then(rows=>({rows,error:null as string|null})).catch(()=>({rows:[],error:'직원 급여 자료 전체를 확인하지 못했어요. 잠시 후 다시 불러와 주세요.'})),
+    getStaffWageMonth(selectedMonth).then(result=>({...result,error:null as string|null})).catch(()=>({rows:[],hiddenBeforeStart:0,error:'직원 급여 자료 전체를 확인하지 못했어요. 잠시 후 다시 불러와 주세요.'})),
+    isAttendanceMonthClosed(selectedMonth).catch(()=>false),
   ]);
+  // 마감 전 지난달이면 지급 승인이 근태 마감을 겸한다(app/payroll/actions.ts closeMonthForApproval) — 버튼과 안내에 그대로 적는다
+  const approveClosesMonth=selectedMonth<currentMonth&&!monthClosed;
   const {rows,error}=paymentResult;
   const staffRows=staffResult.rows;
+  // 입사일 없이 이 달 뒤에 등록한 직원은 목록에서 뺀다 — 왜 안 보이는지와 되돌리는 길(입사일 넣기)을 한 줄로 알린다(2026-12-09)
+  const hiddenBeforeStart=staffResult.hiddenBeforeStart;
   if(error||staffResult.error) return <main className="px-4"><ManageBackLink href="/more" label="관리"/><Card className="mt-4 py-8 text-center">
     <h1 className="font-bold">급여 정보를 확인하지 못했어요</h1><p role="alert" className="mt-2 text-label text-sub">{staffResult.error??error}</p>
     <p className="mt-2 text-label text-sub">누락된 자료가 있어 합계와 처리 버튼을 표시하지 않아요.</p>
@@ -64,7 +69,7 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
     <div className="mt-3 mb-5 px-1"><p className="text-label font-bold text-primary">{facilityWord} 직접 지급</p><h1 className="text-display font-extrabold text-ink">급여 지급관리</h1><p className="text-label text-sub mt-2">근무 기록을 승인하고 {facilityWord} 계좌에서 근무자에게 직접 지급하세요. 잇닿은 임금을 보관하지 않아요.</p><div className="mt-3 flex gap-2"><Link href={`/attendance-summary?month=${selectedMonth}`} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-primary/30 bg-white text-primary text-label font-bold">월 근태 요약</Link><a href={`/api/payroll/export?month=${selectedMonth}`} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-primary/30 bg-white text-primary text-label font-bold">급여 CSV</a></div></div>
     {rows.length>0&&<div className="mb-3"><OperationsFlow active="payroll"/></div>}
     <div className="grid grid-cols-2 gap-3 mb-3"><Card><p className="text-label text-sub">지급 예정</p><p className="text-title font-extrabold mt-1 whitespace-nowrap">{won(pending)}</p>{previewRows.length>0&&<p className="mt-1 text-[0.6875rem] font-bold text-sub">검토 전 예상 {previewRows.length}명 · {won(previewAmount)} 별도</p>}{unsettledStaffIds.size>0&&<p className="mt-1 text-[0.6875rem] font-bold text-amber-700">일할계산 전 {unsettledStaffIds.size}명 제외</p>}{attendanceCheckPending.length>0&&<p className="mt-1 text-[0.6875rem] font-bold text-amber-700">이 중 근태 확인 필요 {attendanceCheckPending.length}명 · {won(sumNet(attendanceCheckPending))}</p>}{attendanceCheckPreview.length>0&&<p className="mt-1 text-[0.6875rem] font-bold text-amber-700">검토 전 예상 중 근태 확인 필요 {attendanceCheckPreview.length}명 · {won(sumNet(attendanceCheckPreview))}</p>}{attendanceCheckOther>0&&<p className="mt-1 text-[0.6875rem] font-bold text-amber-700">근태 확인 필요 {attendanceCheckOther}명 더 있어요</p>}</Card><Card><p className="text-label text-sub">지급 완료</p><p className="text-title font-extrabold text-primary mt-1">{won(completed)}</p></Card></div>
-    <details className="mb-4 rounded-2xl bg-white px-4 py-1 shadow-sm"><summary className="flex h-11 cursor-pointer list-none items-center justify-between text-label font-bold text-ink">지급 흐름·공제·CSV 안내<span aria-hidden className="text-sub">›</span></summary><div className="pb-3"><p className="text-label text-sub mt-2 leading-5">근무 완료 → 금액 검토 → 지급 승인 → 이체 준비 → {facilityWord} 지급 완료 → 근무자 입금 확인</p><p className="text-[0.8125rem] text-sub mt-2">3.3% 공제는 자동으로 적용하지 않아요. 고용·세무 분류를 확인한 뒤 사업장이 결정하세요.</p><p className="text-[0.75rem] text-sub mt-2 leading-5">CSV는 검토·회계 전달용이며 계좌번호는 끝 4자리만 담겨요. 실제 계좌 이체는 사업장이 직접 실행하고, 지급완료 표시는 실제 이체 확인 후 처리하세요. 모든 상태 변경은 감사 기록에 남아요.</p></div></details>
+    <details className="mb-4 rounded-2xl bg-white px-4 py-1 shadow-sm"><summary className="flex h-11 cursor-pointer list-none items-center justify-between text-label font-bold text-ink">지급 흐름·공제·CSV 안내<span aria-hidden className="text-sub">›</span></summary><div className="pb-3"><p className="text-label text-sub mt-2 leading-5">근무 완료 → 금액 검토 → 지급 승인(마감 전 달이면 근태 마감을 겸함) → {facilityWord} 지급 완료 → 근무자 입금 확인</p><p className="text-[0.8125rem] text-sub mt-2">3.3% 공제는 자동으로 적용하지 않아요. 고용·세무 분류를 확인한 뒤 사업장이 결정하세요.</p><p className="text-[0.75rem] text-sub mt-2 leading-5">CSV는 검토·회계 전달용이며 계좌번호는 끝 4자리만 담겨요. 실제 계좌 이체는 사업장이 직접 실행하고, 지급완료 표시는 실제 이체 확인 후 처리하세요. 모든 상태 변경은 감사 기록에 남아요.</p></div></details>
     <SegmentTabs basePath="/payroll" active={tab} params={{month:params.month}} tabs={[{key:'staff',label:'직원 급여',count:staffTodo,warn:true},{key:'shift',label:'공고 지원 인력',count:shiftTodo,warn:true}]}/>
     
     {!canManage&&<Card className="bg-amber-50 border border-amber-200 mb-4"><p className="text-body font-bold text-ink">조회 전용 권한</p><p className="text-label text-sub mt-1">지급 승인과 완료 처리는 사업장 소유자 또는 급여 승인 담당자에게 요청해 주세요.</p></Card>}
@@ -72,8 +77,11 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
     {tab==='staff'&&<>
     <p className="mb-3 rounded-xl bg-white px-3 py-2.5 text-[0.75rem] leading-5 text-sub shadow-sm"><b className="text-ink">금액은 모두 세전이에요.</b> 4대 보험·소득세는 빼지 않았어요. 실제 입금액은 세무 대리인 자료로 확인해 주세요.</p>
     {selectedMonth===currentMonth&&<Card className="mb-3 border border-blue-100 bg-blue-50"><p className="text-label font-bold text-ink">이번 달은 집계 중이에요</p><p className="mt-1 text-[0.75rem] text-sub">금액은 중간 예상치이며 지급 승인은 다음 달 마감 후에 할 수 있어요.</p></Card>}
+    {canManage&&approveClosesMonth&&staffRows.some(r=>r.status==='draft')&&<p className="mb-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-[0.75rem] leading-5 text-sub"><b className="text-ink">지급 승인을 누르면 {Number(selectedMonth.slice(5,7))}월 근태가 함께 마감돼요.</b> 마감 뒤 근태를 고치려면 <a href={`/attendance-history?month=${selectedMonth}`} className="font-bold text-primary">근태 내역</a>에서 마감을 풀어야 해요. 퇴근 누락·승인 대기 기록이 있으면 승인 전에 안내가 떠요.</p>}
     {monthWithoutAttendance&&<Card className="mb-3 border border-amber-200 bg-amber-50"><p className="text-label font-bold text-ink">이 달 근태 기록이 없어요</p><p className="mt-1 text-[0.75rem] text-sub">월급은 계약 금액 그대로 계산했어요. 결근이 있었다면 지급 승인 전에 금액을 고쳐 주세요.</p></Card>}
-    {staffRows.length===0?<Card className="py-8 text-center"><p className="font-bold">등록된 직원이 없어요</p><a href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</a></Card>:<div className="space-y-3">{staffRows.map(row=><Card key={row.staffId}>
+    {staffRows.length===0?(hiddenBeforeStart>0
+      ?<Card className="py-8 text-center"><p className="font-bold">이 달에 급여를 볼 직원이 없어요</p><p className="mt-2 text-label leading-5 text-sub">직원 {hiddenBeforeStart}명은 이 달 뒤에 등록했어요.<br/>이 달에도 일했다면 직원관리에서 입사일을 넣어 주세요.</p><a href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원관리 열기 →</a></Card>
+      :<Card className="py-8 text-center"><p className="font-bold">등록된 직원이 없어요</p><a href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</a></Card>):<div className="space-y-3">{staffRows.map(row=><Card key={row.staffId}>
       <div className="flex justify-between gap-3"><div><div className="flex items-center gap-2"><p className="text-body font-extrabold">{row.workerName}</p><span className="rounded bg-primary/5 px-1.5 py-0.5 text-[0.6875rem] font-bold text-primary">{ENGAGEMENT[row.engagementType]??'등록 직원'}</span></div><p className="mt-1 text-label text-sub">{row.payBasis?`${PAY[row.payBasis]} ${row.payRate?.toLocaleString('ko-KR')}원`:'급여 기준 미설정'}</p></div><span className="h-fit rounded-full bg-bg px-2.5 py-1 text-[0.75rem] font-bold">{row.status==='config_required'?'설정 필요':STATUS[row.status]??row.status}</span></div>
       {row.status==='config_required'?<a href="/staff" className="mt-4 flex h-11 items-center justify-center rounded-xl bg-amber-50 text-label font-bold text-amber-700">직원관리에서 급여 기준 설정</a>:<>
         <div className="mt-4 rounded-xl bg-bg p-3 text-label"><div className="flex justify-between"><span className="text-sub">완료 근태</span><b>{row.workedDays}일 · {Math.floor(row.workedMinutes/60)}시간 {row.workedMinutes%60}분</b></div><div className="mt-2 flex justify-between border-t border-line pt-2"><span>{unsettledStaffIds.has(row.staffId)?'기준 월급 · 일할 전(합계 제외)':row.needsProration?'세전 확정액':'세전 예상액'}</span><b className="text-primary">{won(row.grossAmount)}</b></div></div>
@@ -84,11 +92,12 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
         {/* 지급 계좌: 연결 직원은 근무자 앱 계좌, 아니면 사업장 확인용 입력. 없어도 승인은 된다 — 이체는 사업장이 평소 쓰는 방식으로(11/12 계좌 검토) */}
         {row.accountReady?<p className="mt-2 rounded-lg bg-bg px-3 py-2 text-[0.75rem] text-sub">지급 계좌 · <b className="text-ink">{row.bankName} ****{row.accountLast4}</b> <span className="text-[0.6875rem]">({row.bankSource==='worker'?'근무자 등록':'사업장 확인용'})</span></p>
           :<p className="mt-2 rounded-lg bg-amber-50 p-3 text-[0.75rem] leading-5 text-amber-800">{row.workerLinked?'근무자 앱에 아직 지급 계좌가 없어요. 근무자에게 [내 정보 › 지급 계좌]에서 등록해 달라고 해 주세요.':'지급 계좌 정보가 없어요. 이체할 계좌를 확인한 뒤 지급해 주세요.'} 승인은 그대로 할 수 있어요.</p>}
-        {canManage&&row.status==='draft'&&selectedMonth<currentMonth&&<PayrollActionForm kind="staff" action="approve" values={{staff_id:row.staffId,period_month:row.periodMonth}} needsAmount={row.needsProration||row.needsAttendanceCheck} amountLabel={row.needsProration?undefined:'근태 확인 후 최종 세전액'} defaultAmount={row.needsAttendanceCheck&&!row.needsProration?row.grossAmount:undefined} label="근태·금액 검토 후 지급 승인" className="h-11 w-full rounded-xl bg-primary text-label font-extrabold text-white"/>}
-        {canManage&&row.status==='approved'&&<PayrollActionForm kind="staff" action="mark_exported" values={{staff_id:row.staffId,period_month:row.periodMonth}} label="이체 준비 완료 표시" className="h-11 w-full rounded-xl bg-ink text-label font-extrabold text-white"/>}
-        {canManage&&row.status==='exported'&&<PayrollActionForm kind="staff" action="mark_paid" values={{staff_id:row.staffId,period_month:row.periodMonth}} label={`${facilityWord} 지급 완료 표시`} className="h-11 w-full rounded-xl bg-success text-label font-extrabold text-white"/>}
+        {canManage&&row.status==='draft'&&selectedMonth<currentMonth&&<PayrollActionForm kind="staff" action="approve" values={{staff_id:row.staffId,period_month:row.periodMonth}} needsAmount={row.needsProration||row.needsAttendanceCheck} amountLabel={row.needsProration?undefined:'근태 확인 후 최종 세전액'} defaultAmount={row.needsAttendanceCheck&&!row.needsProration?row.grossAmount:undefined} label={approveClosesMonth?'근태 마감하고 지급 승인':'근태·금액 검토 후 지급 승인'} className="h-11 w-full rounded-xl bg-primary text-label font-extrabold text-white"/>}
+        {/* '이체 준비 완료 표시' 단계는 뺐다 — 승인 다음은 바로 지급 완료(2단계 확인). 서버가 이체 준비 → 지급 완료를 이어서 기록한다(2026-12-09) */}
+        {canManage&&['approved','exported'].includes(row.status)&&<PayrollActionForm kind="staff" action="mark_paid" values={{staff_id:row.staffId,period_month:row.periodMonth,from:row.status}} label={`${facilityWord} 지급 완료 표시`} className="h-11 w-full rounded-xl bg-success text-label font-extrabold text-white"/>}
       </>}
     </Card>)}</div>}
+    {staffRows.length>0&&hiddenBeforeStart>0&&<p className="mt-3 rounded-xl bg-white px-3 py-2.5 text-[0.75rem] leading-5 text-sub shadow-sm">이 달 뒤에 등록한 직원 {hiddenBeforeStart}명은 이 목록에서 뺐어요. 이 달에도 일했다면 <a href="/staff" className="font-bold text-primary">직원관리</a>에서 입사일을 넣어 주세요.</p>}
     </>}
     {tab==='shift'&&<>
     {error ? <Card className="py-8 text-center border border-red-200"><p role="alert" className="font-bold text-red-600">급여 정보를 불러오지 못했어요</p><p className="text-label text-sub mt-2">{error}</p><a href="/payroll" className="inline-flex mt-4 px-4 h-10 items-center rounded-xl bg-ink text-white text-label font-bold">다시 불러오기</a></Card>
@@ -100,9 +109,8 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
       {/* 계좌 없이 퇴근한 근무도 지급 요청은 만든다(D8) — 근무자가 계좌를 등록하면 자동으로 채워진다 */}
       {!(row.bankName&&row.accountLast4)&&['draft','disputed'].includes(row.status)&&<p className="mt-2 rounded-lg bg-amber-50 p-3 text-[0.75rem] font-bold text-amber-700">지급 계좌 대기 · 근무자가 앱에서 계좌를 등록하면 자동으로 채워져요. 그 전에는 승인할 수 없어요.</p>}
       {row.disputeReason&&<p className="mt-3 rounded-lg bg-red-50 p-3 text-label text-red-600">근무자 확인 요청: {row.disputeReason}</p>}
-      {canManage&&row.status==='draft'&&(selectedMonth<currentMonth||shop.isDemo)&&<PayrollActionForm kind="marketplace" action="approve" values={{id:row.id}} label="금액 검토 후 지급 승인" className="w-full h-11 rounded-xl bg-primary text-white text-label font-extrabold"/>}
-      {canManage&&row.status==='approved'&&<PayrollActionForm kind="marketplace" action="mark_exported" values={{id:row.id}} label="이체 준비 완료 표시" className="w-full h-11 rounded-xl bg-ink text-white text-label font-extrabold"/>}
-      {canManage&&row.status==='exported'&&<PayrollActionForm kind="marketplace" action="mark_paid" values={{id:row.id}} label={`${facilityWord} 지급 완료 표시`} className="w-full h-11 rounded-xl bg-success text-white text-label font-extrabold"/>}
+      {canManage&&row.status==='draft'&&(selectedMonth<currentMonth||shop.isDemo)&&<PayrollActionForm kind="marketplace" action="approve" values={{id:row.id}} label={approveClosesMonth&&!shop.isDemo?'근태 마감하고 지급 승인':'금액 검토 후 지급 승인'} className="w-full h-11 rounded-xl bg-primary text-white text-label font-extrabold"/>}
+      {canManage&&['approved','exported'].includes(row.status)&&<PayrollActionForm kind="marketplace" action="mark_paid" values={{id:row.id,from:row.status}} label={`${facilityWord} 지급 완료 표시`} className="w-full h-11 rounded-xl bg-success text-white text-label font-extrabold"/>}
     </Card>)}</div>}
 
     </>}

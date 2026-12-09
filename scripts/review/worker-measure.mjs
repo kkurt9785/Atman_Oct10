@@ -1,6 +1,7 @@
 // 잇닿 근무자 흐름 실측 스크립트 (itdot-worker-verify, 2026-12-04 정리본)
 // 운영 배포본 itdot.co.kr 에 공개 시연 입구(/demo · /gig/demo)와 로그아웃 상태 가입 화면으로만 들어가 375×667 에서
 // 시작 → 가입 단계 → 근무 찾기·지원 시트 → 내 근무 → 지급 현황 → 내 정보(면허·계좌) / 초대 근무(오늘·근태·지급)를 누르고
+// (2026-12-09 부터 홈에서 바로 지원·출퇴근·입금 확인 — 홈에 '나에게 맞는 근무'가 있으면 그 흐름으로 잰다)
 // 단계별 탭 수·입력 칸 수·누를 곳 수·CTA 가 첫 화면에 보이는지·로딩 시간·스크린샷 경로를 JSON 으로 낸다.
 //
 // 쓰기 동작은 누르지 않는다: 카카오 로그인·가입 완료·지원 확정·초대 수락·출퇴근·입금 확인·계좌/면허 저장·신고·탈퇴.
@@ -89,26 +90,23 @@ async function flowSignup(run){
   // 카카오 동의 화면은 열지 않는다. scope=openid profile_nickname profile_image (lib/kakao-login.tsx)
   run.flows.signup.push({step:'kakao',path:'kauth.kakao.com/oauth/authorize',taps:2,performed:0,basis:'코드 기준',inputs:0,note:'카카오 계정 로그인(카톡 앱 전환) 1 + 첫 동의 1. 이미 카카오 로그인·동의했으면 0~1. 받는 정보는 닉네임·프로필 사진뿐 → 이름·전화·생년월일은 다음 단계에서 직접 입력'});
   ms=await timed(async()=>{await page.goto(BASE+'/onboarding?step=terms');await page.getByText('이용 전 확인해 주세요').waitFor({timeout:30000});});
-  const termsShot=await stats(page,'동의하고 계속하기');
-  await page.getByRole('button',{name:'전체 동의'}).click();
-  const birth=page.locator('input[inputmode=numeric]');
-  await birth.nth(0).fill('1990');await birth.nth(1).fill('01');await birth.nth(2).fill('01');
-  await step('terms',{page,taps:5,performed:5,cta:'동의하고 계속하기',anchorMs:ms,note:'전체 동의 1 + 생년월일 칸 3(연·월·일 따로) + 동의하고 계속하기 1',extra:{ctaInViewBeforeInput:termsShot.ctaInView}});
-  await page.getByRole('button',{name:'동의하고 계속하기'}).click();
+  // 2026-12-09 가입을 줄임(16 → 9): 약관 2 · 직군 1 · 본인 정보 3. 지역·알림·완료 안내 화면은 없어졌고, 칸 이름은 견주기 쉽게 0 으로 남긴다
+  const TERMS_CTA='필수 항목에 모두 동의하고 계속하기';
+  const termsShot=await stats(page,TERMS_CTA);
+  await page.locator('#birth-date').fill('19900101');
+  await step('terms',{page,taps:2,performed:2,cta:TERMS_CTA,anchorMs:ms,note:'생년월일 한 칸 1 + 필수 항목에 모두 동의하고 계속하기 1(필수 넷 동의와 넘어가기를 겸함). 마케팅 수신은 선택이라 세지 않음',extra:{ctaInViewBeforeInput:termsShot.ctaInView,birthInputs:await page.locator('input[inputmode=numeric]').count()}});
+  await page.getByRole('button',{name:TERMS_CTA}).click();
   ms=await timed(()=>page.getByText('어떤 자격이신가요?').waitFor({timeout:15000}));
+  await step('role',{page,taps:1,performed:1,cta:'간호사 (RN)',anchorMs:ms,note:'직군 7개 중 1 — 누르면 바로 다음 화면(다음 단계 버튼 없음)',extra:{roleOptions:await page.locator('button:has(p.text-\\[18px\\])').count(),nextButton:await page.getByRole('button',{name:'다음 단계'}).count()}});
   await page.getByRole('button',{name:/간호사 \(RN\)/}).click();
-  await step('role',{page,taps:2,performed:2,cta:'다음 단계',anchorMs:ms,note:'직군 7개 중 1 + 다음 단계 1',extra:{roleOptions:await page.locator('button:has(p.text-\\[18px\\])').count()}});
-  await page.getByRole('button',{name:'다음 단계'}).click();
   ms=await timed(()=>page.getByText('본인 정보를 입력해 주세요').waitFor({timeout:15000}));
   const licenseStepShown=await has(page,'면허증');
   await page.getByPlaceholder('홍길동').fill('시연');
   await page.getByPlaceholder('010-0000-0000').fill('01000000000');
-  await step('info',{page,taps:3,performed:3,cta:'다음',anchorMs:ms,note:'이름 1 + 휴대폰 1 + 다음 1. 휴대폰은 형식만 검사(문자 인증 없음)',extra:{licenseStepShown}});
-  await page.getByRole('button',{name:'다음',exact:true}).click();
-  ms=await timed(()=>page.getByText('지역을 설정해요').waitFor({timeout:15000}));
-  await step('area',{page,taps:1,performed:0,cta:'가입 완료',anchorMs:ms,note:'기본 지역(수원 팔달구·5km)이 골라져 있어 가입 완료 1. 지역을 바꾸면 +2. 가입 완료는 누르지 않음(쓰기)'});
-  run.flows.signup.push({step:'notification',path:'/onboarding?step=notification',taps:1,performed:0,basis:'코드 기준',inputs:0,note:'새 공고 알림 받기 1 + 브라우저 허용 1, 또는 나중에 1. 아이폰 사파리는 홈 화면 추가 전엔 알림 불가 안내'});
-  run.flows.signup.push({step:'approval',path:'/onboarding?step=approval',taps:1,performed:0,basis:'코드 기준',inputs:0,note:'가입이 완료됐어요 → 근무 둘러보기 1 → /home. 면허 사진은 선택(채용 확정 전 사업장이 확인)'});
+  await step('info',{page,taps:3,performed:2,cta:'가입 완료',anchorMs:ms,note:'이름 1 + 휴대폰 1 + 가입 완료 1 → 바로 /home. 가입 완료는 누르지 않음(쓰기). 휴대폰은 형식만 검사(문자 인증 없음)',extra:{licenseStepShown,defaultAreaNote:await has(page,'활동 지역은 수원 팔달구')}});
+  run.flows.signup.push({step:'area',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'지역 화면 없음 — 기본 지역(수원 팔달구·5km)으로 시작하고 근무 찾기 > 지역 설정에서 바꾼다(lib/default-area.ts)'});
+  run.flows.signup.push({step:'notification',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입에서 묻지 않음 — 홈의 알림 줄과 첫 지원 완료 화면에서 권한다(components/worker/PushNudge.tsx)'});
+  run.flows.signup.push({step:'approval',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입 완료 안내 화면 없음 — 가입 완료를 누르면 바로 /home(app/onboarding/page.tsx finishOnboarding)'});
  }catch(e){run.errors.push(`signup: ${e.message.split('\n')[0]}`);await shot(page,`signup-error-r${run.index+1}`);}
  run.pageErrors.push(...errors.map(m=>`signup: ${m}`));
  await ctx.close();
@@ -124,43 +122,86 @@ async function flowMedical(run){
   const navLabels=(await page.getByRole('navigation').last().getByRole('link').allInnerTexts().catch(()=>[])).map(t=>t.trim());
   const findTab=page.getByRole('navigation').getByRole('link',{name:'근무 찾기'});
   const viaTab=(await findTab.count())>0;
-  ms=await timed(async()=>{if(viaTab)await findTab.first().click();else await page.goto(BASE+'/shifts');await page.getByLabel('공고 정렬').waitFor({timeout:30000});await settle(page);});
-  const applyButtons=await page.getByRole('button',{name:'지원하기',exact:true}).count();
-  const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
-  await step('find',{page,taps:1,performed:viaTab?1:0,cta:'지원하기',anchorMs:ms,note:viaTab?'하단 메뉴 근무 찾기 1':'이 시연 계정은 직원 메뉴라 근무 찾기 탭이 없어 /shifts 로 감(일반 근무자 메뉴에선 탭 1)',extra:{applyButtons,repeatHint,navLabels}});
-  if(applyButtons>0){
-   ms=await timed(async()=>{await page.getByRole('button',{name:'지원하기',exact:true}).first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
+  // 2026-12-09 부터 홈에 '나에게 맞는 근무'(바로 지원)·'오늘 출퇴근'(오늘 확정 공고 근무가 있을 때)·'받을 돈'(받을 돈이 있을 때)이 있다.
+  // 홈에 '나에게 맞는 근무' 묶음이 있으면 새 흐름(홈에서 끝냄)으로, 없으면 옛 흐름(근무 찾기 → 내 근무 → 지급 현황)으로 잰다.
+  const homePicks=page.getByRole('region',{name:'나에게 맞는 근무'});
+  const homeFlow=(await homePicks.count())>0;
+  const homeApply=homePicks.getByRole('button',{name:'지원하기',exact:true});
+  const homeApplyButtons=homeFlow?await homeApply.count():0;
+  const homeCheckIn=await page.getByRole('group',{name:'오늘 출퇴근'}).getByRole('button',{name:/출근하기|퇴근하기/}).count();
+  const homePay=page.getByRole('region',{name:'받을 돈'});
+  const homePayShown=(await homePay.count())>0;
+  const homeConfirmButtons=homePayShown?await homePay.getByRole('button',{name:'내 계좌 입금 확인'}).count():0;
+  if(homeFlow&&homeApplyButtons>0){
+   const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
+   await step('find',{page,taps:0,performed:0,cta:'지원하기',note:'홈의 나에게 맞는 근무 카드에서 바로 지원 — 근무 찾기 메뉴를 거치지 않음',extra:{applyButtons:homeApplyButtons,repeatHint,navLabels,fromHome:true}});
+   ms=await timed(async()=>{await homeApply.first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
    const licenseNotice=await has(page,'면허 미등록 상태여도');
-   await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'카드의 지원하기 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice}});
+   await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'홈 카드의 지원하기 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice,fromHome:true}});
    await page.getByRole('button',{name:'취소',exact:true}).click().catch(()=>page.keyboard.press('Escape'));
-  }else run.flows.medical.push({step:'apply',path:'/shifts',taps:2,performed:0,basis:'코드 기준',note:'이번 실행엔 지원할 공고 없음'});
-  run.flows.medical.push({step:'facility_check',path:'(사장님 화면)',taps:0,performed:0,basis:'코드 기준',note:'간호사·조무사·약사: 지원마다 credential_review_status=pending_facility_check → 사장님이 원본 확인·공식 조회·내부 절차 중 하나를 골라 확인해야 확정(confirm_application_credential). 근무자는 면허 원본을 보여 줄 준비'});
-  ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'내 근무'}).click();await page.getByRole('heading',{name:'내 근무'}).waitFor({timeout:30000});await settle(page);});
-  const checkInVisible=await page.getByRole('button',{name:/출근하기/}).count();
-  const invitedVisible=await page.getByText(/반복근무 요청|근무 요청/).count();
-  await step('my_work',{page,taps:1,performed:1,anchorMs:ms,note:'하단 메뉴 내 근무 1. 확정 근무 카드에서 출근하기(1초 길게)',extra:{checkInVisible,invitedVisible}});
-  run.flows.medical.push({step:'check_in',path:'/applications',taps:2,performed:0,basis:'코드 기준',note:'출근하기 1초 길게 1 + 첫 위치 권한 허용 1(사업장 설정이 GPS·QR이면). 근무 시작 1시간 전~후만 가능'});
-  run.flows.medical.push({step:'check_out',path:'/applications',taps:1,performed:0,basis:'코드 기준',note:'퇴근하기 1. 조기 퇴근이면 사장님 승인 대기'});
-  // 급여 지급 현황 버튼은 '지원·근무 상세 내역' 접힘(details) 안에 있다 — 닫혀 있으면 펼치는 탭 1이 더 든다
-  const payBtn=page.getByRole('button',{name:/급여 지급 현황|이번 달 급여/});
-  const foldClosed=!(await payBtn.first().isVisible().catch(()=>false));
-  if(foldClosed)await page.locator('details > summary').first().click().catch(()=>{});
-  if(await payBtn.first().isVisible().catch(()=>false)){
-   ms=await timed(async()=>{await payBtn.first().click();await page.getByRole('heading',{name:/급여/}).waitFor({timeout:30000});await settle(page);});
-   const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
-   await step('pay',{page,taps:foldClosed?3:2,performed:foldClosed?2:1,anchorMs:ms,note:`${foldClosed?'접힌 지원·근무 상세 내역 펼치기 1 + ':''}급여 지급 현황 → 1 + 지급 완료 건의 입금 확인 1(누르지 않음). 잇닿은 송금하지 않음(사업장 직접 지급)`,extra:{confirmButtons,foldClosed}});
   }else{
-   ms=await timed(async()=>{await page.goto(BASE+'/store/credits');await page.getByRole('heading',{name:/급여/}).waitFor({timeout:30000});await settle(page);});
-   const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
-   await step('pay',{page,taps:3,performed:0,anchorMs:ms,note:'급여 지급 현황 버튼을 찾지 못해 주소로 감. 코드: 펼치기 1 + 버튼 1 + 입금 확인 1',extra:{confirmButtons,linkMissing:true}});
+    ms=await timed(async()=>{if(viaTab)await findTab.first().click();else await page.goto(BASE+'/shifts');await page.getByLabel('공고 정렬').waitFor({timeout:30000});await settle(page);});
+    const applyButtons=await page.getByRole('button',{name:'지원하기',exact:true}).count();
+    const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
+    await step('find',{page,taps:1,performed:viaTab?1:0,cta:'지원하기',anchorMs:ms,note:viaTab?'하단 메뉴 근무 찾기 1':'이 시연 계정은 직원 메뉴라 근무 찾기 탭이 없어 /shifts 로 감(일반 근무자 메뉴에선 탭 1)',extra:{applyButtons,repeatHint,navLabels}});
+    if(applyButtons>0){
+     ms=await timed(async()=>{await page.getByRole('button',{name:'지원하기',exact:true}).first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
+     const licenseNotice=await has(page,'면허 미등록 상태여도');
+     await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'카드의 지원하기 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice}});
+     await page.getByRole('button',{name:'취소',exact:true}).click().catch(()=>page.keyboard.press('Escape'));
+    }else run.flows.medical.push({step:'apply',path:'/shifts',taps:2,performed:0,basis:'코드 기준',note:'이번 실행엔 지원할 공고 없음'});
+  }
+  run.flows.medical.push({step:'facility_check',path:'(사장님 화면)',taps:0,performed:0,basis:'코드 기준',note:'간호사·조무사·약사: 지원마다 credential_review_status=pending_facility_check → 사장님이 원본 확인·공식 조회·내부 절차 중 하나를 골라 확인해야 확정(confirm_application_credential). 근무자는 면허 원본을 보여 줄 준비'});
+  if(homeFlow){
+   if(!new URL(page.url()).pathname.startsWith('/home')){await page.goto(BASE+'/home');await settle(page);}
+   await step('my_work',{page,taps:0,performed:0,note:homeCheckIn?'홈의 오늘 출퇴근 버튼(실측) — 내 근무로 가지 않음':'홈의 오늘 출퇴근 묶음은 오늘 확정된 공고 근무가 있을 때만 보임(이번 시연 계정엔 없음) — 코드 기준 0(WorkAgenda shiftTarget)',extra:{checkInVisible:homeCheckIn,fromHome:true}});
+   run.flows.medical.push({step:'check_in',path:'/home',taps:2,performed:0,basis:'코드 기준',note:'홈 오늘 출퇴근의 출근하기 1 + 첫 위치 권한 허용 1(사업장 설정이 GPS·QR이면). 근무 시작 1시간 전~후만 가능'});
+   run.flows.medical.push({step:'check_out',path:'/home',taps:1,performed:0,basis:'코드 기준',note:'같은 자리의 퇴근하기 1. 조기 퇴근이면 사장님 승인 대기'});
+   await step('pay',{page,taps:1,performed:0,note:homeConfirmButtons?'홈 받을 돈 카드의 내 계좌 입금 확인 1(보임·누르지 않음)':homePayShown?'홈 받을 돈 카드는 보이나 지급 완료 건이 없어 입금 확인 버튼이 아직 없음 — 코드 기준 1':'시연 계정에 받을 돈이 없어 홈 카드가 안 보임 — 코드 기준 1(HomePayCard)',extra:{confirmButtons:homeConfirmButtons,homePayShown,foldClosed:false,fromHome:true}});
+  }else{
+    ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'내 근무'}).click();await page.getByRole('heading',{name:'내 근무'}).waitFor({timeout:30000});await settle(page);});
+    const checkInVisible=await page.getByRole('button',{name:/출근하기/}).count();
+    const invitedVisible=await page.getByText(/반복근무 요청|근무 요청/).count();
+    await step('my_work',{page,taps:1,performed:1,anchorMs:ms,note:'하단 메뉴 내 근무 1. 확정 근무 카드에서 출근하기(1초 길게)',extra:{checkInVisible,invitedVisible}});
+    run.flows.medical.push({step:'check_in',path:'/applications',taps:2,performed:0,basis:'코드 기준',note:'출근하기 1초 길게 1 + 첫 위치 권한 허용 1(사업장 설정이 GPS·QR이면). 근무 시작 1시간 전~후만 가능'});
+    run.flows.medical.push({step:'check_out',path:'/applications',taps:1,performed:0,basis:'코드 기준',note:'퇴근하기 1. 조기 퇴근이면 사장님 승인 대기'});
+    // 급여 지급 현황 버튼은 '지원·근무 상세 내역' 접힘(details) 안에 있다 — 닫혀 있으면 펼치는 탭 1이 더 든다
+    const payBtn=page.getByRole('button',{name:/급여 지급 현황|이번 달 급여/});
+    const foldClosed=!(await payBtn.first().isVisible().catch(()=>false));
+    if(foldClosed)await page.locator('details > summary').first().click().catch(()=>{});
+    if(await payBtn.first().isVisible().catch(()=>false)){
+     ms=await timed(async()=>{await payBtn.first().click();await page.getByRole('heading',{name:/급여/}).waitFor({timeout:30000});await settle(page);});
+     const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
+     await step('pay',{page,taps:foldClosed?3:2,performed:foldClosed?2:1,anchorMs:ms,note:`${foldClosed?'접힌 지원·근무 상세 내역 펼치기 1 + ':''}급여 지급 현황 → 1 + 지급 완료 건의 입금 확인 1(누르지 않음). 잇닿은 송금하지 않음(사업장 직접 지급)`,extra:{confirmButtons,foldClosed}});
+    }else{
+     ms=await timed(async()=>{await page.goto(BASE+'/store/credits');await page.getByRole('heading',{name:/급여/}).waitFor({timeout:30000});await settle(page);});
+     const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
+     await step('pay',{page,taps:3,performed:0,anchorMs:ms,note:'급여 지급 현황 버튼을 찾지 못해 주소로 감. 코드: 펼치기 1 + 버튼 1 + 입금 확인 1',extra:{confirmButtons,linkMissing:true}});
+    }
   }
   ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'내 정보'}).click();await page.getByRole('heading',{name:'내 정보'}).waitFor({timeout:30000});await settle(page);});
   const settingsText=await page.locator('main').innerText().catch(()=>'');
   await step('settings',{page,taps:1,performed:1,anchorMs:ms,note:'하단 메뉴 내 정보 1',extra:{mentionsLicense:/면허/.test(settingsText),mentionsBank:/계좌/.test(settingsText),mentionsVerified:/확인됨|인증됨|자격 확인/.test(settingsText)}});
-  ms=await timed(async()=>{await page.goto(BASE+'/settings/profile');await page.getByRole('heading',{name:'내 프로필 카드'}).waitFor({timeout:30000});await settle(page);});
-  await step('license',{page,taps:4,performed:0,cta:'저장',anchorMs:ms,note:'내 정보 → 프로필 카드 1 + 면허 사진 칸 1 + 촬영/선택 1 + 저장 1(누르지 않음). 사진 또는 번호 중 하나'});
+  // 2026-12-09 부터 면허 번호는 내 정보에서 바로(번호 1 + 저장 1), 계좌는 확정 근무가 있고 계좌가 없으면 홈에서 바로(은행 1 + 계좌번호 1 + 저장 1).
+  // 표시: 내 정보 section[data-license-row] · 홈 main[data-home-bank]. 없으면 옛 흐름(프로필 카드 사진 · 지급 계좌 메뉴)으로 잰다.
+  const licenseRow=page.locator('section[data-license-row]');
+  // 내 정보로 넘어간 직후에는 직군을 아직 못 읽어 칸이 없다 — 최대 8초 기다린다(2026-12-09 운영 측정에서 너무 일찍 보고 옛 흐름으로 잼)
+  await licenseRow.waitFor({state:'attached',timeout:8000}).catch(()=>{});
+  if(await licenseRow.count()){
+   const licenseText=await licenseRow.innerText().catch(()=>'');
+   await step('license',{page,taps:2,performed:0,cta:'저장',note:'내 정보의 면허 번호 칸 — 번호 1 + 저장 1(누르지 않음). 사진은 프로필 카드에서(선택)',extra:{licenseRow:true,registered:/등록됨/.test(licenseText)}});
+  }else{
+    ms=await timed(async()=>{await page.goto(BASE+'/settings/profile');await page.getByRole('heading',{name:'내 프로필 카드'}).waitFor({timeout:30000});await settle(page);});
+    await step('license',{page,taps:4,performed:0,cta:'저장',anchorMs:ms,note:'내 정보 → 프로필 카드 1 + 면허 사진 칸 1 + 촬영/선택 1 + 저장 1(누르지 않음). 사진 또는 번호 중 하나'});
+  }
+  const homeBankBoard=await (async()=>{await page.goto(BASE+'/home');await settle(page);return (await page.locator('main[data-home-bank]').count())>0;})();
   ms=await timed(async()=>{await page.goto(BASE+'/settings/bank');await page.getByRole('heading',{name:'지급 계좌'}).waitFor({timeout:30000});await settle(page);});
-  await step('bank',{page,taps:5,performed:0,cta:'계좌 저장하기',anchorMs:ms,note:'내 정보 → 지급 계좌 1 + 은행 열기 1 + 은행 고르기 1 + 계좌번호 1 + 저장 1(누르지 않음). 예금주 대조·1원 인증 없음'});
+  const quickBankButtons=await page.getByRole('group',{name:'은행'}).getByRole('button').count();
+  if(homeBankBoard){
+   await step('bank',{page,taps:3,performed:0,cta:'계좌 저장하기',anchorMs:ms,note:'확정 근무가 있고 계좌가 없으면 홈의 \'급여 받을 계좌\' 칸 — 은행(펼친 버튼) 1 + 계좌번호 1 + 저장 1(누르지 않음). 시연 계정은 계좌를 바꿀 수 없어 홈 칸이 안 보임 → 코드 기준(HomeBankCard). 화면은 같은 폼인 /settings/bank',extra:{fromHome:true,quickBankButtons}});
+  }else{
+   await step('bank',{page,taps:6,performed:0,cta:'계좌 저장하기',anchorMs:ms,note:'내 정보 1 + 지급 계좌 1 + 은행 열기 1 + 은행 고르기 1 + 계좌번호 1 + 저장 1(누르지 않음). 예금주 대조·1원 인증 없음. (2026-12-09 전에는 내 정보 1을 settings 로 따로 셌다)',extra:{quickBankButtons}});
+  }
  }catch(e){run.errors.push(`medical: ${e.message.split('\n')[0]}`);await shot(page,`medical-error-r${run.index+1}`);}
  run.pageErrors.push(...errors.map(m=>`medical: ${m}`));
  await ctx.close();
@@ -199,10 +240,16 @@ async function flowGig(run){
   if(await has(page,'근무부터 지급 확인까지')){await step('gig_today',{page,taps:1,performed:0,anchorMs:ms,note:'연결된 초대 근무지가 없어 안내 화면'});throw new Error('초대 근무지 없음 — 근태·지급 생략');}
   const checkInVisible=await page.getByRole('button',{name:/출근하기/}).count();
   await step('gig_today',{page,taps:3,performed:0,cta:'출근하기',anchorMs:ms,note:'출근하기 1초 길게 1(누르지 않음) + 첫 위치 권한 1 + 퇴근 1 — 병원 흐름의 check_in 2 + check_out 1 과 같게 센다(2026-12-07 고침, 전에는 1)',extra:{checkInVisible}});
-  ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'근태·지급'}).click();await page.getByRole('heading',{name:'근태·지급'}).waitFor({timeout:30000});await settle(page);});
-  const bankMissing=await has(page,'계좌를 먼저 등록해 주세요');
-  const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
-  await step('gig_pay',{page,taps:2,performed:1,anchorMs:ms,note:'하단 근태·지급 1 + 입금 확인 1(누르지 않음)',extra:{bankMissing,confirmButtons}});
+  // 2026-12-09 부터 지급 완료 건의 입금 확인은 첫 화면(/gig) 카드에서 바로(표시: main[data-gig-pay]). 확인할 지급이 없으면 카드가 안 보여 코드 기준
+  if(await page.locator('main[data-gig-pay]').count()){
+   const confirmCard=await page.getByRole('region',{name:'입금 확인'}).count();
+   await step('gig_pay',{page,taps:1,performed:0,note:confirmCard?'첫 화면 입금 확인 카드의 입금 확인했어요 1(보임·누르지 않음)':'첫 화면 입금 확인 카드 — 확인할 지급이 지금 없어 코드 기준 1(GigPayConfirmCard)',extra:{confirmCard,fromHome:true}});
+  }else{
+    ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'근태·지급'}).click();await page.getByRole('heading',{name:'근태·지급'}).waitFor({timeout:30000});await settle(page);});
+    const bankMissing=await has(page,'계좌를 먼저 등록해 주세요');
+    const confirmButtons=await page.getByRole('button',{name:/입금 확인|받았어요/}).count();
+    await step('gig_pay',{page,taps:2,performed:1,anchorMs:ms,note:'하단 근태·지급 1 + 입금 확인 1(누르지 않음)',extra:{bankMissing,confirmButtons}});
+  }
  }catch(e){if(!e.quiet){run.errors.push(`gig: ${e.message.split('\n')[0]}`);await shot(page,`gig-error-r${run.index+1}`);}}
  run.pageErrors.push(...errors.map(m=>`gig: ${m}`));
  await ctx.close();
@@ -239,8 +286,10 @@ result.summary.firstWorkMedical.total=Object.values(result.summary.firstWorkMedi
 // 보고서 맨 위 숫자와 같은 정의. withBank = 가입 + 근무 찾기·지원 + 내 근무 열기 + 출근·퇴근 + 지급 확인 + 내 정보 열기 + 계좌(면허 제외),
 // withBankAndLicense = 거기에 면허 사진까지. 2026-12-07 전에는 withBank 에 '내 정보 열기' 1이 빠져 31 이었다(바로 세면 32). firstWorkMedical.total 은 계좌와 '내 근무 열기'를 뺀 값이라
 // 보고서 숫자(2026-12-04 보고서의 31·36)와 다르다 — 지난 결과와 비교하려고 그대로 둔다.
-const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','settings','bank']);
-result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['license'])};
+// 2026-12-09: 계좌 단계(bank)가 경로 전체를 센다 — 옛 흐름은 '내 정보 1'을 안에 포함(6), 새 흐름은 홈에서(3). '내 정보 열기'(settings)는 면허 쪽 몫이다.
+const bankFromHome=Boolean(result.runs[0].flows.medical?.find(s=>s.step==='bank')?.fromHome);
+const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','bank']);
+result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['license'])+(bankFromHome?sum('medical',['settings']):0)};
 await writeFile(OUT,JSON.stringify(result,null,1));
 console.log(JSON.stringify(result.summary,null,1));
 console.log(`결과 ${OUT} · 스크린샷 ${SHOTS}`);

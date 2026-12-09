@@ -7,7 +7,7 @@
    "id": "M1",
    "fact": "첫 화면에 오는 길은 지금 영업이 보낸 링크뿐이다 — 사장님은 QR 카드·카톡·메일·팩스로 /intro(단기는 ?role=admin&kind=gigworker), 근무자는 사장님 초대 링크(/gig/join·직원 초대)와 공고 링크(/jobs). 검색·동료의 말로 몇 명이 오는지는 잴 수단이 없다(두 앱에 방문 분석 코드가 없다).",
    "kind": "코드",
-   "basis": "docs/sales_playbook.md 1절 표(대면 QR → /intro · 팝업 QR → ?role=admin&kind=gigworker · 근무자 → /jobs) · docs/sales/sales_email_nursing_hospital_v2.md·sales_fax_nursing_hospital_v1.md(itdot.co.kr/intro) · apps/worker-web/app/intro/DemoLaunchPanel.tsx:13(공유 주소 /intro?role=&kind=) · apps/admin-web/app/login/DemoShareCard.tsx:18 · apps/worker-web·apps/admin-web 에서 @vercel/analytics·gtag·googletagmanager 검색 0건(2026-12-07)",
+   "basis": "docs/sales_playbook.md 1절 표(대면 QR → /intro · 팝업 QR → ?role=admin&kind=gigworker · 근무자 → /jobs) · docs/sales/sales_email_nursing_hospital_v2.md·sales_fax_nursing_hospital_v1.md(itdot.co.kr/intro) · apps/worker-web/app/intro/DemoSharePanel.tsx:13(공유 주소 /intro?role=&kind=) · apps/admin-web/app/login/DemoShareCard.tsx:18 · apps/worker-web·apps/admin-web 에서 @vercel/analytics·gtag·googletagmanager 검색 0건(2026-12-07)",
    "check": ""
   },
   {
@@ -33,9 +33,9 @@
   },
   {
    "id": "M5",
-   "fact": "써 보는 데 드는 것 — 시연은 1번 누르고 0원. 실제로 쓰면 돈은 의료 30일 0원 뒤 월 59,000~119,000원(부가세 별도) 또는 Free(근태 3명), 단기 10명까지 기간 제한 없이 0원, 근무자 0원. 시간은 직원 1명마다 사장님 직원 등록 8(클릭 2·확정 2·입력 4) + 직원 가입 16탭, 단기 초대 근무자는 가입 12탭(코드 기준). 근태·급여의 값은 한 달 기록이 쌓인 월말에 보이는데 드는 것은 첫날 다 낸다 → 가장 큰 하나는 직원(근무자) 전원을 옮기는 시간.",
+   "fact": "써 보는 데 드는 것 — 시연은 1번 누르고 0원. 실제로 쓰면 돈은 의료 30일 0원 뒤 월 59,000~119,000원(부가세 별도) 또는 Free(근태 3명), 단기 10명까지 기간 제한 없이 0원, 근무자 0원. 시간은 직원 1명마다 사장님 직원 등록 8(클릭 2·확정 2·입력 4) + 직원 가입 9탭, 단기 초대 근무자는 가입 8탭(2026-12-09 코드 기준 — 그 전 측정은 16·12). 근태·급여의 값은 한 달 기록이 쌓인 월말에 보이는데 드는 것은 첫날 다 낸다 → 가장 큰 하나는 직원(근무자) 전원을 옮기는 시간.",
    "kind": "측정",
-   "basis": "docs/review/2026-12-07/admin-measure.json tasks.T1.clicks=1 · tasks.T2(clicks 2 · plannedClicks 2 · inputs 4) · tasks.T2B(3·2·2, 2명) / scripts/review/floor-admin.json T2 지금 8·바닥 5, T0 사업장 셀프 등록 5(코드)·운영자 확인으로 넘어감 / docs/review/2026-12-07/worker-measure.json summary.signupToHome=16 / scripts/review/floor-worker.json gig-signup now 12(코드) / apps/admin-web/lib/plan-intro.ts:3-11 / docs/pricing_policy.md(2026-12-04 단기 10명 기간 제한 없음 · 전환 설계 30일 뒤 Free · 규칙 7 근무자 무료)",
+   "basis": "docs/review/2026-12-07/admin-measure.json tasks.T1.clicks=1 · tasks.T2(clicks 2 · plannedClicks 2 · inputs 4) · tasks.T2B(3·2·2, 2명) / scripts/review/floor-admin.json T2 지금 8·바닥 5, T0 사업장 셀프 등록 5(코드)·운영자 확인으로 넘어감 / docs/review/2026-12-07/worker-measure.json summary.signupToHome=16(줄이기 전 측정) / scripts/review/floor-worker.json signup 지금 9·gig-signup now 8(2026-12-09 코드, 배포 뒤 다시 잼) / apps/admin-web/lib/plan-intro.ts:3-11 / docs/pricing_policy.md(2026-12-04 단기 10명 기간 제한 없음 · 전환 설계 30일 뒤 Free · 규칙 7 근무자 무료)",
    "check": ""
   },
   {
@@ -49,7 +49,7 @@
    "id": "M7",
    "fact": "첫 화면에서 방문자만 정할 수 있는 것 — 사장님 /intro: 더 볼지(시연 열기) 1 + 사업장 유형 1(주소에 kind 가 없으면 시스템이 모르고, 의료와 단기는 첫 화면에 쓸 얻는 것이 다르다). 역할은 주소가 이미 안다(/intro 는 사장님 영업 주소, role 기본값 admin). 병원·약국·요양병원 구분은 첫 화면 문구가 같아 시연을 열 때 필요하다. 근무자 itdot.co.kr: 가입할지 1 · 가입 전에 써 볼지 1 · 받은 초대 링크 열기 1(초대를 시스템이 알 길이 없다). 근무 찾기/초대 근무 갈래와 직군은 로그인 뒤 자료나 가입 단계가 정한다.",
    "kind": "코드",
-   "basis": "apps/worker-web/app/intro/demo-selection-params.ts:11-16(role 기본 admin, kind 기본 hospital) · apps/worker-web/app/intro/page.tsx:24-66(POINTS 는 병원·약국·요양병원 공통, GIG_POINTS 는 단기) · apps/worker-web/app/page.tsx:63-64(로그인 뒤 갈 화면은 데이터가 정한다) · :103-104(병원·의원 직원도 이 화면에 온다, 2026-11-10 치과 QA) · scripts/review/floor-worker.json signup must '직군 고르기'(가입 단계)",
+   "basis": "apps/worker-web/app/intro/demo-selection-params.ts:11-16(role 기본 admin, kind 기본 hospital) · apps/worker-web/app/intro/DemoLaunchPanel.tsx(2026-12-09부터 첫 화면은 시연 열기·유형 바꾸기 둘, 역할을 바꾸는 길은 유형 바꾸기 안) · apps/worker-web/app/intro/page.tsx:24-66(POINTS 는 병원·약국·요양병원 공통, GIG_POINTS 는 단기) · apps/worker-web/app/page.tsx:63-64(로그인 뒤 갈 화면은 데이터가 정한다) · :103-104(병원·의원 직원도 이 화면에 온다, 2026-11-10 치과 QA) · scripts/review/floor-worker.json signup must '직군 고르기'(가입 단계)",
    "check": ""
   },
   {
@@ -71,11 +71,7 @@
     {"what": "더 볼지 정함(시연 열기)", "kind": "결정", "count": 1, "fact": "M7"},
     {"what": "사업장 유형 알려 주기(주소에 kind 가 없을 때, 유형 바꾸기 하나)", "kind": "입력", "count": 1, "fact": "M7"}
    ],
-   "waste": [
-    {"what": "사장님·관리자 / 근무자 역할 버튼(주소가 이미 사장님)", "kind": "다시 묻기", "count": 2, "where": "/intro 시연 선택판 '어떤 화면을 볼까요?'"},
-    {"what": "병원·의원·약국·요양병원·단기 네 버튼 가운데 셋(병원·약국·요양병원 구분은 시연을 열 때 필요, 첫 화면 문구는 같음)", "kind": "미리 묻기", "count": 3, "where": "/intro 시연 선택판 '사업장 유형'"},
-    {"what": "홈 화면에 앱 추가하기 · 선택사항(써 보기로 정하기 전)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 접힘"}
-   ]
+   "waste": []
   },
   {
    "id": "owner-1280",
@@ -87,14 +83,7 @@
     {"what": "더 볼지 정함(시연 열기)", "kind": "결정", "count": 1, "fact": "M7"},
     {"what": "사업장 유형 알려 주기(주소에 kind 가 없을 때, 유형 바꾸기 하나)", "kind": "입력", "count": 1, "fact": "M7"}
    ],
-   "waste": [
-    {"what": "사장님·관리자 / 근무자 역할 버튼(주소가 이미 사장님)", "kind": "다시 묻기", "count": 2, "where": "/intro 시연 선택판 '어떤 화면을 볼까요?'"},
-    {"what": "병원·의원·약국·요양병원·단기 네 버튼 가운데 셋(병원·약국·요양병원 구분은 시연을 열 때 필요, 첫 화면 문구는 같음)", "kind": "미리 묻기", "count": 3, "where": "/intro 시연 선택판 '사업장 유형'"},
-    {"what": "홈 화면에 앱 추가하기 · 선택사항(써 보기로 정하기 전)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 접힘"},
-    {"what": "선택한 시연 공유(써 보기 전에 남에게 보낼지)", "kind": "미리 묻기", "count": 1, "where": "/intro 시연 선택판 아래"},
-    {"what": "다른 기기에서 보기 · QR", "kind": "이동", "count": 1, "where": "/intro 시연 선택판 아래"},
-    {"what": "먼저 소개 영상 보기 ↓(같은 페이지 아래로 내리는 링크)", "kind": "이동", "count": 1, "where": "/intro 머리 끝"}
-   ]
+   "waste": []
   },
   {
    "id": "worker-375",
@@ -129,6 +118,7 @@
   }
  ],
  "changes": [
-  "2026-12-07 처음 세움(전체 모드). 지금 값은 docs/review/2026-12-07/marketing-measure.json(14:46 측정, 그 뒤 배포 없음). 필수 화면 2 × 크기 2만 과업으로 두고 참고 화면(owner-intro-gig·admin-demo·admin-login)은 보고서에서 판정만 한다. 바닥은 첫 화면에서 '방문자만 정할 수 있는 것'(M7) — 사장님 2 · 근무자 3. 근무자 쪽 시연 입구는 '가입 전에 써 볼지'라는 방문자만의 결정이라 바닥에 하나 넣었다(써 보는 데 드는 것을 0 으로 두는 입구)."
+  "2026-12-07 처음 세움(전체 모드). 지금 값은 docs/review/2026-12-07/marketing-measure.json(14:46 측정, 그 뒤 배포 없음). 필수 화면 2 × 크기 2만 과업으로 두고 참고 화면(owner-intro-gig·admin-demo·admin-login)은 보고서에서 판정만 한다. 바닥은 첫 화면에서 '방문자만 정할 수 있는 것'(M7) — 사장님 2 · 근무자 3. 근무자 쪽 시연 입구는 '가입 전에 써 볼지'라는 방문자만의 결정이라 바닥에 하나 넣었다(써 보는 데 드는 것을 0 으로 두는 입구).",
+  "2026-12-09 사장님 /intro 첫 화면을 바닥(2)으로 줄임 — 시연 열기 + 유형 바꾸기 하나(로컬 빌드로 375×667·1280×800 확인, 운영 값은 배포 뒤 다시 잼). 역할 버튼 2·유형 버튼 4·홈 화면 추가 접힘 1을 선택판에서 빼고 유형·역할은 '유형 바꾸기'를 눌렀을 때만 펼친다. 홈 화면 추가는 아래 '선택한 시연 계속하기' 묶음에, 공유·QR 은 영상 아래(DemoSharePanel)로, '먼저 영상으로 보기 ↓'는 없앰(영상 구역이 바로 아래). owner-375·owner-1280 의 덜 것을 비웠다 — 배포 전 측정값(8·10)에 견주면 차이 경고가 나오는 것이 정상. M5 의 가입 수는 같은 날 줄인 9·8 로 고쳤다."
  ]
 }

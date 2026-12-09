@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { dateKST } from '@/lib/date';
 import { AGENDA_STATUS, agendaEndsAt, agendaTime, isPendingKind, slotLabel, sortAgenda, splitAgendaByNearness, staffAgenda, type AgendaItem, type AgendaKind, type StaffPlan } from '@/lib/work-agenda';
 import { isMissingColumnError } from '@/lib/staff-hours';
+import { AttendanceActionButton, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
 
 const STAFF_PLAN_FIELDS = 'id,contract_start,contract_end,work_weekdays,default_start_time,default_end_time,facilities!facility_id(name)';
 
@@ -14,6 +15,8 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const [view, setView] = useState('list'), [selected, setSelected] = useState('');
   const [month, setMonth] = useState(dateKST().slice(0, 7));
   const [staffCount, setStaffCount] = useState(0);
+  // 홈에서 바로 출퇴근한 결과 한 줄(버튼이 출근 → 퇴근으로 바뀌거나 사라져도 남게)
+  const [recorded, setRecorded] = useState<{ action: 'check_in' | 'check_out'; time: string; pending: boolean } | null>(null);
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -76,6 +79,17 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const ctaLabel = activeItem ? `퇴근하기 · ${activeItem.facility}` : todayConfirmed ? `출근하기 · ${todayConfirmed.facility}` : '출퇴근 · 내 사업장';
   const attendanceTarget=activeItem??todayConfirmed;
   const attendanceHref=attendanceTarget?`/workplace?applicationId=${encodeURIComponent(attendanceTarget.id)}`:'/workplace';
+  // 홈(compact)에서 오늘 확정된 공고 근무는 출근·퇴근 버튼을 바로 둔다 — '내 근무'로 가는 이동 없이(2026-12-09, 출근·퇴근 4 → 3).
+  // 직원 근무(staff-…)는 QR·여러 사업장·휴가가 얽혀 지금처럼 출퇴근 화면으로 보낸다
+  const shiftTarget = compact && attendanceTarget && !attendanceTarget.id.startsWith('staff-') ? attendanceTarget : null;
+  const shiftAction: 'check_in' | 'check_out' = shiftTarget?.kind === 'active' ? 'check_out' : 'check_in';
+  function recordShift(id: string, action: 'check_in' | 'check_out', response: AttendanceResult) {
+    const at = (action === 'check_in' ? response.checkInAt : response.checkOutAt) ?? new Date().toISOString();
+    setRecorded({ action, time: new Date(at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }), pending: response.status === 'pending' });
+    setItems(current => current.map((item): AgendaItem => item.id !== id ? item : action === 'check_in'
+      ? { ...item, kind: 'active', active: true, status: AGENDA_STATUS.active }
+      : { ...item, kind: 'done', active: false, status: response.status === 'pending' ? '퇴근 승인 대기' : AGENDA_STATUS.done }));
+  }
   const chipClass: Record<AgendaKind, string> = { staff: 'bg-bg text-sub', pending: 'bg-amber-50 text-amber-700', invited: 'bg-amber-50 text-amber-700', confirmed: 'bg-primary/10 text-primary', active: 'bg-emerald-50 text-emerald-700', done: 'bg-bg text-sub', missed: 'bg-amber-50 text-amber-800' };
   const isPast = (item: AgendaItem) => !item.active && agendaEndsAt(item) <= Date.now();
   const renderCard = (item: AgendaItem) => <Link key={item.id} href={item.href} className={`block rounded-2xl border border-line bg-white p-4 active:bg-primary/5 ${isPast(item) ? 'opacity-60' : ''}`}>
@@ -95,7 +109,13 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
   const offset = new Date(`${month}-01T00:00:00Z`).getUTCDay();
   return <section aria-label="내 근무 일정" className="space-y-3">
-    {(staffCount > 0 || activeItem || todayConfirmed) && <Link href={attendanceHref} className="flex min-h-12 items-center justify-center rounded-xl bg-primary p-3 font-bold text-white">{ctaLabel}</Link>}
+    {recorded && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-center text-[13px] font-extrabold text-emerald-700">{recorded.action === 'check_in' ? '출근' : '퇴근'}을 기록했어요 · {recorded.time}{recorded.pending ? ' · 사업장 승인 대기' : ''}</p>}
+    {shiftTarget && <div role="group" aria-label="오늘 출퇴근" className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+      <p className="break-words text-sm font-bold">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility}</p>
+      <p className="mt-1 text-xs leading-5 text-sub">{agendaTime(shiftTarget)} · {shiftTarget.kind === 'active' ? '일이 끝나면 여기서 퇴근을 눌러요.' : '도착하면 여기서 바로 출근을 눌러요.'}</p>
+      <AttendanceActionButton key={`${shiftTarget.id}-${shiftAction}`} targetType="shift" targetId={shiftTarget.id} action={shiftAction} onSuccess={(response) => recordShift(shiftTarget.id, shiftAction, response)} />
+    </div>}
+    {(shiftTarget ? staffCount > 0 : (staffCount > 0 || activeItem || todayConfirmed)) && <Link href={shiftTarget ? '/workplace' : attendanceHref} className="flex min-h-12 items-center justify-center rounded-xl bg-primary p-3 font-bold text-white">{shiftTarget ? '출퇴근 · 내 사업장' : ctaLabel}</Link>}
     <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{compact ? '다음 내 근무' : '날짜별 일정'}</h2>{compact ? <Link className="min-h-11 flex items-center text-sm font-bold text-primary" href="/applications">전체 보기 →</Link> : <div className="flex gap-1">{[['list', '목록'], ['calendar', '달력']].map(([key, label]) => <button key={key} onClick={() => { setView(key); setSelected(''); }} aria-pressed={view === key} className={`min-h-11 rounded-xl px-3 text-sm ${view === key ? 'bg-ink text-white' : 'bg-white'}`}>{label}</button>)}</div>}</div>
     {!compact && <label className="flex items-center justify-between gap-2 text-sm">조회 월<input aria-label="일정 조회 월" type="month" value={month} onChange={e => { if (e.target.value) { setMonth(e.target.value); setSelected(''); } }} className="min-h-11 min-w-0 rounded-xl border border-line p-2 text-base" /></label>}
     {!compact && view === 'calendar' && <div className="rounded-2xl bg-white p-3"><div className="grid grid-cols-7 text-center text-xs">{'일월화수목금토'.split('').map(day => <span key={day} className="py-2">{day}</span>)}{Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} />)}{Array.from({ length: days }, (_, i) => { const date = `${month}-${String(i + 1).padStart(2, '0')}`, count = items.filter(item => item.date === date).length; return <button key={date} aria-label={`${date} 근무 ${count}건`} aria-pressed={selected === date} onClick={() => setSelected(selected === date ? '' : date)} className={`min-h-14 rounded-xl py-2 ${selected === date ? 'bg-primary text-white' : date === dateKST() ? 'bg-primary/10' : ''}`}><span className="block text-sm">{i + 1}</span><span className="block text-[10px]">{count ? `${count}건` : '·'}</span></button>; })}</div>{selected && <button className="min-h-11 text-sm font-bold text-primary" onClick={() => setSelected('')}>이 달 전체 보기</button>}</div>}

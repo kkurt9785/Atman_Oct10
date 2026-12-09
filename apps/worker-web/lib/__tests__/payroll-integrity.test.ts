@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 const mocks=vi.hoisted(()=>({client:vi.fn(),rpc:vi.fn(),context:vi.fn(),revalidate:vi.fn()}));
 vi.mock('../../../admin-web/lib/supabase',()=>({adminClient:mocks.client,userClient:()=>({rpc:mocks.rpc})}));
 vi.mock('../../../admin-web/lib/facility',()=>({getCurrentFacilityId:async()=>'facility'}));
@@ -7,7 +8,7 @@ vi.mock('@/lib/admin-auth',()=>({requireAdminContext:mocks.context}));
 vi.mock('@/lib/supabase',()=>({adminClient:mocks.client,userClient:()=>({rpc:mocks.rpc})}));
 vi.mock('next/cache',()=>({revalidatePath:mocks.revalidate}));
 vi.mock('../../../admin-web/node_modules/next/cache.js',()=>({revalidatePath:mocks.revalidate}));
-import {getStaffWagePayments,getWagePayments} from '../../../admin-web/lib/db/payroll';
+import {getStaffWageMonth,getStaffWagePayments,getWagePayments} from '../../../admin-web/lib/db/payroll';
 // Keep admin-local aliases under the admin tsconfig (checked by its build).
 const actionModule='../../../admin-web/app/payroll/actions';
 const {updateStaffPaymentStatus}=await import(actionModule);
@@ -19,7 +20,7 @@ function setData(data:Record<string,unknown[]>,failure='') {
   const tables=Object.fromEntries(Object.entries(data).map(([table,rows])=>[table,(rows as Record<string,unknown>[]).map((row,i)=>({id:`${table}-${String(i).padStart(6,'0')}`,...row}))]));
   mocks.client.mockReturnValue({from:(table:string)=>{
     const filters:Array<(row:Record<string,unknown>)=>boolean>=[];
-    let byId=false; let cap=Infinity;
+    let byId=false; let cap=Infinity; let single=false;
     const q:any={
       select:()=>q, gte:()=>q, lte:()=>q,
       // eq 는 픽스처에 그 열이 있을 때만 거른다(status='completed' 등). facility_id 처럼 픽스처에 없는 열은 통과
@@ -29,11 +30,12 @@ function setData(data:Record<string,unknown[]>,failure='') {
       not:(col:string)=>{filters.push(row=>row[col]!=null);return q;},
       order:(col:string)=>{if(col==='id')byId=true;return q;},
       limit:(n:number)=>{cap=n;return q;},
+      maybeSingle:()=>{single=true;return q;},
       gt:(col:string,val:string)=>{filters.push(row=>String(row[col])>val);return q;},
       then:(resolve:(value:unknown)=>unknown,reject?:(reason:unknown)=>unknown)=>{
         let rows=(tables[table]??[]).filter(row=>filters.every(f=>f(row)));
         if(byId)rows=[...rows].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
-        return Promise.resolve({data:rows.slice(0,cap),error:failure===table?{message:'offline'}:null}).then(resolve,reject);
+        return Promise.resolve({data:single?(rows[0]??null):rows.slice(0,cap),error:failure===table?{message:'offline'}:null}).then(resolve,reject);
       },
     };
     return q;
@@ -67,6 +69,36 @@ describe('월 급여 집계 및 상태 전환 무결성',()=>{
     setData({facility_staff:[staff,monthly],staff_attendances:[today]});
     const rows=await getStaffWagePayments(month);
     expect(rows.find(r=>r.staffId==='monthly')).toMatchObject({grossAmount:3000000,needsAttendanceCheck:false});
+  });
+  it('입사일을 비우고 그 달 뒤에 등록한 직원은 등록 전 달 급여에 넣지 않고, 뺀 수를 알려 준다(2026-12-04 관리자 검증 #3)',async()=>{
+    const late={...staff,id:'late',name:'나중 등록',pay_basis:'monthly',pay_rate:2800001,created_at:'2026-10-05T01:00:00Z'};
+    setData({facility_staff:[staff,late],staff_attendances:[attendance]});
+    const result=await getStaffWageMonth('2026-09');
+    expect(result.rows.map(r=>r.staffId)).toEqual(['staff']);
+    expect(result.hiddenBeforeStart).toBe(1);
+    // 등록한 달(10월)부터는 예전처럼 나온다
+    expect((await getStaffWageMonth('2026-10')).rows.map(r=>r.staffId)).toContain('late');
+  });
+  it('등록 전 달이라도 그 달 근태 기록이나 저장된 지급이 있으면 그대로 보여 준다',async()=>{
+    const late={...staff,id:'late',name:'나중 등록',pay_basis:'monthly',pay_rate:2800001,created_at:'2026-10-05T01:00:00Z'};
+    setData({facility_staff:[late],staff_attendances:[{...attendance,staff_id:'late'}]});
+    expect(await getStaffWageMonth('2026-09')).toMatchObject({rows:[{staffId:'late',workedDays:1,grossAmount:2800001}],hiddenBeforeStart:0});
+    // 완료가 아닌 기록(출근만 찍힘)도 '그 달에 일했다'는 근거다
+    setData({facility_staff:[late],staff_attendances:[{...attendance,staff_id:'late',status:'working',check_out_at:null}]});
+    expect((await getStaffWageMonth('2026-09')).rows).toHaveLength(1);
+    setData({facility_staff:[late],staff_attendances:[],staff_wage_payments:[{staff_id:'late',status:'paid',pay_basis:'monthly',pay_rate:2800001,worked_minutes:0,worked_days:0,gross_amount:2800001,net_amount:2800001}]});
+    expect(await getStaffWageMonth('2026-09')).toMatchObject({rows:[{staffId:'late',status:'paid',saved:true}],hiddenBeforeStart:0});
+  });
+  it('입사일을 넣은 직원과 등록일을 모르는 직원은 예전 규칙 그대로다',async()=>{
+    const withStart={...staff,id:'with-start',name:'입사일 있음',pay_basis:'monthly',pay_rate:3000000,contract_start:'2026-08-01',created_at:'2026-10-05T01:00:00Z'};
+    const future={...staff,id:'future',name:'다음 달 입사',pay_basis:'monthly',pay_rate:3000000,contract_start:'2026-10-02',created_at:'2026-09-01T01:00:00Z'};
+    const left={...staff,id:'left',name:'퇴사',pay_basis:'monthly',pay_rate:3000000,contract_end:'2026-08-31',created_at:'2026-10-05T01:00:00Z'};
+    setData({facility_staff:[staff,withStart,future,left],staff_attendances:[attendance]});
+    const result=await getStaffWageMonth('2026-09');
+    expect(result.rows.map(r=>r.staffId).sort()).toEqual(['staff','with-start']);
+    // 입사일이 뒤인 직원·퇴사한 직원은 '입사일을 넣어 주세요' 안내 대상이 아니다
+    expect(result.hiddenBeforeStart).toBe(0);
+    expect(result.rows.find(r=>r.staffId==='with-start')).toMatchObject({grossAmount:3000000});
   });
   it.each(['facility_staff','staff_attendances','staff_wage_payments'])('%s 조회 실패는 빈 급여가 아니다',async table=>{
     setData({facility_staff:[staff],staff_attendances:[attendance]},table);
@@ -127,5 +159,59 @@ describe('월 급여 집계 및 상태 전환 무결성',()=>{
     mocks.context.mockResolvedValue({canViewPayroll:false});
     await expect(updateStaffPaymentStatus(new FormData())).rejects.toThrow('권한');
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+// 2026-12-09 정산 13 → 4: 마감 전 달이면 지급 승인이 근태 마감을 겸하고, 승인된 건의 지급 완료는 이체 준비 → 지급 완료를 이어서 기록한다
+describe('지급 승인이 근태 마감을 겸함 · 이체 준비 단계 없음',()=>{
+  const approveForm=()=>{const form=new FormData();form.set('staff_id','staff');form.set('period_month','2026-09-01');form.set('action','approve');return form;};
+  it('마감 전 달이면 마감을 먼저 부르고(자동 메모) 그다음 승인한다',async()=>{
+    setData({facility_staff:[staff],staff_attendances:[attendance],attendance_period_closures:[]});
+    await updateStaffPaymentStatus(approveForm());
+    expect(mocks.rpc.mock.calls.map(call=>call[0])).toEqual(['set_attendance_period_state','transition_staff_wage_payment']);
+    expect(mocks.rpc).toHaveBeenNthCalledWith(1,'set_attendance_period_state',{p_facility_id:'facility',p_month:'2026-09-01',p_action:'close',p_reason:'급여 지급 승인과 함께 마감'});
+    expect(mocks.rpc).toHaveBeenNthCalledWith(2,'transition_staff_wage_payment',expect.objectContaining({p_action:'approve'}));
+  });
+  it('이미 마감된 달은 다시 마감하지 않는다',async()=>{
+    setData({facility_staff:[staff],staff_attendances:[attendance],attendance_period_closures:[{period_month:'2026-09-01',status:'closed'}]});
+    await updateStaffPaymentStatus(approveForm());
+    expect(mocks.rpc.mock.calls.map(call=>call[0])).toEqual(['transition_staff_wage_payment']);
+  });
+  it('마감이 거절되면(퇴근 누락 등) 승인하지 않고 그 안내를 그대로 보여 준다',async()=>{
+    setData({facility_staff:[staff],staff_attendances:[attendance],attendance_period_closures:[]});
+    mocks.rpc.mockImplementation(async(name:string)=>name==='set_attendance_period_state'?{error:{message:'퇴근 누락·승인 대기 기록 2건을 먼저 정리해 주세요.'}}:{error:null});
+    await expect(updateStaffPaymentStatus(approveForm())).rejects.toThrow('퇴근 누락·승인 대기 기록 2건');
+    expect(mocks.rpc.mock.calls.map(call=>call[0])).toEqual(['set_attendance_period_state']);
+    expect(mocks.revalidate).not.toHaveBeenCalled();
+  });
+  it('승인된 급여의 지급 완료는 이체 준비 → 지급 완료 순서로 기록한다',async()=>{
+    const form=new FormData();form.set('staff_id','staff');form.set('period_month','2026-09-01');form.set('action','mark_paid');form.set('from','approved');
+    await updateStaffPaymentStatus(form);
+    expect(mocks.rpc.mock.calls.map(call=>call[1].p_action)).toEqual(['mark_exported','mark_paid']);
+    expect(mocks.rpc.mock.calls.every(call=>call[1].p_final_gross===null)).toBe(true);
+  });
+  it('지급 완료가 거절되면 이미 기록된 이체 준비를 보이도록 화면만 새로 읽고 실패로 알린다',async()=>{
+    mocks.rpc.mockImplementation(async(_name:string,args:{p_action:string})=>args.p_action==='mark_paid'?{error:{message:'현재 급여 상태에서는 처리할 수 없어요.'}}:{error:null});
+    const form=new FormData();form.set('staff_id','staff');form.set('period_month','2026-09-01');form.set('action','mark_paid');form.set('from','approved');
+    await expect(updateStaffPaymentStatus(form)).rejects.toThrow('현재 급여 상태');
+    expect(mocks.revalidate).toHaveBeenCalledWith('/payroll');
+  });
+  it('급여 화면에는 이체 준비 버튼이 없고, 승인·이체 준비 상태 모두 지급 완료(2단계 확인)로 간다',()=>{
+    const page=readFileSync(new URL('../../../admin-web/app/payroll/page.tsx',import.meta.url),'utf8');
+    expect(page).not.toContain('action="mark_exported"');
+    expect(page.match(/\['approved','exported'\]\.includes\(row\.status\)&&<PayrollActionForm kind="(staff|marketplace)" action="mark_paid"/g)?.length).toBe(2);
+    expect(page).toContain("approveClosesMonth?'근태 마감하고 지급 승인'");
+  });
+  it('홈 지급 대기는 지난달 직원 급여를 급여 화면과 같은 계산으로 센다',()=>{
+    const ops=readFileSync(new URL('../../../admin-web/lib/db/operations.ts',import.meta.url),'utf8');
+    expect(ops).toContain('await getStaffWageMonth(lastMonth)');
+    expect(ops).toContain("['draft', 'approved', 'exported'].includes(row.status)");
+  });
+});
+
+describe('지급 완료 2단계 확인',()=>{
+  it('확인 전 버튼과 확정 버튼은 key 가 달라야 한다 — 같으면 한 번의 클릭이 곧바로 제출된다(2026-12-04 관리자 검증 #2)',()=>{
+    const source=readFileSync(new URL('../../../admin-web/app/payroll/PayrollActionForm.tsx',import.meta.url),'utf8');
+    expect(source).toMatch(/<button key="arm" type="button" onClick=\{\(\)=>setArmed\(true\)\}/);
+    expect(source).toMatch(/<button key="submit" type="submit"/);
   });
 });

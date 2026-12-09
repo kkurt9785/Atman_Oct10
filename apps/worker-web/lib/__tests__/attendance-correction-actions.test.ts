@@ -29,6 +29,18 @@ describe('근태 수정의 사용자 권한 RPC',()=>{
     expect(mocks.revalidate).toHaveBeenCalledWith('/gig-pay');
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith('staff_attendances');
   });
+  // 2026-12-09 사용자 결정 — 수정 사유는 선택. 비우면 DB 가 '사유 없이 수정'으로 남긴다(20261209120000). 500자를 넘으면 막는다
+  it('사유를 비워도 수정을 보내고, 500자를 넘는 사유만 막는다',async()=>{
+    const empty=form();empty.set('reason','');
+    await correctStaffAttendanceAction(empty);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('correct_staff_attendance',expect.objectContaining({p_reason:''}));
+    const short=form();short.set('reason','누락');
+    await correctStaffAttendanceAction(short);
+    expect(mocks.rpc).toHaveBeenLastCalledWith('correct_staff_attendance',expect.objectContaining({p_reason:'누락'}));
+    const long=form();long.set('reason','가'.repeat(501));
+    await expect(correctStaffAttendanceAction(long)).rejects.toThrow('수정 시간·휴게시간을 확인해 주세요.');
+    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  });
   // 2026-11-17 단기 근로 QA M1 — 출근 칸만 고쳤는데 퇴근 11:29:42 가 11:29:00 이 돼 인정 분이 1분 달라졌다
   it('손대지 않은 칸은 저장된 시각을 초까지 그대로 보내고, 고친 칸만 보내 온 값을 쓴다',async()=>{
     mocks.current.mockResolvedValue({data:{check_in_at:'2020-02-10T02:24:07.5+00:00',check_out_at:'2020-02-10T02:29:42.123456+00:00'},error:null});

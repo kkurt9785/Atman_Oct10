@@ -14,6 +14,7 @@ import { PwaInstallSheet } from '@/components/PwaInstallSheet';
 import { PrivacySection } from '@/components/settings/PrivacySection';
 import { DemoSignupCard } from '@/components/DemoSignup';
 import { BankAccountRow } from '@/components/settings/BankAccountRow';
+import { LicenseNumberRow } from '@/components/settings/LicenseNumberRow';
 import { useDemoSession } from '@/lib/demo-session';
 import { displayRoleLabel } from '@/lib/roles';
 import { getLinkKinds, hasGigworkerLink, isGigLink, rememberWorkerShell, setGigworkerModePreference } from '@/lib/worker-mode';
@@ -267,12 +268,14 @@ export default function SettingsPage() {
           <summary className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-bold text-sub">다른 근무를 찾을 때 쓰는 설정</summary>
           <div className="pt-2">
             {profileCard}
+            <LicenseNumberRow role={role} />
             {locationCard}
             {rewardsCard}
           </div>
         </details>
       </> : <>
         {profileCard}
+        <LicenseNumberRow role={role} />
         {locationCard}
         <BankAccountRow />
         {rewardsCard}

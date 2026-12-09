@@ -9,6 +9,7 @@ import { overlapsNightPremium } from '@/lib/shared/gig-pay/shift-pay';
 import { loadPublicFlags, type PublicFlags } from '@/lib/public-flags';
 import { PublicFlagNotes } from './PublicFlags';
 import { ReportPostingForm } from './ReportPostingForm';
+import { PushNudge } from '@/components/worker/PushNudge';
 
 type Props = {
   shift: Shift;
@@ -207,6 +208,8 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
             <p className="text-[14px] text-sub text-center">
               지금은 사업장 확인 중이에요.<br />수락되면 채용 확정 알림을 보내드릴게요
             </p>
+            {/* 알림이 꺼져 있을 때만 보인다 — 가입에서 묻지 않고 첫 지원 뒤인 여기서 권한다 */}
+            <div className="w-full text-left"><PushNudge applied /></div>
             <button
               onClick={onApplied}
               className="mt-4 w-full h-14 bg-primary text-white text-[17px] font-bold rounded-btn shadow-btn active:opacity-80"

@@ -7,7 +7,7 @@
    "id": "W1",
    "fact": "사장님이 처음 보는 근무자에게 일을 맡기고 돈을 보내려면 셋이 참이어야 한다 — 본인이다 · (면허 직군만) 그 면허·자격이 살아 있다 · 받을 계좌가 본인 것이다. 단기 초대 근무는 자격이 빠져 둘이다.",
    "kind": "코드",
-   "basis": "apps/worker-web/app/shifts/page.tsx:262-263(자격 확인 대상은 간호사·간호조무사·약사) · supabase/migrations/20260818100000_progressive_nursing_credential_verification.sql:45-47(지원마다 사업장 확인 대기) · apps/worker-web/app/settings/bank/page.tsx:44-58(예금주는 가입한 이름이어야) · apps/worker-web/components/onboarding/BasicInfo.tsx:26(이름·전화는 지원자 확인과 급여 지급에 쓴다)",
+   "basis": "apps/worker-web/app/shifts/page.tsx:205-206(자격 확인 대상은 간호사·간호조무사·약사) · supabase/migrations/20260818100000_progressive_nursing_credential_verification.sql:45-47(지원마다 사업장 확인 대기) · apps/worker-web/app/settings/bank/page.tsx:44-58(예금주는 가입한 이름이어야) · apps/worker-web/components/onboarding/BasicInfo.tsx:27(이름·전화는 지원자 확인과 급여 지급에 쓴다)",
    "check": ""
   },
   {
@@ -21,7 +21,7 @@
    "id": "W3",
    "fact": "근무자만 알거나 정할 수 있는 것은 이것뿐이다 — 어느 카카오 계정이 나인지 · 무슨 직군인지 · 면허번호 · 받을 은행과 계좌번호 · 어느 근무에 지원하고 어느 초대를 받을지 · 지금 도착했다/끝났다. 이름·전화번호·출생 연도·생일은 카카오가 동의 한 번으로 넘겨줄 수 있는 항목이다(동의 단계 설정 권한). 지금 잇닿은 닉네임·프로필 사진만 받고 나머지를 직접 적게 한다.",
    "kind": "공식 자료",
-   "basis": "https://developers.kakao.com/docs/ko/kakaologin/utilize (2026-12-07, 이름·카카오계정 전화번호·출생 연도·생일: 동의 단계 설정 권한) · https://developers.kakao.com/docs/ko/kakaologin/prerequisite (2026-12-07, 비즈 앱 전환·비즈니스 정보 심사 영업일 3~5일) · apps/worker-web/lib/kakao-login.tsx:16(scope 는 openid profile_nickname profile_image) · apps/worker-web/components/onboarding/BasicInfo.tsx:19-20(전화는 형식만 검사)",
+   "basis": "https://developers.kakao.com/docs/ko/kakaologin/utilize (2026-12-07, 이름·카카오계정 전화번호·출생 연도·생일: 동의 단계 설정 권한) · https://developers.kakao.com/docs/ko/kakaologin/prerequisite (2026-12-07, 비즈 앱 전환·비즈니스 정보 심사 영업일 3~5일) · apps/worker-web/lib/kakao-login.tsx:16(scope 는 openid profile_nickname profile_image) · apps/worker-web/components/onboarding/BasicInfo.tsx:20-21(전화는 형식만 검사)",
    "check": ""
   },
   {
@@ -35,21 +35,21 @@
    "id": "W5",
    "fact": "사실이 필요해지는 때는 서로 다르다 — 이름·연락 수단은 지원할 때, 자격은 채용 확정 전, 계좌는 첫 지급 전, 위치는 출근을 누르는 순간, 알림 허용은 기다릴 일이 생긴 뒤(지원 뒤). 그 전에 묻는 것은 미리 묻기다.",
    "kind": "코드",
-   "basis": "apps/worker-web/components/onboarding/Approval.tsx:25,37,44(자격은 채용 확정 전에 사업장이 확인) · apps/worker-web/components/attendance/AttendanceActionButton.tsx:17(위치는 출근·퇴근을 누를 때 읽는다) · apps/worker-web/app/onboarding/page.tsx:204-214(계좌는 병원·약국 가입에 없고 단기 초대 가입에만 건너뛰기와 함께 있다) · apps/worker-web/app/store/credits/page.tsx:120(지급 완료 건에만 입금 확인)",
+   "basis": "apps/admin-web/app/applications/ApplicantCard.tsx:274-294(자격은 채용 확정 전에 사업장이 확인) · apps/worker-web/components/attendance/AttendanceActionButton.tsx:17(위치는 출근·퇴근을 누를 때 읽는다) · apps/worker-web/app/onboarding/page.tsx:67,101-104(2026-12-09부터 가입은 계좌를 받지 않는다 — 병원·약국은 내 정보 > 지급 계좌, 단기 초대는 근태·지급 탭) · apps/worker-web/app/store/credits/page.tsx:120(지급 완료 건에만 입금 확인)",
    "check": ""
   },
   {
    "id": "W6",
    "fact": "법과 원천 기관이 근무자의 동작을 요구하는 곳은 넷이다 — 개인정보 수집·이용 동의(동의 사항을 구분해 알리고 받는다) · 위치정보 수집·이용 동의 · 연령(18세 미만이면 사업장이 연령 증명서와 친권자 동의서를 갖춰야 해서 잇닿은 만 18세 이상만 받는다) · 면허 조회 동의(기관조회는 정보주체의 동의를 받은 뒤 조회한다).",
    "kind": "법",
-   "basis": "개인정보 보호법 제15조 제1항·제22조(https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1257&ccfNo=2&cciNo=1&cnpClsNo=1, 2026-12-07) · 위치정보의 보호 및 이용 등에 관한 법률 제18조 제1항·제19조(https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1702&ccfNo=2&cciNo=1&cnpClsNo=2, 2026-12-07) · 근로기준법 제66조(https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1033331673, 2026-12-07) · 면허민원 기관조회 안내(https://lic.mohw.go.kr/instt/instt_useguid_guid.do?MENU_ID=O-01-01, 2026-12-07) · 필수 동의 넷은 apps/worker-web/components/onboarding/Terms.tsx:14-19",
+   "basis": "개인정보 보호법 제15조 제1항·제22조(https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1257&ccfNo=2&cciNo=1&cnpClsNo=1, 2026-12-07) · 위치정보의 보호 및 이용 등에 관한 법률 제18조 제1항·제19조(https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1702&ccfNo=2&cciNo=1&cnpClsNo=2, 2026-12-07) · 근로기준법 제66조(https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1033331673, 2026-12-07) · 면허민원 기관조회 안내(https://lic.mohw.go.kr/instt/instt_useguid_guid.do?MENU_ID=O-01-01, 2026-12-07) · 필수 동의 넷은 apps/worker-web/components/onboarding/Terms.tsx:15-20",
    "check": ""
   },
   {
    "id": "W7",
    "fact": "근무자가 다시 오려면 셋이 참이어야 한다 — 약속한 돈이 약속한 날 보였다 · 두 번째가 첫 번째보다 덜 든다 · 일이 생긴 순간에 알게 된다.",
    "kind": "가정",
-   "basis": "스킬이 준 출발점(가정). 지금 확인할 수 있는 칸: runs[0].flows.medical[pay].taps·foldClosed(지급 금액이 접힌 곳 안), 두 번째 근무 코드 기준 탭 수(이 파일 again-same), runs[0].flows.signup[notification].taps(알림 허용을 가입 때 한 번만 묻는다), runs[0].flows.medical[find].repeatHint(다시 일하기 입구 없음)",
+   "basis": "스킬이 준 출발점(가정). 지금 확인할 수 있는 칸: runs[0].flows.medical[pay].taps·foldClosed(지급 금액이 접힌 곳 안), 두 번째 근무 코드 기준 탭 수(이 파일 again-same), runs[0].flows.signup[notification].taps(2026-12-09부터 0 — 알림 허용은 가입에서 묻지 않고 홈과 첫 지원 완료 화면에서 권한다), runs[0].flows.medical[find].repeatHint(다시 일하기 입구 없음)",
    "check": "운영 DB 를 읽기만 해서 첫 근무를 마친 근무자의 30일 안 재지원 비율을 '입금 확인을 눌렀나'·'알림을 켰나'로 갈라 본다(조회는 사용자가 실행). 표본이 적으면 근무자 5명에게 두 번째 지원을 하지 않은 이유를 묻는다."
   },
   {
@@ -63,7 +63,7 @@
    "id": "W9",
    "fact": "잇닿은 직업정보제공사업자라 자격을 심사하지 않고 돈을 보내지 않는다. 자격 확인과 채용 확정은 사업장이 하고 임금도 사업장이 직접 준다. 그래서 '이 사람을 받겠다'는 사장님만 정할 수 있고 '돈이 들어왔다'는 근무자만 안다.",
    "kind": "코드",
-   "basis": "apps/worker-web/app/legal/terms/page.tsx:68,70,78(직업정보제공사업 형태 · 자격 확인은 사업장 자체 절차 · 임금은 사업장이 직접 지급) · apps/admin-web/app/applications/ApplicantCard.tsx:271-279(사장님이 자격 확인을 체크해야 채용 확정) · 직업안정법 제25조(직업정보제공사업자 준수사항, https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20230801440, 2026-12-07 — 시행령 제28조 제4호 현행 문구는 미확인)",
+   "basis": "apps/worker-web/app/legal/terms/page.tsx:68,70,78(직업정보제공사업 형태 · 자격 확인은 사업장 자체 절차 · 임금은 사업장이 직접 지급) · apps/admin-web/app/applications/ApplicantCard.tsx:274-294(사장님이 '자격 확인하고 채용 확정'을 눌러야 채용 확정 — 확인 방법·관리자·시각 기록, 2026-12-09 체크 칸을 버튼에 합침) · 직업안정법 제25조(직업정보제공사업자 준수사항, https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20230801440, 2026-12-07 — 시행령 제28조 제4호 현행 문구는 미확인)",
    "check": ""
   }
  ],
@@ -110,28 +110,10 @@
    ],
    "waste": [
     {
-     "what": "만 18세 이상에 동의했는데 생년월일을 또 적음",
+     "what": "만 18세 이상에 동의했는데 생년월일을 또 적음(한 칸)",
      "kind": "다시 묻기",
      "count": 1,
      "where": "/onboarding?step=terms"
-    },
-    {
-     "what": "생년월일을 연·월·일 세 칸으로",
-     "kind": "나눠 묻기",
-     "count": 2,
-     "where": "/onboarding?step=terms"
-    },
-    {
-     "what": "동의하고 계속하기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/onboarding?step=terms"
-    },
-    {
-     "what": "직군 다음 단계",
-     "kind": "이동",
-     "count": 1,
-     "where": "/onboarding?step=role"
     },
     {
      "what": "이름·휴대폰 직접 입력(카카오가 넘겨줄 수 있는 것)",
@@ -140,28 +122,10 @@
      "where": "/onboarding?step=info"
     },
     {
-     "what": "본인 정보 다음",
+     "what": "본인 정보의 가입 완료",
      "kind": "이동",
      "count": 1,
      "where": "/onboarding?step=info"
-    },
-    {
-     "what": "지역 화면의 가입 완료",
-     "kind": "이동",
-     "count": 1,
-     "where": "/onboarding?step=area"
-    },
-    {
-     "what": "지원도 하기 전에 알림 받기/나중에",
-     "kind": "미리 묻기",
-     "count": 1,
-     "where": "/onboarding?step=notification"
-    },
-    {
-     "what": "가입 완료 안내의 근무 둘러보기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/onboarding?step=approval"
     }
    ]
   },
@@ -183,16 +147,10 @@
    ],
    "waste": [
     {
-     "what": "하단 메뉴 근무 찾기",
+     "what": "카드의 지원하기로 시트를 열고 시트에서 한 번 더 지원하기(시트는 근무 조건·자격 확인 안내를 지원 전에 보여 준다)",
      "kind": "이동",
      "count": 1,
-     "where": "/home → /shifts"
-    },
-    {
-     "what": "카드의 지원하기로 시트를 열고 시트에서 한 번 더 지원하기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/shifts"
+     "where": "/home"
     }
    ]
   },
@@ -225,14 +183,7 @@
      "fact": "W3"
     }
    ],
-   "waste": [
-    {
-     "what": "하단 메뉴 내 근무",
-     "kind": "이동",
-     "count": 1,
-     "where": "/home → /applications"
-    }
-   ]
+   "waste": []
   },
   {
    "id": "pay",
@@ -250,20 +201,7 @@
      "fact": "W9"
     }
    ],
-   "waste": [
-    {
-     "what": "접힌 '지원·근무 상세 내역' 펼치기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications"
-    },
-    {
-     "what": "'급여 지급 현황 →'",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications → /earnings"
-    }
-   ]
+   "waste": []
   },
   {
    "id": "license",
@@ -294,18 +232,6 @@
      "kind": "이동",
      "count": 1,
      "where": "/settings"
-    },
-    {
-     "what": "프로필 카드",
-     "kind": "이동",
-     "count": 1,
-     "where": "/settings → /settings/profile"
-    },
-    {
-     "what": "번호 한 칸이면 될 것을 사진 칸 누르기 + 촬영/선택 둘로",
-     "kind": "나눠 묻기",
-     "count": 1,
-     "where": "/settings/profile"
     }
    ]
   },
@@ -313,7 +239,6 @@
    "id": "bank",
    "name": "계좌",
    "now": [
-    "runs[0].flows.medical[settings].taps",
     "runs[0].flows.medical[bank].taps"
    ],
    "often": "한 사람이 한 번, 계좌를 바꿀 때만",
@@ -334,28 +259,10 @@
    ],
    "waste": [
     {
-     "what": "하단 메뉴 내 정보",
+     "what": "저장(되돌릴 수 있는 저장 — 계좌번호를 다 넣었는지 알 길이 없음)",
      "kind": "이동",
      "count": 1,
-     "where": "/settings"
-    },
-    {
-     "what": "내 정보의 지급 계좌 메뉴",
-     "kind": "이동",
-     "count": 1,
-     "where": "/settings → /settings/bank"
-    },
-    {
-     "what": "은행 목록 열기(고르기 앞에 한 번 더)",
-     "kind": "나눠 묻기",
-     "count": 1,
-     "where": "/settings/bank"
-    },
-    {
-     "what": "저장",
-     "kind": "이동",
-     "count": 1,
-     "where": "/settings/bank"
+     "where": "/home '급여 받을 계좌'"
     }
    ]
   },
@@ -401,19 +308,12 @@
      "fact": "W9"
     }
    ],
-   "waste": [
-    {
-     "what": "하단 메뉴 근태·지급",
-     "kind": "이동",
-     "count": 1,
-     "where": "/gig → /gig/settlement"
-    }
-   ]
+   "waste": []
   },
   {
    "id": "gig-signup",
    "name": "단기 초대 — 처음 온 근무자의 가입(초대 링크 → 수락까지)",
-   "now": 12,
+   "now": 8,
    "often": "한 사람이 한 번",
    "assumed": true,
    "must": [
@@ -444,20 +344,8 @@
    ],
    "waste": [
     {
-     "what": "만 18세 이상에 동의했는데 생년월일을 또 적음",
+     "what": "만 18세 이상에 동의했는데 생년월일을 또 적음(한 칸)",
      "kind": "다시 묻기",
-     "count": 1,
-     "where": "/onboarding?step=terms"
-    },
-    {
-     "what": "생년월일을 연·월·일 세 칸으로",
-     "kind": "나눠 묻기",
-     "count": 2,
-     "where": "/onboarding?step=terms"
-    },
-    {
-     "what": "동의하고 계속하기",
-     "kind": "이동",
      "count": 1,
      "where": "/onboarding?step=terms"
     },
@@ -468,23 +356,17 @@
      "where": "/onboarding?step=info"
     },
     {
-     "what": "본인 정보 다음",
+     "what": "본인 정보의 등록하고 초대 확인하기",
      "kind": "이동",
      "count": 1,
      "where": "/onboarding?step=info"
-    },
-    {
-     "what": "첫 지급 전인데 계좌 단계(건너뛰기)",
-     "kind": "미리 묻기",
-     "count": 1,
-     "where": "/onboarding?step=bank"
     }
    ]
   },
   {
    "id": "again-same",
    "name": "두 번째 근무 · 같은 사업장 — 근무자",
-   "now": 9,
+   "now": 5,
    "often": "다시 올 때마다",
    "assumed": false,
    "must": [
@@ -515,58 +397,27 @@
    ],
    "waste": [
     {
-     "what": "하단 메뉴 근무 찾기(일했던 곳으로 가는 입구 없음)",
-     "kind": "이동",
-     "count": 1,
-     "where": "/home → /shifts"
-    },
-    {
      "what": "카드의 지원하기로 시트를 열고 시트에서 한 번 더 지원하기",
      "kind": "이동",
      "count": 1,
-     "where": "/shifts"
-    },
-    {
-     "what": "하단 메뉴 내 근무",
-     "kind": "이동",
-     "count": 1,
-     "where": "/home → /applications"
-    },
-    {
-     "what": "접힌 '지원·근무 상세 내역' 펼치기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications"
-    },
-    {
-     "what": "'급여 지급 현황 →'",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications → /earnings"
+     "where": "/home"
     }
    ]
   },
   {
    "id": "again-same-recheck",
    "name": "두 번째 근무 · 같은 사업장 — 사장님 자격 재확인",
-   "now": 1,
+   "now": 0,
    "often": "면허 직군의 지원마다",
    "assumed": false,
    "must": [],
-   "waste": [
-    {
-     "what": "같은 사업장이 이미 확인한 자격을 다시 체크",
-     "kind": "다시 묻기",
-     "count": 1,
-     "where": "관리자 /applications 지원자 카드"
-    }
-   ],
+   "waste": [],
    "zeroFact": "W4"
   },
   {
    "id": "again-other",
    "name": "두 번째 근무 · 다른 사업장 — 근무자",
-   "now": 9,
+   "now": 5,
    "often": "다시 올 때마다",
    "assumed": false,
    "must": [
@@ -597,34 +448,10 @@
    ],
    "waste": [
     {
-     "what": "하단 메뉴 근무 찾기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/home → /shifts"
-    },
-    {
      "what": "카드의 지원하기로 시트를 열고 시트에서 한 번 더 지원하기",
      "kind": "이동",
      "count": 1,
-     "where": "/shifts"
-    },
-    {
-     "what": "하단 메뉴 내 근무",
-     "kind": "이동",
-     "count": 1,
-     "where": "/home → /applications"
-    },
-    {
-     "what": "접힌 '지원·근무 상세 내역' 펼치기",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications"
-    },
-    {
-     "what": "'급여 지급 현황 →'",
-     "kind": "이동",
-     "count": 1,
-     "where": "/applications → /earnings"
+     "where": "/home"
     }
    ]
   },
@@ -649,6 +476,10 @@
  "changes": [
   "2026-12-07 처음 세움(전체 모드). 지금 값은 docs/review/2026-12-07/worker-measure.json(14:45 측정). 숫자로 적은 now 는 코드 기준 — gig 의 3 은 출근 1 + 위치 권한 1 + 퇴근 1(summary.gig.today 칸은 1 로만 세어 쓰지 않음), gig-signup 12 = 수락 버튼 1 + 카카오 2 + 약관 5 + 본인 정보 3 + 계좌 건너뛰기 1(카톡에서 링크 여는 1 은 앱 밖이라 뺌), again-* 9 = 근무 찾기 1 + 지원 2 + 내 근무 1 + 출근 1 + 퇴근 1 + 지급 확인 3, *-boss 2 = 자격 확인 체크 1 + 채용 확정하기 1.",
   "2026-12-07 가정에 기댄 바닥 둘 — license(면허번호 하나로 원천 조회가 되는지, 사업장이 아닌 잇닿이 조회를 대신할 수 있는지 미확인) · again-other-boss(다른 사업장이 앞 사업장의 확인 기록이나 원천 조회 결과를 이어 받아도 되는지 미확인). 사장님 재확인만의 바닥은 0 이지만 must 가 비면 경고가 나서 채용 확정(결정 1)과 한 과업으로 묶었다.",
-  "2026-12-07 검토 뒤 고침 — 측정 스크립트의 빈틈 둘을 고치고 다시 잼(withBank 31→32, summary.gig.today 1→3). gig 의 now 를 코드 숫자 3 대신 summary.gig.today 로 · bank 를 면허처럼 홈에서부터(내 정보 1 더함, 이동) · 사장님 재확인은 채용 확정과 묶지 않고 바닥 0 과업으로 가름(zeroFact W4: 사실이 바뀌지 않았으면 다시 증명하지 않는다. measure-floor 가 must:[] + zeroFact 를 받게 고침) · signup·gig-signup 은 카카오 동의 단계 설정 권한 심사를 통과한다는 전제라 assumed."
+  "2026-12-07 검토 뒤 고침 — 측정 스크립트의 빈틈 둘을 고치고 다시 잼(withBank 31→32, summary.gig.today 1→3). gig 의 now 를 코드 숫자 3 대신 summary.gig.today 로 · bank 를 면허처럼 홈에서부터(내 정보 1 더함, 이동) · 사장님 재확인은 채용 확정과 묶지 않고 바닥 0 과업으로 가름(zeroFact W4: 사실이 바뀌지 않았으면 다시 증명하지 않는다. measure-floor 가 must:[] + zeroFact 를 받게 고침) · signup·gig-signup 은 카카오 동의 단계 설정 권한 심사를 통과한다는 전제라 assumed.",
+  "2026-12-09 가입을 줄임 — signup 16 → 9(약관 5 → 2: 생년월일 한 칸 + 동의·계속을 겸한 버튼 / 직군 2 → 1: 누르면 바로 다음 / 지역·알림·완료 안내 화면 없앰: 지역은 기본값 수원 팔달구·5km, 알림은 홈과 첫 지원 완료 화면, 완료를 누르면 바로 홈). gig-signup 12 → 8(약관 5 → 2, 계좌 단계 없앰 — 초대 수락 뒤 안내와 근태·지급 탭에서 등록). 남은 군더더기 4 가운데 3(생년월일·이름·휴대폰)은 카카오 동의 단계 설정 권한을 받아야 없어진다(신청은 사용자). 없앤 화면 파일(Approval·NotificationSetup·ReviewPending)을 가리키던 근거 줄을 옮겼다.",
+  "2026-12-09 근무마다 드는 이동을 홈에서 끝냄 — 첫 근무 10 → 6(근무 찾기·지원 3 → 2: 홈 '나에게 맞는 근무' 카드의 지원하기 → 시트 / 출근·퇴근 4 → 3: 오늘 확정된 공고 근무가 있으면 홈 '오늘 출퇴근'에 출근·퇴근 버튼 / 지급 확인 3 → 1: 홈 '받을 돈' 카드의 내 계좌 입금 확인). 두 번째 근무(같은 곳·다른 곳) 9 → 5(코드 기준). 남은 군더더기는 지원 시트 1 — 근무 조건·자격 확인 안내를 지원 전에 보여 주는 자리라 일부러 둔다(조건이 지난번과 같으면 없앨 수 있음, 12/07 설계). worker-measure 는 홈에 '나에게 맞는 근무'가 있으면 홈 흐름으로, 없으면 옛 흐름으로 잰다. 직원 근무(staff)의 출퇴근은 그대로 출퇴근 화면.",
+  "2026-12-09 같은 사업장 자격 재확인 1 → 0 — 이 사업장이 이미 확인한 사람의 일반 지원은 지원할 때 그 확인 기록을 이어받는다(마이그레이션 20261209110000, 대타·결원과 같은 prior_facility_credential 규칙). 다른 사업장(again-other-recheck)은 그대로 1.",
+  "2026-12-09 계좌 6 → 3 · 면허 5 → 3 · 단기 6 → 5 — 계좌: 근무가 확정됐는데 계좌가 없으면 홈 '급여 받을 계좌' 칸에서 바로(components/worker/HomeBankCard.tsx), 자주 쓰는 은행 8개는 펼친 버튼(components/onboarding/BankAccount.tsx — 목록 여는 1 없앰). bank 의 now 를 bank 단계 하나로(옛 흐름은 그 단계가 '내 정보 1'을 포함해 6). 면허: 내 정보의 '면허 번호' 칸에서 번호 1 + 저장 1(components/settings/LicenseNumberRow.tsx, 가입 때와 같은 set_my_license_number, 사진은 프로필 카드에서 선택). 단기: 지급 완료 건의 입금 확인을 초대 근무 첫 화면 카드에서(components/gig/GigPayConfirmCard.tsx) — gig 이 바닥 5에 닿음. 시연 계정은 계좌를 바꿀 수 없어 홈 계좌 칸이 안 보이고, 확인할 지급이 없으면 입금 확인 카드도 안 보여 그때는 코드 기준."
  ]
 }

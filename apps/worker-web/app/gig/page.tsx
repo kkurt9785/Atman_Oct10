@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { GigPayConfirmCard } from '@/components/gig/GigPayConfirmCard';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -226,7 +227,8 @@ function GigTodayContent() {
 
   if (signedOut) return <GigLanding attendanceToken={attendanceToken} facility={qrFacility} />;
 
-  return <main className="min-h-screen bg-bg px-4 pb-8 pt-5">
+  // data-gig-pay: 측정(worker-measure gig_pay)이 첫 화면 입금 확인이 있는 판인지 알아보는 표시
+  return <main className="min-h-screen bg-bg px-4 pb-8 pt-5" data-gig-pay="1">
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0"><Wordmark size={20} /><div className="mt-3"><ModeSwitch current="gig" /></div></div>
       {/* 글자를 크게 하면 왼쪽이 밀어 ⚙ 버튼이 화면 끝에서 잘렸다 — 오른쪽 버튼 묶음은 줄어들지 않게(2026-12-08 QA2) */}
@@ -244,6 +246,8 @@ function GigTodayContent() {
       {staff && <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-[12px] font-extrabold text-primary">{staff.name}님</span>}
     </section>
     <LinkedNotice />
+    {/* 지급 완료 건의 입금 확인을 첫 화면에서 바로(2026-12-09) — 받을 확인이 없으면 아무것도 그리지 않는다 */}
+    {staffList.length > 0 && <GigPayConfirmCard staffIds={staffList.map((item) => item.id)} facilityNameOf={(id) => { const row = staffList.find((item) => item.id === id); return row ? facilityOf(row)?.name ?? '' : ''; }} />}
     {message && <p role="status" className="mt-3 rounded-xl border border-line bg-white p-3 text-[13px] font-bold">{message}</p>}
 
     {loading ? <div className="mt-3 rounded-2xl bg-white p-8 text-center text-sub">근무를 확인하고 있어요...</div>
