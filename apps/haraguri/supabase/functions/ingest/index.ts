@@ -3,6 +3,7 @@
 //   POST /functions/v1/ingest?token=…   body: {"text": "..."} or {"title","subtitle","body","app","via"} | text/plain | form field "text"   (or header x-ingest-token)
 //   Every delivery is recorded in hg_inbox with its outcome (saved / duplicate / ignored / unparsed).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { addMonths, benefitBoard, fullAlert, newlyFull, type BenefitTx, type PlanCard } from '../_shared/benefits.core.ts';
 import { cardBill, collectsCard, describe, fingerprintOf, parseCardMessage, type ParsedCardMessage, matchRule, nonTransactionReason, privateChat, walletTransfer } from '../_shared/cardsms.core.ts';
 
 type Card = { id: string; name: string; holder: string; benefit_note: string | null; card_type: 'credit' | 'debit' | null };
@@ -10,6 +11,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, x-ingest-token', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+const NAMES_COMPANY = /카드|은행|뱅크|페이|국민|KB|신한|삼성|현대|롯데|우리|하나|농협|NH|BC|비씨|씨티|기업|IBK|새마을|MG|수협|토스|카카오|케이/i;
 function matchCard(parsed: ParsedCardMessage, cards: Card[]): string | null {
   if (parsed.channel === 'bank_transfer') return null;
   const text = (c: Card) => `${c.name} ${c.holder} ${c.benefit_note ?? ''}`;
@@ -17,7 +19,25 @@ function matchCard(parsed: ParsedCardMessage, cards: Card[]): string | null {
   const pool = typed.length ? typed : cards;
   if (parsed.last4) { const hits = pool.filter(c => text(c).includes(parsed.last4!)); if (hits.length === 1) return hits[0].id; }
   if (parsed.issuer) { const hits = pool.filter(c => text(c).includes(parsed.issuer!)); if (hits.length === 1) return hits[0].id; }
-  return pool.length === 1 ? pool[0].id : null;
+  // The only card takes the payment unless the message names a different company: with just 신한 D+ registered, a 현대·농협
+  // approval used to land on D+ and count toward its stamps (2026-12-09). A card whose name says no company still takes it.
+  const only = pool.length === 1 ? pool[0] : null;
+  return only && (!parsed.issuer || text(only).includes(parsed.issuer) || !NAMES_COMPANY.test(text(only))) ? only.id : null;
+}
+
+// Card benefit stamps (신한 D+): when this payment fills a group's monthly cap, tell the family to pay with another card for the
+// rest of the month. Compares the board with and without the new row, so each group alerts once.
+async function benefitAlert(familyId: string, cardId: string, newId: string, date: string) {
+  const month = date.slice(0, 7);
+  if (month !== new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)) return; // a late message about last month changes nothing now
+  const { data: card } = await admin.from('hg_cards').select('id,benefit_plan,plan_start_month,excluded_categories,perf_override_month,perf_override_amount,perf_override_date').eq('id', cardId).maybeSingle();
+  if (!card?.benefit_plan) return;
+  const { data: txs } = await admin.from('hg_expenses').select('id,date,amount,title,category,card_id,kind,raw_text,created_at,source,canceled_by,qualifying_amount,performance_month').eq('family_id', familyId).eq('card_id', cardId).gte('date', `${addMonths(month, -1)}-01`).limit(3000);
+  const rows = (txs ?? []) as BenefitTx[], plan = card as PlanCard;
+  const after = benefitBoard(plan, rows, month), full = newlyFull(benefitBoard(plan, rows.filter(t => t.id !== newId), month), after);
+  const hook = Deno.env.get('HOOK_SECRET'), base = Deno.env.get('SUPABASE_URL');
+  if (!after || !full.length || !hook || !base) return;
+  await fetch(`${base}/functions/v1/push`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-haraguri-secret': hook }, body: JSON.stringify({ kind: 'benefit', family_id: familyId, ...fullAlert(after, full), url: '/?tab=money' }) });
 }
 
 type Payload = { text: string; via: string; app: string; structured: boolean };
@@ -130,5 +150,6 @@ Deno.serve(async req => {
   // Tell the collector's own devices that something is waiting for review (best effort).
   const hook = Deno.env.get('HOOK_SECRET'); const base = Deno.env.get('SUPABASE_URL');
   if (hook && base) fetch(`${base}/functions/v1/push`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-haraguri-secret': hook }, body: JSON.stringify({ kind: 'ingest', user_id: owner.user_id, title: '가계부 자동 등록 · 확인해 주세요', body: describe(parsed), url: '/?tab=money&review=1' }) }).catch(() => undefined);
+  if (row.card_id && row.kind === 'expense' && parsed.amount > 0) await benefitAlert(owner.family_id, row.card_id, inserted.data.id, row.date).catch(e => console.error('benefit alert', e));
   return json({ saved: inserted.data.id, summary: describe(parsed), needs_card: payment === 'other' && parsed.channel !== 'bank_transfer' });
 });

@@ -10,6 +10,7 @@ export type Card = {
   card_type?: 'credit' | 'debit'; owner_user_id?: string | null; performance_thresholds?: number[];
   benefit_basis?: 'previous_month' | 'current_month'; excluded_categories?: string[]; benefit_note?: string;
   perf_override_month?: string | null; perf_override_amount?: number | null; perf_override_date?: string | null;
+  benefit_plan?: string | null; plan_start_month?: string | null; // stamp board (lib/benefits.core.ts)
 };
 export type Expense = {
   id: string; family_id: string; card_id: string | null; title: string; amount: number; date: string; category: string; created_by: string;

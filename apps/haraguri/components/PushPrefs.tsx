@@ -4,9 +4,9 @@ import { supabase } from '../lib/supabase';
 import { currentSubscription } from '../lib/push';
 
 // Per-device notification choices, stored on this device's subscription row.
-type Prefs = { messages: boolean; files: boolean; daily: boolean; eve: boolean; ingest: boolean; unread: boolean; budget: boolean; weekly: boolean };
-const LABELS: [keyof Prefs, string][] = [['messages', '새 메시지·사진'], ['daily', '아침 8시 브리핑 (오늘 할 일 · 오늘 쓸 수 있는 돈)'], ['unread', '안 읽은 메시지 리마인드 (2시간 뒤 한 번 더)'], ['budget', '예산 80% · 초과 알림'], ['weekly', '월요일 아침 지난주 요약']];
-const defaults: Prefs = { messages: true, files: true, daily: true, eve: false, ingest: false, unread: true, budget: true, weekly: true };
+type Prefs = { messages: boolean; files: boolean; daily: boolean; eve: boolean; ingest: boolean; unread: boolean; budget: boolean; weekly: boolean; benefit: boolean };
+const LABELS: [keyof Prefs, string][] = [['messages', '새 메시지·사진'], ['daily', '아침 8시 브리핑 (오늘 할 일 · 오늘 쓸 수 있는 돈)'], ['unread', '안 읽은 메시지 리마인드 (2시간 뒤 한 번 더)'], ['budget', '예산 80% · 초과 알림'], ['weekly', '월요일 아침 지난주 요약'], ['benefit', '카드 혜택 도장 (다 찼을 때 · 25일에 남은 도장)']];
+const defaults: Prefs = { messages: true, files: true, daily: true, eve: false, ingest: false, unread: true, budget: true, weekly: true, benefit: true };
 
 export function PushPrefs({ busy, onError }: { busy: boolean; onError: (m: string) => void }) {
   const [endpoint, setEndpoint] = useState('');

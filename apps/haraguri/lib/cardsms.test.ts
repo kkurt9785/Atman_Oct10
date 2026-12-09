@@ -97,7 +97,10 @@ suite('card approval message parsing', () => {
     expect(matchCard(kb, cards)).toBe('a');
     expect(matchCard(parseCardMessage('신한카드 승인 1,000원 10/27 마트', now)!, cards)).toBe('b');
     expect(matchCard(parseCardMessage('현대카드 승인 1,000원 10/27 마트', now)!, cards)).toBeNull();
-    expect(matchCard(parseCardMessage('현대카드 승인 1,000원 10/27 마트', now)!, [cards[0]])).toBe('a');
+    // 2026-12-09: the only card no longer takes another company's approval (현대 → 국민 card), but a card named without a company does.
+    expect(matchCard(parseCardMessage('현대카드 승인 1,000원 10/27 마트', now)!, [cards[0]])).toBeNull();
+    expect(matchCard(parseCardMessage('현대카드 승인 1,000원 10/27 마트', now)!, [card('x', '생활비')])).toBe('x');
+    expect(matchCard(parseCardMessage('마트 1,000원 결제 10/27', now)!, [cards[0]])).toBe('a');
   });
   it('guesses categories only from the allowed list', () => {
     expect(guessCategory('GS25 수원점')).toBe('식비');
@@ -430,5 +433,21 @@ suite('2026-11-16: KakaoTalk keeps card-company notifications only', () => {
     expect(cut!.category).not.toBe('투자');
     expect(guessCategory('주식회사 한빛상사')).not.toBe('투자');
     expect(guessCategory('토스증권 해외주식')).toBe('투자');
+  });
+});
+
+suite('December 2026 notifications', () => {
+  const dec = new Date(2026, 11, 9, 12, 0, 0);
+  it.each(['머니알림\n지금 누르면 최대 20원 받아요.', '실시간 1위\n토스쇼핑 1위 상품을 9090원에 만날 수 있어요'])('a 토스 advert is not a payment: %s', text => {
+    expect(parseCardMessage(`토스 ${text}`, dec)).toBeNull();
+  });
+  it('슈퍼SOL withdrawals are titled by the counterparty, not the app', () => {
+    expect(parseCardMessage('슈퍼SOL 출금\n1,000원 토스페이 입출금(4870)\r\n12.01 09:26', dec)).toMatchObject({ merchant: '토스페이', amount: 1000, date: '2026-12-01', time: '09:26', issuer: '신한', channel: 'bank_transfer', incoming: false });
+  });
+  it('a 슈퍼SOL deposit stays incoming although the account is called 입출금', () => {
+    expect(parseCardMessage('슈퍼SOL 입금\n30,000원 김기한 입출금(4870)\n12.05 10:00', dec)).toMatchObject({ incoming: true, merchant: '김기한' });
+  });
+  it('keeps a real approval that mentions an offer', () => {
+    expect(parseCardMessage('신한카드(0351)승인 김*한 12,000원(일시불)12/09 12:30 백청우칼국수 누적 120,000원 최대 5,000원 받는 이벤트', dec)).toMatchObject({ amount: 12000 });
   });
 });

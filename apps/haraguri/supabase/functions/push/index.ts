@@ -2,8 +2,9 @@
 // Secrets: HOOK_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (supabase secrets set). SUPABASE_* are injected.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { addMonths, benefitBoard, monthEndAlert, type BenefitTx, type PlanCard } from '../_shared/benefits.core.ts';
 
-type Prefs = { messages?: boolean; files?: boolean; daily?: boolean; eve?: boolean; ingest?: boolean; unread?: boolean; budget?: boolean; weekly?: boolean };
+type Prefs = { messages?: boolean; files?: boolean; daily?: boolean; eve?: boolean; ingest?: boolean; unread?: boolean; budget?: boolean; weekly?: boolean; benefit?: boolean };
 type UnreadRow = { family_id: string; family_name: string; entry_id: string | null; occurrence: string | null; room_title: string; unread: number; latest_at: string; latest_body: string | null; latest_author: string | null };
 type Subscription = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; prefs: Prefs | null; quiet_start: number | null; quiet_end: number | null };
 type Kind = keyof Prefs;
@@ -89,6 +90,24 @@ async function onMessage(p: { kind: 'comment' | 'file'; family_id: string; entry
 }
 
 // kind 'daily' (08:00): today's items + overdue. kind 'eve' (20:00): a look at tomorrow.
+// kind 'benefit': a card's benefit group just filled up (sent by ingest) — the whole family pays with that card.
+async function onBenefit(p: { family_id: string; title?: string; body?: string; url?: string }) {
+  const { data: members } = await admin.from('hg_members').select('user_id').eq('family_id', p.family_id);
+  return send(await subscriptionsFor((members ?? []).map(m => m.user_id)), { title: String(p.title ?? '카드 혜택'), body: String(p.body ?? '').slice(0, 180), url: String(p.url ?? '/?tab=money'), tag: 'benefit' }, 'benefit');
+}
+// The 25th, with the morning briefing: stamps still open on a benefit card are discounts the month will not carry over.
+async function monthEndBenefit(familyId: string, memberIds: string[], month: string, today: string) {
+  const { data: cards, error } = await admin.from('hg_cards').select('id,benefit_plan,plan_start_month,excluded_categories,perf_override_month,perf_override_amount,perf_override_date').eq('family_id', familyId).not('benefit_plan', 'is', null);
+  if (error || !cards?.length) return 0; // also before the 2026-12-09 migration, when the column does not exist yet
+  let delivered = 0;
+  for (const card of cards as PlanCard[]) {
+    const { data: txs } = await admin.from('hg_expenses').select('id,date,amount,title,category,card_id,kind,raw_text,created_at,source,canceled_by,qualifying_amount,performance_month').eq('family_id', familyId).eq('card_id', card.id).gte('date', `${addMonths(month, -1)}-01`).limit(3000);
+    const board = benefitBoard(card, (txs ?? []) as BenefitTx[], month, today), msg = board && monthEndAlert(board, today);
+    if (msg) delivered += (await send(await subscriptionsFor(memberIds), { ...msg, url: '/?tab=money', tag: 'benefit' }, 'benefit')).delivered;
+  }
+  return delivered;
+}
+
 async function onDaily(kind: 'daily' | 'eve' = 'daily') {
   const base = kst(); if (kind === 'eve') base.setUTCDate(base.getUTCDate() + 1);
   const today = ymd(base);
@@ -102,6 +121,7 @@ async function onDaily(kind: 'daily' | 'eve' = 'daily') {
       admin.from('hg_members').select('user_id').eq('family_id', family.id),
       kind === 'daily' ? admin.from('hg_budgets').select('month,total').eq('family_id', family.id).lte('month', `${month}-01`).order('month', { ascending: false }).limit(1) : Promise.resolve({ data: [] as { month: string; total: number }[] }),
     ]);
+    if (kind === 'daily' && today.endsWith('-25')) total += await monthEndBenefit(family.id, (members ?? []).map(m => m.user_id), month, today).catch(() => 0);
     // Morning briefing also carries today's allowance (remaining budget ÷ days left), the one number the family checks daily.
     let allowance = '';
     const budget = budgets?.[0]?.total ? Number(budgets[0].total) : 0;
@@ -205,6 +225,7 @@ Deno.serve(async req => {
       : payload.kind === 'unread' ? await onUnread()
       : payload.kind === 'budget' ? await onBudget(payload as Parameters<typeof onBudget>[0])
       : payload.kind === 'weekly' ? await onWeekly()
+      : payload.kind === 'benefit' ? await onBenefit(payload as Parameters<typeof onBenefit>[0])
       : payload.kind === 'ingest' ? await send(await subscriptionsFor([String(payload.user_id)]), { title: String(payload.title ?? 'HARAGURI'), body: String(payload.body ?? ''), url: String(payload.url ?? '/'), tag: 'ingest' }, 'ingest')
       : (payload.kind === 'comment' || payload.kind === 'file') ? await onMessage(payload as Parameters<typeof onMessage>[0]) : { ignored: true };
     return Response.json(result);

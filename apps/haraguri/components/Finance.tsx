@@ -14,6 +14,8 @@ import { suggestCards, type CardSuggestion } from '../lib/cardsuggest';
 import { sameMerchantTargets, suggestCategories } from '../lib/classify';
 import { monthCard } from '../lib/monthcard';
 import { MonthCardView } from './MonthCard';
+import { BenefitBoards } from './BenefitBoard';
+import { PLAN_OPTIONS, planOf } from '../lib/benefits.core';
 import { Report } from '../lib/report';
 import { categoryLabel, matchesPaymentFilter, paymentLabel } from '../lib/payment-display';
 
@@ -133,9 +135,16 @@ export function SmsPaste({cards,initial='',onParsed}:{cards:Card[];initial?:stri
 
 export function CardFields({ card, members }: { card?: Card | null; members: Member[] }) {
   const [cardType,setCardType]=useState(card?.card_type || 'credit');
+  // Picking a plan fills what the product fixes anyway (tiers, what the company leaves out of 실적); the family can still edit them.
+  const fillPlan=(e:React.ChangeEvent<HTMLSelectElement>)=>{const plan=planOf(e.currentTarget.value);const form=e.currentTarget.form;if(!plan||!form)return;
+    const field=(n:string)=>form.elements.namedItem(n) as HTMLInputElement|null;const th=field('performance_thresholds');if(th&&!th.value.trim())th.value=plan.defaults.thresholds.join(', ');
+    form.querySelectorAll<HTMLInputElement>('input[name="excluded_categories"]').forEach(i=>{if(plan.defaults.excluded.includes(i.value))i.checked=true;});
+    const start=field('plan_start_month');if(start&&!start.value)start.value=today().slice(0,7);const basis=form.elements.namedItem('benefit_basis') as HTMLSelectElement|null;if(basis)basis.value='previous_month';};
   return <>
     <label>카드 종류<select name="card_type" value={cardType} onChange={e=>setCardType(e.target.value as 'credit'|'debit')}><option value="credit">신용카드</option><option value="debit">체크카드</option></select></label>
     <label>카드 별칭<input name="name" required maxLength={80} defaultValue={card?.name} placeholder="내 생활비 카드"/></label>
+    <div className="form-grid"><label>혜택 도장판<select name="benefit_plan" defaultValue={card?.benefit_plan || ''} onChange={fillPlan}><option value="">없음</option>{PLAN_OPTIONS.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>카드 사용 등록월<input name="plan_start_month" type="month" defaultValue={card?.plan_start_month?.slice(0,7) || ''}/></label></div>
+    <small className="muted">도장판을 고르면 그 카드의 실적 구간·제외 분류를 채워요. 카드 이름에 카드사(예: 신한)를 넣어야 결제가 이 카드로 붙어요. 등록월과 다음 달은 새 카드 구간으로 봐요.</small>
     <div className="form-grid"><label>사용자<select name="owner_user_id" defaultValue={card?.owner_user_id || ''}><option value="">가족 공용</option>{members.map(m=><option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}</select></label><label>명의자·메모<input name="holder" maxLength={40} defaultValue={card?.holder} placeholder="이름 또는 카드 끝 4자리"/></label></div>
     <label>혜택 실적 구간 (원)<input name="performance_thresholds" defaultValue={card?.performance_thresholds?.join(', ')} placeholder="300000, 500000"/><small className="muted">쉼표로 구분 · 최대 5구간 · 목표가 없으면 비워두세요.</small></label>
     <label>혜택 적용 기준<select name="benefit_basis" defaultValue={card?.benefit_basis || 'previous_month'}><option value="previous_month">전월 실적 → 다음 달 혜택</option><option value="current_month">당월 실적 → 같은 달 혜택</option></select></label>
@@ -245,6 +254,7 @@ export function FinancePanel({entries,onOpenWork,cards,expenses,uid,month,setMon
   // '카드' view: register cards the phone has seen, then performance per card and the daily bars. Nothing here is required reading.
   if(view==='cards') return <>{tabs}
     <CardSuggestStrip suggestions={suggestCards(expenses,cards)} busy={busy} onRegisterCard={onRegisterCard}/>
+    <BenefitBoards cards={cards} expenses={expenses} month={month}/>
     <details className="panel fold" open={showCards} onToggle={e=>setShowCards(e.currentTarget.open)}><summary><h2>카드별 실적 챙기기</h2><small className="muted">{visibleCards.length?`${visibleCards.length}장${visibleCards.length===1?` · 인정 실적 ${money(cardProgress(visibleCards[0],expenses,month).amount)}`:''}`:'카드 없음'}</small></summary><div className="fold-body">
     <div className="section-head"><p className="muted finance-disclaimer">직접 기록한 내역과 설정한 조건으로 계산해요. 실제 카드사 실적·혜택과 차이가 있을 수 있어요.</p><button className="secondary" onClick={onAddCard}>＋ 카드 추가</button></div>
     <div className="card-grid">{visibleCards.map(card=>{
@@ -278,6 +288,7 @@ export function FinancePanel({entries,onOpenWork,cards,expenses,uid,month,setMon
       <div className="payment-tabs" role="group" aria-label="결제 수단 필터">{filterChips.map(([value,label])=><button key={value} aria-pressed={methodFilter===value} onClick={()=>{setMethodFilter(value);setCardId('all');}}>{label}</button>)}</div>
       <div className="finance-toolbar"><label>검색<input aria-label="내역 검색" value={q} onChange={e=>setQ(e.target.value)} placeholder="사용처·메모"/></label><label>사용자 범위<select value={scope} onChange={e=>{setScope(e.target.value);setCardId('all');}}><option value="all">가족 전체</option><option value="mine">내 카드·내 지출</option></select></label><label>카드 선택<select value={cardId} onChange={e=>setCardId(e.target.value)}><option value="all">전체 카드</option>{selectableCards.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
     </div>}
+    <BenefitBoards cards={cards} expenses={expenses} month={month}/>
     <div className="fin-layout"><div className="fin-main">
     <section className="panel ledger"><div className="section-head"><h2>이번 달</h2><div className="payment-tabs mini" role="group" aria-label="내역 보기"><button aria-pressed={layout==='list'} onClick={()=>setLayout('list')}>목록</button><button aria-pressed={layout==='calendar'} onClick={()=>setLayout('calendar')}>달력</button></div><button type="button" className="text-button capture-link" onClick={onCapture} title="카드앱 이용내역 캡처에서 거래 가져오기">📷 캡처 가져오기</button><small className="muted">{rows.length}건</small></div>
       {layout==='calendar'&&<div className="spend-calendar" role="grid" aria-label="날짜별 지출 달력">{weekdayNames.map(w=><div className="weekday" key={w}>{w}</div>)}{Array.from({length:new Date(`${month}-01T12:00:00`).getDay()}).map((_,i)=><div key={`b${i}`}/>)}{daily.map(d=>{const date=`${month}-${String(d.day).padStart(2,'0')}`;return <button type="button" key={d.day} className={`cal-cell ${d.amount?'has':''} ${date===today()?'today':''}`} aria-label={`${date} ${money(d.amount)}`} onClick={()=>{setDayFilter(date);setCatFilter(null);setLayout('list');}}><small>{d.day}</small>{d.amount!==0&&<b>{short(d.amount)}</b>}</button>;})}</div>}
