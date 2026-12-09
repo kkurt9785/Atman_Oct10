@@ -1,0 +1,681 @@
+{
+  "measuredAt": "2026-12-09T06:35:07.057Z",
+  "viewports": [
+    "375x667",
+    "1280x800"
+  ],
+  "results": [
+    {
+      "target": "owner-intro",
+      "who": "owner",
+      "required": true,
+      "url": "https://itdot.co.kr/intro",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/owner-intro-375x667.png",
+      "title": "잇닿 — 월말 근태·급여 정리, 엑셀 없이",
+      "finalUrl": "https://itdot.co.kr/intro",
+      "docHeight": 3586,
+      "headings": [
+        {
+          "text": "월말 근태·급여 정리, 엑셀 없이",
+          "top": 60
+        },
+        {
+          "text": "공고부터 지급 확인까지, 실제 화면으로 보세요",
+          "top": 515
+        }
+      ],
+      "buttons": [
+        {
+          "text": "유형 바꾸기 ▾",
+          "top": 253,
+          "bottom": 297
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 329,
+          "bottom": 377
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 1831,
+        "채용 수수료": 144,
+        "30일 무료": 144,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": 2027,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": 60,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 — 월말 근태·급여 정리, 엑셀 없이",
+        "description": "직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요. 30일 무료, 채용 수수료는 0원이에요. 가입·설치 없이 먼저 시연해 보세요.",
+        "image": "https://itdot.co.kr/og/intro-owner.png"
+      },
+      "keyPhrasesAboveFold": [
+        "채용 수수료",
+        "30일 무료",
+        "월말 근태"
+      ],
+      "clickableAboveFold": 2
+    },
+    {
+      "target": "owner-intro",
+      "who": "owner",
+      "required": true,
+      "url": "https://itdot.co.kr/intro",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/owner-intro-1280x800.png",
+      "title": "잇닿 — 월말 근태·급여 정리, 엑셀 없이",
+      "finalUrl": "https://itdot.co.kr/intro",
+      "docHeight": 3613,
+      "headings": [
+        {
+          "text": "월말 근태·급여 정리, 엑셀 없이",
+          "top": 60
+        },
+        {
+          "text": "공고부터 지급 확인까지, 실제 화면으로 보세요",
+          "top": 515
+        }
+      ],
+      "buttons": [
+        {
+          "text": "유형 바꾸기 ▾",
+          "top": 253,
+          "bottom": 297
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 329,
+          "bottom": 377
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 1857,
+        "채용 수수료": 144,
+        "30일 무료": 144,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": 2054,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": 60,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 — 월말 근태·급여 정리, 엑셀 없이",
+        "description": "직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요. 30일 무료, 채용 수수료는 0원이에요. 가입·설치 없이 먼저 시연해 보세요.",
+        "image": "https://itdot.co.kr/og/intro-owner.png"
+      },
+      "keyPhrasesAboveFold": [
+        "채용 수수료",
+        "30일 무료",
+        "월말 근태"
+      ],
+      "clickableAboveFold": 2
+    },
+    {
+      "target": "worker-start",
+      "who": "worker",
+      "required": true,
+      "url": "https://itdot.co.kr/",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/worker-start-375x667.png",
+      "title": "잇닿 근무자 앱 — 일한 시간, 받을 금액까지 내 폰에서 바로",
+      "finalUrl": "https://itdot.co.kr/",
+      "docHeight": 704,
+      "headings": [
+        {
+          "text": "일한 시간, 받을 금액까지 내 폰에서 바로",
+          "top": 73
+        }
+      ],
+      "buttons": [
+        {
+          "text": "간호사",
+          "top": 321,
+          "bottom": 365
+        },
+        {
+          "text": "조무사",
+          "top": 321,
+          "bottom": 365
+        },
+        {
+          "text": "약사",
+          "top": 321,
+          "bottom": 365
+        },
+        {
+          "text": "약국 사무",
+          "top": 321,
+          "bottom": 365
+        },
+        {
+          "text": "초대 근무 단기·행사 근무 써보기 → 사장님 링크로 연결, 입금까지 바로 확인",
+          "top": 389,
+          "bottom": 471
+        },
+        {
+          "text": "카카오로 시작하기",
+          "top": 556,
+          "bottom": 612
+        },
+        {
+          "text": "초대 링크를 복사해 두셨나요? 붙여넣고 열기 →",
+          "top": 620,
+          "bottom": 664
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": 179,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": 73,
+        "근무자는 무료": 206,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 근무자 앱 — 일한 시간, 받을 금액까지 내 폰에서 바로",
+        "description": "출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요. 근무자는 무료예요.",
+        "image": "https://itdot.co.kr/og/intro-worker.png"
+      },
+      "keyPhrasesAboveFold": [
+        "시간과 금액",
+        "받을 금액",
+        "근무자는 무료"
+      ],
+      "clickableAboveFold": 7
+    },
+    {
+      "target": "worker-start",
+      "who": "worker",
+      "required": true,
+      "url": "https://itdot.co.kr/",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/worker-start-1280x800.png",
+      "title": "잇닿 근무자 앱 — 일한 시간, 받을 금액까지 내 폰에서 바로",
+      "finalUrl": "https://itdot.co.kr/",
+      "docHeight": 804,
+      "headings": [
+        {
+          "text": "일한 시간, 받을 금액까지 내 폰에서 바로",
+          "top": 113
+        }
+      ],
+      "buttons": [
+        {
+          "text": "간호사",
+          "top": 381,
+          "bottom": 425
+        },
+        {
+          "text": "조무사",
+          "top": 381,
+          "bottom": 425
+        },
+        {
+          "text": "약사",
+          "top": 381,
+          "bottom": 425
+        },
+        {
+          "text": "약국 사무",
+          "top": 381,
+          "bottom": 425
+        },
+        {
+          "text": "초대 근무 단기·행사 근무 써보기 → 사장님 링크로 연결, 입금까지 바로 확인",
+          "top": 449,
+          "bottom": 531
+        },
+        {
+          "text": "카카오로 시작하기",
+          "top": 631,
+          "bottom": 687
+        },
+        {
+          "text": "초대 링크를 복사해 두셨나요? 붙여넣고 열기 →",
+          "top": 695,
+          "bottom": 739
+        },
+        {
+          "text": "이용약관",
+          "top": 756,
+          "bottom": 769
+        },
+        {
+          "text": "개인정보처리방침",
+          "top": 756,
+          "bottom": 769
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": 226,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": 113,
+        "근무자는 무료": 253,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 근무자 앱 — 일한 시간, 받을 금액까지 내 폰에서 바로",
+        "description": "출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요. 근무자는 무료예요.",
+        "image": "https://itdot.co.kr/og/intro-worker.png"
+      },
+      "keyPhrasesAboveFold": [
+        "시간과 금액",
+        "받을 금액",
+        "근무자는 무료"
+      ],
+      "clickableAboveFold": 9
+    },
+    {
+      "target": "owner-intro-gig",
+      "who": "owner",
+      "required": false,
+      "url": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/owner-intro-gig-375x667.png",
+      "title": "잇닿 — 단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+      "finalUrl": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "docHeight": 3676,
+      "headings": [
+        {
+          "text": "단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+          "top": 60
+        },
+        {
+          "text": "초대부터 지급 확인까지, 근무자 화면으로 보세요",
+          "top": 515
+        }
+      ],
+      "buttons": [
+        {
+          "text": "유형 바꾸기 ▾",
+          "top": 253,
+          "bottom": 297
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 329,
+          "bottom": 377
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 1831,
+        "채용 수수료": 2710,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 144,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": 60,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 — 단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+        "description": "초대 링크를 보내면 근무자가 수락하고 출근하기로 기록돼요. 근무자 10명까지 기간 제한 없이 무료예요. 가입·설치 없이 먼저 시연해 보세요.",
+        "image": "https://itdot.co.kr/og/intro-gig.png"
+      },
+      "keyPhrasesAboveFold": [
+        "기간 제한 없이",
+        "단톡·엑셀"
+      ],
+      "clickableAboveFold": 2
+    },
+    {
+      "target": "owner-intro-gig",
+      "who": "owner",
+      "required": false,
+      "url": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/owner-intro-gig-1280x800.png",
+      "title": "잇닿 — 단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+      "finalUrl": "https://itdot.co.kr/intro?role=admin&kind=gigworker",
+      "docHeight": 3639,
+      "headings": [
+        {
+          "text": "단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+          "top": 60
+        },
+        {
+          "text": "초대부터 지급 확인까지, 근무자 화면으로 보세요",
+          "top": 491
+        }
+      ],
+      "buttons": [
+        {
+          "text": "유형 바꾸기 ▾",
+          "top": 229,
+          "bottom": 273
+        },
+        {
+          "text": "설치 없이 시연하기 →",
+          "top": 305,
+          "bottom": 353
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": 1833,
+        "채용 수수료": 2672,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 144,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": 60,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 — 단기·행사 근무 출퇴근·지급, 단톡·엑셀 없이",
+        "description": "초대 링크를 보내면 근무자가 수락하고 출근하기로 기록돼요. 근무자 10명까지 기간 제한 없이 무료예요. 가입·설치 없이 먼저 시연해 보세요.",
+        "image": "https://itdot.co.kr/og/intro-gig.png"
+      },
+      "keyPhrasesAboveFold": [
+        "기간 제한 없이",
+        "단톡·엑셀"
+      ],
+      "clickableAboveFold": 2
+    },
+    {
+      "target": "admin-demo",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/demo",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/admin-demo-375x667.png",
+      "title": "잇닿 관리자 앱 — 영상 보고 바로 설치",
+      "finalUrl": "https://admin.itdot.co.kr/demo",
+      "docHeight": 1354,
+      "headings": [
+        {
+          "text": "잇닿 관리자",
+          "top": 20
+        },
+        {
+          "text": "1 영상으로 먼저 보기",
+          "top": 88
+        },
+        {
+          "text": "2 관리자 앱 설치",
+          "top": 502
+        }
+      ],
+      "buttons": [],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 관리자 앱",
+        "description": "영상 보고 바로 설치해요",
+        "image": "https://admin.itdot.co.kr/og/demo.png"
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 0
+    },
+    {
+      "target": "admin-demo",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/demo",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/admin-demo-1280x800.png",
+      "title": "잇닿 관리자 앱 — 영상 보고 바로 설치",
+      "finalUrl": "https://admin.itdot.co.kr/demo",
+      "docHeight": 1076,
+      "headings": [
+        {
+          "text": "잇닿 관리자",
+          "top": 20
+        },
+        {
+          "text": "1 영상으로 먼저 보기",
+          "top": 88
+        },
+        {
+          "text": "2 관리자 앱 설치",
+          "top": 568
+        }
+      ],
+      "buttons": [],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": null,
+        "버튼 몇 번": null,
+        "채용 수수료": null,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": null,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 관리자 앱",
+        "description": "영상 보고 바로 설치해요",
+        "image": "https://admin.itdot.co.kr/og/demo.png"
+      },
+      "keyPhrasesAboveFold": [],
+      "clickableAboveFold": 0
+    },
+    {
+      "target": "admin-login",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/login",
+      "size": "375x667",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/admin-login-375x667.png",
+      "title": "잇닿 관리자 — 사업장 운영",
+      "finalUrl": "https://admin.itdot.co.kr/login",
+      "docHeight": 1023,
+      "headings": [
+        {
+          "text": "인력 관리, 전화·엑셀 없이",
+          "top": 104
+        }
+      ],
+      "buttons": [
+        {
+          "text": "카카오로 시작하기",
+          "top": 228,
+          "bottom": 276
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": 104,
+        "버튼 몇 번": 148,
+        "채용 수수료": 184,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 467,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 관리자 — 월말 근태·급여 정리, 엑셀 없이",
+        "description": "직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요. 30일 무료, 채용 수수료는 0원이에요.",
+        "image": "https://itdot.co.kr/og/intro-owner.png"
+      },
+      "keyPhrasesAboveFold": [
+        "전화·엑셀",
+        "버튼 몇 번",
+        "채용 수수료",
+        "기간 제한 없이"
+      ],
+      "clickableAboveFold": 1
+    },
+    {
+      "target": "admin-login",
+      "who": "owner",
+      "required": false,
+      "url": "https://admin.itdot.co.kr/login",
+      "size": "1280x800",
+      "status": 200,
+      "errors": [],
+      "screenshot": "/Users/kihankim/atman/docs/review/2026-12-09-4/shots/marketing/admin-login-1280x800.png",
+      "title": "잇닿 관리자 — 사업장 운영",
+      "finalUrl": "https://admin.itdot.co.kr/login",
+      "docHeight": 1019,
+      "headings": [
+        {
+          "text": "인력 관리, 전화·엑셀 없이",
+          "top": 142
+        }
+      ],
+      "buttons": [
+        {
+          "text": "카카오로 시작하기",
+          "top": 292,
+          "bottom": 340
+        },
+        {
+          "text": "병원 W여성병원",
+          "top": 672,
+          "bottom": 728
+        },
+        {
+          "text": "약국 수원 온누리약국",
+          "top": 672,
+          "bottom": 728
+        },
+        {
+          "text": "요양병원 수원요양병원",
+          "top": 736,
+          "bottom": 792
+        },
+        {
+          "text": "단기·행사 근태 팝업스토어",
+          "top": 736,
+          "bottom": 792
+        }
+      ],
+      "cutButtons": [],
+      "phraseY": {
+        "전화·엑셀": 142,
+        "버튼 몇 번": 186,
+        "채용 수수료": 222,
+        "30일 무료": null,
+        "한 달 무료": null,
+        "기간 제한 없이": 499,
+        "결원은 전화 대신": null,
+        "시간과 금액": null,
+        "소개": null,
+        "월말 근태": null,
+        "전화 대신 승인": null,
+        "단톡·엑셀": null,
+        "받을 금액": null,
+        "근무자는 무료": null,
+        "번호 교환 없이": null
+      },
+      "og": {
+        "title": "잇닿 관리자 — 월말 근태·급여 정리, 엑셀 없이",
+        "description": "직원이 출근하기·퇴근하기만 누르면 월 근태와 지급 금액이 계산돼 있어요. 30일 무료, 채용 수수료는 0원이에요.",
+        "image": "https://itdot.co.kr/og/intro-owner.png"
+      },
+      "keyPhrasesAboveFold": [
+        "전화·엑셀",
+        "버튼 몇 번",
+        "채용 수수료",
+        "기간 제한 없이"
+      ],
+      "clickableAboveFold": 5
+    }
+  ]
+}
