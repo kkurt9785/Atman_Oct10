@@ -43,8 +43,8 @@ const DPLUS: Plan = {
   thresholds: [400000, 800000, 1200000, 1800000],
   defaults: { thresholds: [400000, 800000, 1200000, 1800000], excluded: ['관리비', '세금', '상품권'] },
   groups: [
-    { id: 'time', label: '점심·카페·편의점·배달', caps: [5000, 10000, 15000, 20000], unit: 1000, hint: '1만 원 이상 · 07~15시 음식점·카페 6곳 / 18~22시 편의점·배달앱' },
-    { id: 'daily', label: '마트·온라인·올리브영', caps: [15000, 25000, 35000, 50000], unit: 5000, hint: '5만 원 이상 · 이마트·롯데마트·쿠팡·올리브영·다이소 (주유·병원은 5%)' },
+    { id: 'time', label: '점심·카페·편의점·배달', caps: [5000, 10000, 15000, 20000], unit: 1000, hint: '건당 1만 원까지 10%(최대 1,000원) · 07~15시 음식점·카페 6곳 / 18~22시 편의점·배달앱' },
+    { id: 'daily', label: '마트·온라인·올리브영', caps: [15000, 25000, 35000, 50000], unit: 5000, hint: '건당 5만 원까지 10%(최대 5,000원) · 이마트·롯데마트·쿠팡·올리브영·다이소 (주유·병원은 5%)' },
     { id: 'monthly', label: '자동납부·구독', caps: [5000, 10000, 15000, 20000], unit: null, hint: '가스·통신 자동납부 10% · 넷플릭스 등 구독 20%' },
   ],
   // The first area whose merchant test passes decides; its hours and counts then apply (a 스타벅스 at 16시 earns nothing,
