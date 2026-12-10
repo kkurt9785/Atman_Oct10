@@ -1,0 +1,42 @@
+{
+  "note": "아이폰 '하라구리 알림 수집' 단축어 트리거에 미리 넣는 공개 앱 목록. 작성자 개인 선택이 아니라 국내 카드·은행·간편결제 앱 고정 목록이다. bundle 은 App Store 조회(2026-12-10, kr), team 은 기존 iCloud 템플릿 또는 각 회사 도메인의 Apple 앱 연결 파일(app-site-association.cdn-apple.com)에서 찾은 값이고, 못 찾은 앱은 null 이다(팀 ID 없이도 트리거가 듣는지는 아이폰 시험 전).",
+  "apps": [
+    { "group": "카드", "name": "신한카드", "bundle": "com.shinhancard.MobilePay", "team": "C7B287ZSCQ", "source": "template" },
+    { "group": "카드", "name": "삼성카드", "bundle": "com.samsungcard.mpocket", "team": "J4U5JHH66D", "source": "template" },
+    { "group": "카드", "name": "모니모", "bundle": "com.samsungCard.samsungCard", "team": "7329E45VGT", "source": "aasa:monimo.com" },
+    { "group": "카드", "name": "현대카드", "bundle": "com.hyundaicard.hcappcard", "team": "68ZX3DL868", "source": "aasa:hyundaicard.com" },
+    { "group": "카드", "name": "KB Pay", "bundle": "com.kbcard.cxh.appcard", "team": null, "source": null },
+    { "group": "카드", "name": "디지로카", "bundle": "com.lottecard.appcard", "team": null, "source": null },
+    { "group": "카드", "name": "하나Pay", "bundle": "com.hanaskcard.paycli", "team": null, "source": null },
+    { "group": "카드", "name": "우리WON카드", "bundle": "com.wooricard.wcard", "team": null, "source": null },
+    { "group": "카드", "name": "페이북", "bundle": "com.kvp.mobileisp", "team": null, "source": null },
+    { "group": "카드", "name": "NH pay", "bundle": "com.nonghyup.card.NHAllonePay", "team": "HTG2BR2LYD", "source": "template" },
+    { "group": "카드", "name": "IBK카드", "bundle": "com.ibk.ios.cdp", "team": null, "source": null },
+
+    { "group": "은행", "name": "신한 슈퍼SOL", "bundle": "com.shinhan.sbank", "team": "66UW797TRG", "source": "template" },
+    { "group": "은행", "name": "KB스타뱅킹", "bundle": "com.kbstar.kbbank", "team": "8MX8HQ493Q", "source": "aasa:kbstar.com" },
+    { "group": "은행", "name": "우리WON뱅킹", "bundle": "com.wooribank.smart.npib", "team": "BTKTP2DU8J", "source": "template" },
+    { "group": "은행", "name": "하나원큐", "bundle": "com.hanabank.oqf", "team": null, "source": null },
+    { "group": "은행", "name": "NH올원뱅크", "bundle": "com.nonghyup.nhallonebank", "team": "HTG2BR2LYD", "source": "template" },
+    { "group": "은행", "name": "NH스마트뱅킹", "bundle": "com.nonghyup.newsmartbanking", "team": null, "source": null },
+    { "group": "은행", "name": "i-ONE Bank", "bundle": "com.ibk.ios.ionebank", "team": null, "source": null },
+    { "group": "은행", "name": "카카오뱅크", "bundle": "com.kakaobank.channel", "team": null, "source": null },
+    { "group": "은행", "name": "케이뱅크", "bundle": "com.kbankwith.smartbank", "team": "35EB5UU9DJ", "source": "aasa:m.kbanknow.com" },
+    { "group": "은행", "name": "수협뱅크개인", "bundle": "com.suhyup.psmb", "team": "4V6QU7J9DJ", "source": "template" },
+    { "group": "은행", "name": "MG더뱅킹", "bundle": "com.kfcc.banking", "team": null, "source": null },
+    { "group": "은행", "name": "우체국뱅킹", "bundle": "com.epost.psf.sd", "team": null, "source": null },
+    { "group": "은행", "name": "iM뱅크", "bundle": "kr.co.dgb.real.mbanking", "team": null, "source": null },
+    { "group": "은행", "name": "BNK부산은행", "bundle": "com.busanbank.mbp", "team": null, "source": null },
+    { "group": "은행", "name": "BNK경남은행", "bundle": "com.knb.psb", "team": null, "source": null },
+    { "group": "은행", "name": "광주은행", "bundle": "com.kjbank.isb.pbanking", "team": null, "source": null },
+    { "group": "은행", "name": "전북은행", "bundle": "kr.co.jbbank.privatebank", "team": null, "source": null },
+    { "group": "은행", "name": "SC제일은행", "bundle": "com.scbank.ma30", "team": null, "source": null },
+
+    { "group": "간편결제", "name": "토스", "bundle": "com.vivarepublica.cash", "team": "M52962S5XJ", "source": "template" },
+    { "group": "간편결제", "name": "카카오페이", "bundle": "com.kakaopay.payapp.store", "team": "3RGHB45N5N", "source": "aasa:link.kakaopay.com" },
+    { "group": "간편결제", "name": "네이버페이", "bundle": "com.naverfin.payapp", "team": "4DJUQPMVVD", "source": "template" },
+    { "group": "간편결제", "name": "페이코", "bundle": "com.nhnent.TOASTPAY", "team": "32H93D7PFQ", "source": "aasa:payco.com" },
+
+    { "group": "메신저", "name": "카카오톡", "bundle": "com.iwilab.KakaoTalk", "team": "L75WVXX68A", "source": "template" }
+  ]
+}
