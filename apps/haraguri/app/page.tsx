@@ -452,6 +452,19 @@ export default function Home() {
     for (const r of [a, c, s]) if (r.error) throw r.error;
     return { ...local, attachments: a.count ?? 0, comments: c.count ?? 0, shared: s.count ?? 0 };
   }
+  // Any member of the family may delete a to-do (decided 2026-12-13; the DB policy family_delete matches). Links that block the
+  // delete are checked before asking, so nobody confirms a delete that then fails. .select() makes a refused delete visible.
+  function deleteEntry(entry: Entry) {
+    run(async () => {
+      const links = await entryLinks(entry.id);
+      if (links.attachments || links.expenses || links.shared) throw new Error('사진·지출·공유 대화가 연결된 일은 삭제할 수 없어요. 연결을 먼저 풀어 주세요.');
+      const who = entry.created_by === uid ? '' : `${name(entry.created_by)}님이 만든 일이에요. `;
+      if (!window.confirm(`${who}'${entry.title}' 일정과 반복 회차의 대화·확인 기록을 모두 삭제할까요?`)) return;
+      if (demo) { setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== entry.id), receipts: d.receipts.filter(r => r.entry_id !== entry.id) })); setDemoRooms(d => ({ ...d, comments: d.comments.filter(c => c.entry_id !== entry.id) })); }
+      else { const r = await supabase!.from('hg_entries').delete().eq('id', entry.id).select('id'); if (r.error) throw r.error; if (!r.data?.length) throw new Error('삭제하지 못했어요. 새로고침 후 다시 시도해 주세요.'); await load(); }
+      setSelected(null);
+    });
+  }
   function openEntryEdit(entry: Entry) {
     run(async () => {
       const links = await entryLinks(entry.id);
@@ -809,7 +822,7 @@ export default function Home() {
     </Modal>}
     {selected && !form && <Modal title={selected.entry.title} close={()=>{if(!busy)setSelected(null);}}>
       <div className="detail work-detail">{error&&<p role="alert" className="error banner">{error}</p>}
-        <div className="detail-tools"><button className="text-button" onClick={e=>e.currentTarget.closest('dialog')?.querySelector('.chat-room')?.scrollIntoView({block:'start',behavior:'smooth'})}>대화 바로가기 ↓</button><button className="text-button" disabled={busy} onClick={()=>openEntryEdit(selected.entry)}>✎ 수정</button></div><div className="detail-meta">{selected.date} · {repeatLabel[selected.entry.repeat]} · {selected.entry.assignee?name(selected.entry.assignee):'함께'}</div>
+        <div className="detail-tools"><button className="text-button" onClick={e=>e.currentTarget.closest('dialog')?.querySelector('.chat-room')?.scrollIntoView({block:'start',behavior:'smooth'})}>대화 바로가기 ↓</button><button className="text-button" disabled={busy} onClick={()=>openEntryEdit(selected.entry)}>✎ 수정</button><button className="text-button danger" disabled={busy} onClick={()=>deleteEntry(selected.entry)}>삭제</button></div><div className="detail-meta">{selected.date} · {repeatLabel[selected.entry.repeat]} · {selected.entry.assignee?name(selected.entry.assignee):'함께'}</div>
         <p className="body-copy">{selected.entry.body || '함께 이야기하며 내용을 채워보세요.'}</p>
         <div className="work-money"><span>예상 금액<strong>{money(selected.entry.expected_amount || 0)}</strong></span><span>연결된 실제 지출<strong>{money(workExpenses(data.expenses,selected).reduce((sum,e)=>sum+Number(e.amount),0))}</strong></span></div>
         {selected.entry.kind==='purchase'&&<label>구매 진행<select aria-label="구매 진행" value={selected.entry.purchase_state || 'discussing'} disabled={busy} onChange={e=>run(()=>update('entries','hg_entries',selected.entry.id,{purchase_state:e.target.value}))}>{Object.entries(purchaseStates).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><small className="muted">구매 완료로 바꿔도 지출이 자동 생성되지 않아요. 실제 결제를 아래에 연결하세요.</small></label>}
@@ -820,11 +833,6 @@ export default function Home() {
         <div className="work-expense-actions"><button className="secondary" onClick={()=>openExpense(null,selected)}>＋ 결제·환불 기록</button><label>기존 지출 연결<select aria-label="기존 지출 연결" value="" disabled={busy} onChange={e=>{const id=e.target.value;if(id)run(()=>update('expenses','hg_expenses',id,{entry_id:selected.entry.id,occurrence:selected.date}));}}><option value="">이미 입력한 지출 선택</option>{data.expenses.filter(e=>e.kind!=='income'&&e.kind!=='transfer'&&e.created_by===uid&&!e.entry_id).map(e=><option key={e.id} value={e.id}>{e.date} · {e.title} · {money(e.amount)}</option>)}</select></label></div>
         {!isClosed(data.rooms,selected)&&looksFinished(selected.entry,selected.date,data.receipts)&&!dismissedFinish.has(`${selected.entry.id}|${selected.date}`)&&<div className="finish-banner" role="status"><p>{selected.entry.kind==='purchase'?'구매가 마무리됐어요.':'이 일이 끝났어요.'} 대화를 종료하면 사진·문서는 정리되고 글은 남아요.</p><button className="primary" disabled={busy} onClick={()=>run(()=>closeRoom(selected))}>대화 종료</button><button className="text-button" onClick={()=>setDismissedFinish(d=>new Set(d).add(`${selected.entry.id}|${selected.date}`))}>나중에</button></div>}
         <Chat key={`${selected.entry.id}-${selected.date}`} room={selected} unreadCount={unreadMap[`${selected.entry.id}:${selected.date}`]||0} state={roomState(data.rooms,selected)} comments={detail.comments} attachments={detail.attachments} hasMore={detail.hasMore} loadingOlder={detail.loading} loadError={detail.error} onOlder={detail.loadOlder} entries={data.entries} uid={uid} name={name} busy={busy} sync={sync} onOpen={(entry,date)=>setSelected({entry,date})} onSend={(body,replyTo)=>run(()=>sendComment({family_id:family.id,entry_id:selected.entry.id,occurrence:selected.date,body,created_by:uid,reply_to:replyTo??null}))} {...socialFor(selected,detailSocialLive)} othersCount={Math.max(0,data.members.length-1)} onReact={(id,e)=>run(()=>react(id,e))} onPin={id=>run(()=>pinMessage(selected,id))} onUnpin={()=>run(()=>unpin(selected))} onPhotoUrl={photoUrl} onSearch={searchMessages} onJump={jumpToHit} highlightId={highlightId} onEdit={(id,body)=>run(()=>editComment(id,body))} onDelete={id=>run(()=>deleteComment(id))} onUpload={files=>run(()=>upload(files))} onFile={file=>run(()=>openFile(file))} onClose={()=>run(()=>closeRoom(selected))} onReopen={()=>run(()=>reopenRoom(selected))}/>
-        {selected.entry.created_by===uid&&<button className="text-button danger" disabled={busy} onClick={()=>{if(!window.confirm('이 일과 반복 회차의 대화·확인 기록을 모두 삭제할까요?'))return;run(async()=>{
-          const links=await entryLinks(selected.entry.id);
-          if(links.attachments||links.expenses||links.shared)throw new Error('사진·지출·공유 대화가 연결된 일은 삭제할 수 없어요.');
-          if(demo){setData(d=>({...d,entries:d.entries.filter(e=>e.id!==selected.entry.id),receipts:d.receipts.filter(r=>r.entry_id!==selected.entry.id)}));setDemoRooms(d=>({...d,comments:d.comments.filter(c=>c.entry_id!==selected.entry.id)}));}else{const r=await supabase!.from('hg_entries').delete().eq('id',selected.entry.id);if(r.error)throw r.error;await load();}setSelected(null);
-        });}}>일정 전체 삭제</button>}
       </div>
     </Modal>}
   </div>;
