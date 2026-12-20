@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { InstallAppButton } from '@/components/InstallAppButton';
+import { BusinessInfo } from '@/components/legal/BusinessInfo';
 
 export const metadata: Metadata = {
   title: '간호사·약사 단기근무 시작하기 | 잇닿',
@@ -83,6 +84,6 @@ export default function WorkerIntroPage() {
 
     <section className="px-6"><div className="rounded-card bg-ink px-5 py-7 text-center"><p className="text-[17px] font-extrabold text-white">내 지역 근무를 받아볼까요?</p><p className="mt-2 text-[13px] leading-5 text-white/70">프로필을 등록하면 조건에 맞는 새 공고와 근무 상태를 한 곳에서 확인할 수 있어요.</p><div className="mt-5"><InstallAppButton label="잇닿 근무자 앱 설치" dark /></div><Link href="/onboarding" className="mt-2 flex h-12 items-center justify-center rounded-btn bg-primary text-[15px] font-extrabold text-white">설치 없이 근무자로 시작하기</Link><Link href="/demo" className="mt-2 flex h-11 items-center justify-center rounded-btn bg-white/10 text-[14px] font-bold text-white">가입 없이 시연으로 둘러보기</Link></div></section>
 
-    <footer className="px-6 pb-4 pt-9 text-[11px] leading-5 text-tertiary">잇닿(itdot.co.kr) · 케셰르 · 대표 김기한 · 사업자등록번호 481-44-01177<br />경기도 수원시 권선구 경수대로 224<br />잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공합니다.</footer>
+    <footer className="px-6 pb-4 pt-9 text-[11px] leading-5 text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공합니다.</p></footer>
   </main>;
 }

@@ -15,7 +15,7 @@ node scripts/capture_demo_screens.mjs public-live
 node scripts/capture_demo_screens.mjs worker-gig-live
 #    인트로 프레임: /gig/demo 아래쪽 영상 포스터가 같이 찍히므로 '영상으로 보기' 위에서 자른다(2x 기준 780×1090)
 ffmpeg -y -i /private/tmp/atman-video-public-live/03-gig-demo.png -vf crop=780:1090:0:0 /private/tmp/atman-video-worker-gig-live/00-gig-intro.png
-# 3) 병원 관리자(sales-demo-1 · W여성병원) — 방문자와 같은 공개 시연 입구(admin /api/demo-login)로 로그인. 초기화 없음.
+# 3) 병원 관리자(sales-demo-1 · 잇닿 여성병원) — 방문자와 같은 공개 시연 입구(admin /api/demo-login)로 로그인. 초기화 없음.
 #    /attendance-qr 를 열면 시연 사업장 QR 이 새로 발급된다(시연 데이터만)
 node scripts/capture_demo_screens.mjs admin-live
 #    첫 장면(/intro 상단)은 '먼저 소개 영상 보기' 줄 위에서 자른다(2x 기준 780×1470) — 영상 길이 문구가 프레임에 남지 않게

@@ -10,6 +10,7 @@ import { Wordmark } from '@/components/brand/BrandMark';
 import { KakaoGlyph, startKakaoLogin } from '@/lib/kakao-login';
 import { DEMO_LOGIN_ENABLED, MEDICAL_DEMOS, openDemoSession } from '@/lib/demo-session';
 import { InviteLinkPaste } from '@/components/invite/InviteLinkPaste';
+import { BusinessInfo } from '@/components/legal/BusinessInfo';
 
 // 첫 화면은 가입 버튼 하나. 두 쓰임새(근무 찾기 = 병원·약국 직군, 초대 근무 = 단기·행사 근무) 카드는 누르면 그 시연이 바로 열린다.
 // 시연 로그인이 꺼진 배포에서는 카드가 설명만 남는다.
@@ -68,7 +69,7 @@ function RootInner() {
 
   if (!signedOut) return <WorkerEntrySkeleton />;
 
-  return <main className="min-h-screen bg-white px-5 pb-8 pt-[max(32px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
+  return <main className="min-h-screen bg-white px-5 pb-5 pt-[max(32px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
     <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-md flex-col">
       <div className="flex flex-col items-center pt-3 text-center [@media(max-height:700px)]:pt-0">
         <Wordmark size={34} />
@@ -113,6 +114,9 @@ function RootInner() {
         <InviteLinkPaste triggerClassName="h-11 w-full text-[13px] font-bold text-sub" trigger={<>초대 링크를 복사해 두셨나요? <span className="text-primary">붙여넣고 열기 →</span></>} />
       </div>
       <p className="mt-4 [@media(max-height:700px)]:mt-2 text-center text-[11px] text-tertiary">계속하면 <Link href="/legal/terms" className="underline">이용약관</Link>과 <Link href="/legal/privacy" className="underline">개인정보처리방침</Link>에 동의하게 돼요</p>
+      {/* 주소만 치고 들어온 사람(심사자 포함)도 누가 운영하는지 이 화면에서 보게 — 누를 곳은 늘리지 않고 글자만.
+          세 줄(42px)이 들어가도 390×844 에서 스크롤이 생기지 않게 아래 여백을 32 → 20 으로 줄였다. */}
+      <BusinessInfo className="mt-2 text-center text-[10.5px] leading-[14px] text-tertiary [word-break:keep-all]" />
     </div>
   </main>;
 }

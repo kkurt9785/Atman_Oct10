@@ -19,9 +19,9 @@ function openInExternalBrowser() {
 
 // 시연용 계정. 노출 여부는 NEXT_PUBLIC_ENABLE_DEMO_LOGIN으로 빌드 시 결정된다.
 const DEMO_ACCOUNTS = [
-  { key: 'hospital', email: 'sales-demo-1@demo.atman.co.kr', label: '병원', detail: 'W여성병원' },
-  { key: 'pharmacy', email: 'sales-demo-2@demo.atman.co.kr', label: '약국', detail: '수원 온누리약국' },
-  { key: 'care', email: 'sales-demo-3@demo.atman.co.kr', label: '요양병원', detail: '수원요양병원' },
+  { key: 'hospital', email: 'sales-demo-1@demo.atman.co.kr', label: '병원', detail: '잇닿 여성병원' },
+  { key: 'pharmacy', email: 'sales-demo-2@demo.atman.co.kr', label: '약국', detail: '잇닿 약국' },
+  { key: 'care', email: 'sales-demo-3@demo.atman.co.kr', label: '요양병원', detail: '잇닿 요양병원' },
   { key: 'gigworker', email: 'sales-demo-1@demo.atman.co.kr', label: '단기·행사 근태', detail: '팝업스토어', demoKind: 'gigworker' },
 ];
 

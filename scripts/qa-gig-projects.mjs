@@ -18,7 +18,7 @@ const plus = (d) => new Date(Date.now() + 9 * 3600e3 + d * 86400e3).toISOString(
 let projectId = '', staffId = '', worker = null, workerId = null, workerEmail = '', workerPhone = '';
 
 try {
-  const { data: hospital } = await service.from('facilities').select('id,name,facility_type').eq('name', 'W여성병원').eq('is_demo', true).is('deleted_at', null).maybeSingle();
+  const { data: hospital } = await service.from('facilities').select('id,name,facility_type').eq('business_registration_number', 'DEMO-TARGET-0001').eq('is_demo', true).is('deleted_at', null).maybeSingle();
   expect(Boolean(hospital?.id) && hospital.facility_type !== 'gigworker', `병원 데모 사업장 확보 (${hospital?.name})`);
 
   // 이 사업장에 아직 연결되지 않은 데모 워커를 먼저 고른다. 같은 번호로 근무자를 등록해도 자동 연결되면 안 된다.

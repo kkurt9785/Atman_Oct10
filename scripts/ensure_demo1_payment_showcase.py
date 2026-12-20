@@ -60,7 +60,7 @@ if not user:
     raise RuntimeError("worker-demo-1 auth user not found")
 
 worker = one("/rest/v1/workers?auth_user_id=eq." + user["id"] + "&select=id,name", "demo worker")
-facility = one("/rest/v1/facilities?name=eq." + urllib.parse.quote("W여성병원") + "&is_demo=eq.true&is_active=eq.true&select=id,name", "W여성병원")
+facility = one("/rest/v1/facilities?business_registration_number=eq.DEMO-TARGET-0001&is_demo=eq.true&is_active=eq.true&select=id,name", "W여성병원")
 
 today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
 shift_path = "/rest/v1/shifts?facility_id=eq." + facility["id"] + "&notes=eq.DEMO-1-PAYMENT-SHOWCASE&select=id"

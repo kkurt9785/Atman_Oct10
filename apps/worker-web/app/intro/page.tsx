@@ -5,6 +5,7 @@ import { DemoSharePanel } from './DemoSharePanel';
 import { DemoSelectionProvider, SelectedDemoActions } from './DemoSelection';
 import { ForGigKind } from './ForGigKind';
 import { introMeta, parseDemoSelection } from './demo-selection-params';
+import { BusinessInfo } from '@/components/legal/BusinessInfo';
 
 type IntroSearchParams = Promise<{ role?: string | string[]; kind?: string | string[] }>;
 
@@ -329,11 +330,8 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
       </section>
 
       <footer className="px-6 pb-12 pt-2">
-        <p className="text-[11px] leading-5 text-tertiary">
-          잇닿(itdot.co.kr) · 케셰르 · 대표 김기한 · 사업자등록번호 481-44-01177
-          <br />
-          경기도 수원시 권선구 경수대로 224
-          <br />
+        <BusinessInfo className="text-[12px] leading-5 text-sub [word-break:keep-all]" />
+        <p className="mt-2 text-[11px] leading-5 text-tertiary">
           잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공하며, 특정 구인자와 구직자를
           직접 연결·추천하지 않으며 채용 성사에 연동된 수수료를 받지 않습니다.
         </p>

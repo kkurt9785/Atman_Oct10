@@ -146,7 +146,7 @@ try:
     other_token, _ = login("worker-demo-2@demo.atman.co.kr")
     admin_token, admin_uid = login("sales-demo-1@demo.atman.co.kr")
     worker = get_one("/rest/v1/workers?auth_user_id=eq." + worker_uid + "&select=id", "worker")
-    facility = get_one("/rest/v1/facilities?name=eq." + urllib.parse.quote("W여성병원") + "&is_demo=eq.true&select=id", "facility")
+    facility = get_one("/rest/v1/facilities?business_registration_number=eq.DEMO-TARGET-0001&is_demo=eq.true&select=id", "facility")
 
     # Persistent demo readiness: the login identity, accepted application and chat must stay connected.
     demo_chat_shift = get_one("/rest/v1/shifts?facility_id=eq." + facility["id"] + "&notes=eq.DEMO-1-CHAT-SHOWCASE&select=id,matched_worker_id,status", "demo chat shift")

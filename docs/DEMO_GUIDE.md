@@ -14,7 +14,7 @@
 
 | 화면 | 여는 법 | 계정·현장 |
 |---|---|---|
-| 사장님 | `admin.itdot.co.kr/login?demo=gigworker` → 바로 열림 (또는 `/login` → '단기·행사 근태 · 팝업스토어' 1탭) | sales-demo-1 · '잇닿 팝업스토어 데모'(수원시청역 팝업 행사장). 병원 시연과 같은 계정이라 헤더 사업장 전환기에 W여성병원도 보인다 |
+| 사장님 | `admin.itdot.co.kr/login?demo=gigworker` → 바로 열림 (또는 `/login` → '단기·행사 근태 · 팝업스토어' 1탭) | sales-demo-1 · '잇닿 팝업스토어 데모'(수원시청역 팝업 행사장). 병원 시연과 같은 계정이라 헤더 사업장 전환기에 잇닿 여성병원도 보인다 |
 | 근무자 | `itdot.co.kr/gig/demo` → '시연 계정으로 시작' → 초대 확인 → **초대 수락** → 오늘 근무 **출근하기**(1초 길게) | worker-gig-demo(공용). 이미 수락된 상태면 바로 근무 화면 |
 | 사장님께 남길 QR | `itdot.co.kr/intro?role=admin&kind=gigworker` (단기·행사가 골라진 채 열림 — 영상·장점 4개·요금 한 줄도 단기 기준) | 그냥 `/intro` 는 병원·의원이 골라져 병원 영상·병원 장점이 나온다. 관리자 `/login` → '시연 링크 보내기 · 앱 설치' → **'단기·행사 사장님용'**을 누르면 이 주소의 QR·링크(`?mode=gigworker`로 들어오면 처음부터 골라져 있음) |
 
@@ -28,11 +28,11 @@
 
 | 용도 | 계정 | 비고 |
 |---|---|---|
-| 병원 관리자 | sales-demo-**1**@demo.atman.co.kr | W여성병원(**광주 광산구**) · super · 근무자 짝은 worker-demo-1(광주 RN) → 공고는 **간호사(RN)**로 |
+| 병원 관리자 | sales-demo-**1**@demo.atman.co.kr | 잇닿 여성병원(**광주 광산구**) · super · 근무자 짝은 worker-demo-1(광주 RN) → 공고는 **간호사(RN)**로 |
 | 약국 관리자 | sales-demo-**2**@demo.atman.co.kr | 수원 온누리 데모약국 · super · 근무자 짝은 worker-demo-6(약사) |
-| 요양병원 관리자 | sales-demo-**3**@demo.atman.co.kr | 수원요양병원 · super · 근무자 짝은 worker-demo-5(수원 영통 NA) → 공고는 **간호조무사(NA)**로 |
+| 요양병원 관리자 | sales-demo-**3**@demo.atman.co.kr | 잇닿 요양병원 · super · 근무자 짝은 worker-demo-5(수원 영통 NA) → 공고는 **간호조무사(NA)**로 |
 | 워커 (광주 RN) | worker-demo-**1**@demo.atman.co.kr | 광주 광산구 병원 미팅용 |
-| 약국 직원 (박하늘·전산/접수) | worker-demo-**2** | 온누리약국 출퇴근·휴가·근태 캘린더 |
+| 약국 직원 (박하늘·전산/접수) | worker-demo-**2** | 잇닿 약국 출퇴근·휴가·근태 캘린더 |
 | 워커 (수원 권선 NA) | worker-demo-**3** | |
 | 워커 (수원 팔달 RN) | worker-demo-**4** | |
 | 워커 (수원 영통 NA) | worker-demo-**5** | |
