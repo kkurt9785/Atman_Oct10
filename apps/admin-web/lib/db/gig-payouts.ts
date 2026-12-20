@@ -4,7 +4,7 @@ import { adminClient, userClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { currentWeekRangeKST } from '../pay';
 import { readAllRows } from './read-all-rows';
-import { payReviewFlags } from '../gig-pay-review';
+import { isShortWork, payReviewFlags } from '../gig-pay-review';
 import { effectiveBreakMinutes, isAttendanceCovered, type PayoutCoverage } from '../shared/gig-pay/calculation';
 export { effectiveBreakMinutes } from '../shared/gig-pay/calculation';
 
@@ -37,6 +37,8 @@ export type GigPayoutStaff = {
   assignments: WorkAssignment[];
   /** 같은 근무들의 예정 시간 합계(예정이 없는 근무가 섞이면 null) · 예정보다 길게 찍힌 근무 수 · 긴 근무인데 휴게 기록이 없는 근무 수 */
   unpaidScheduledMinutes: number | null; unpaidOverScheduleRows: number; unpaidNoBreakRows: number;
+  /** 출근~퇴근 30분 미만(초 단위, 반올림 전)인 완료 근무 수 · 그중 근태에 저장된 일급으로 계산된 수(검토 표시만, 금액 그대로 — 2026-12-20 QA A-11) */
+  unpaidShortRows: number; unpaidShortDailyRows: number;
   /** 이번 주(월~일) 인정 근무 분 — 주휴수당 안내용 */
   weekMinutes: number;
   weekHourlyRate?: number | null;
@@ -56,8 +58,8 @@ export function amountFor(basis: string | null, rate: number | null, minutes: nu
 
 export type WorkAssignment = { id: string; title: string; starts_on: string; ends_on: string; work_weekdays: number[] };
 export type UnresolvedWork = { id: string; workDate: string; assignmentId: string | null; confirmable: boolean };
-export type WorkSummary = { amount: number; items: PayItem[]; unresolvedWork: UnresolvedWork[]; attendanceIds: string[]; minutes: number; days: number; breakMinutes: number; firstDate: string | null; lastDate: string | null; lastCheckOut: string | null; scheduledMinutes: number | null; overScheduleRows: number; noBreakRows: number };
-const EMPTY_WORK: WorkSummary = { amount: 0, items: [], unresolvedWork: [], attendanceIds: [], minutes: 0, days: 0, breakMinutes: 0, firstDate: null, lastDate: null, lastCheckOut: null, scheduledMinutes: 0, overScheduleRows: 0, noBreakRows: 0 };
+export type WorkSummary = { amount: number; items: PayItem[]; unresolvedWork: UnresolvedWork[]; attendanceIds: string[]; minutes: number; days: number; breakMinutes: number; firstDate: string | null; lastDate: string | null; lastCheckOut: string | null; scheduledMinutes: number | null; overScheduleRows: number; noBreakRows: number; shortRows: number; shortDailyRows: number };
+const EMPTY_WORK: WorkSummary = { amount: 0, items: [], unresolvedWork: [], attendanceIds: [], minutes: 0, days: 0, breakMinutes: 0, firstDate: null, lastDate: null, lastCheckOut: null, scheduledMinutes: 0, overScheduleRows: 0, noBreakRows: 0, shortRows: 0, shortDailyRows: 0 };
 
 // 완료된 근무 기록을 묶어 시간·일수를 센다. 서버 액션도 같은 함수로 다시 계산한다 (클라이언트 값은 믿지 않는다).
 // 지급에 실제로 포함한 근태 ID로 제외한다. 중간 지급 취소·늦게 등록한 근태도 다시 계산한다.
@@ -68,7 +70,7 @@ export async function summarizeWork(
   const { data, error } = await readAllRows(() => sb.from('staff_attendances').select('id,work_date,check_in_at,check_out_at,break_minutes,status,scheduled_start,scheduled_end,gig_assignment_id,pay_basis_snapshot,pay_rate_snapshot,pay_terms_source')
     .eq('facility_id', facilityId).eq('staff_id', staffId).eq('status', 'completed').gte('work_date', since).lte('work_date', until));
   if (error) throw new Error('근태를 불러오지 못해 지급 계산을 중단했어요. 다시 시도해 주세요.');
-  const out: WorkSummary = { ...EMPTY_WORK, attendanceIds: [], items: [], unresolvedWork: [] }; const eligible: PayRecord[] = []; const days = new Set<string>();
+  const out: WorkSummary = { ...EMPTY_WORK, attendanceIds: [], items: [], unresolvedWork: [] }; const eligible: PayRecord[] = []; const days = new Set<string>(); const shortDailyIds: string[] = [];
   for (const row of (data ?? []) as Array<{ id: string; work_date: string; check_in_at: string | null; check_out_at: string | null; break_minutes: number | null; scheduled_start: string | null; scheduled_end: string | null; status: string; gig_assignment_id: string | null; pay_basis_snapshot: string | null; pay_rate_snapshot: number | null }>) {
     if (!row.check_in_at || !row.check_out_at) continue;
     const checkedOut = Date.parse(row.check_out_at);
@@ -82,6 +84,12 @@ export async function summarizeWork(
     out.scheduledMinutes = out.scheduledMinutes === null || review.scheduled === null ? null : out.scheduledMinutes + review.scheduled;
     if (review.overSchedule) out.overScheduleRows += 1;
     if (review.noBreak) out.noBreakRows += 1;
+    // 짧은 근무 판정은 반올림 전 경과 분으로(29분 30초~59초도 30분 미만). 금액용 raw 는 그대로
+    if (isShortWork((checkedOut - Date.parse(row.check_in_at)) / 60000)) {
+      out.shortRows += 1;
+      // '1일로 계산' 안내는 현재 직원 설정이 아니라 이 근태에 저장된 계산 기준(금액 계산과 같은 값)이 일급일 때만
+      if (row.pay_basis_snapshot === 'daily') shortDailyIds.push(row.id);
+    }
     eligible.push(row);
     out.attendanceIds.push(row.id);
     if (!out.firstDate || row.work_date < out.firstDate) out.firstDate = row.work_date;
@@ -90,6 +98,7 @@ export async function summarizeWork(
   }
   const calculation = calculateRecordedPay(eligible);
   out.amount = calculation.amount; out.items = calculation.items;
+  out.shortDailyRows = shortDailyIds.filter(id => !calculation.unresolvedIds.includes(id)).length;
   out.unresolvedWork = eligible.filter(row => calculation.unresolvedIds.includes(row.id ?? '')).map(row => ({ id: row.id!, workDate: row.work_date, assignmentId: (row as PayRecord & { gig_assignment_id?: string | null }).gig_assignment_id ?? null, confirmable: row.pay_basis_snapshot == null || row.pay_rate_snapshot == null || (row as PayRecord & { pay_terms_source?: string }).pay_terms_source === 'review' }));
   out.days = days.size;
   return out;
@@ -177,7 +186,7 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
       accountHolderName: sharedBank?.account_holder_name ?? null,
       bankSharedAt: sharedBank?.shared_at ?? null,
       unpaidSince: work.firstDate ?? since, unpaidUntil: work.lastDate ?? periodEnd, unpaidMinutes: work.minutes, unpaidDays: work.days,
-      unpaidScheduledMinutes: work.scheduledMinutes, unpaidOverScheduleRows: work.overScheduleRows, unpaidNoBreakRows: work.noBreakRows,
+      unpaidScheduledMinutes: work.scheduledMinutes, unpaidOverScheduleRows: work.overScheduleRows, unpaidNoBreakRows: work.noBreakRows, unpaidShortRows: work.shortRows, unpaidShortDailyRows: work.shortDailyRows,
       unpaidBreakMinutes: work.breakMinutes, weekMinutes: weekMinutesByStaff.get(staffId) ?? 0, weekHourlyRate, openToday: openTodayIds.has(staffId),
       unpaidAmount: work.amount, unpaidItems: work.items, unresolvedWork: work.unresolvedWork, rateReviewCount: work.unresolvedWork.length,
       assignments: (row.gig_assignments ?? []) as WorkAssignment[],

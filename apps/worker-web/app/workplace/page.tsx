@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BackButton } from '@/components/BackButton';
 import { LinkedNotice } from '@/components/invite/LinkedNotice';
 import { BetaGuide } from '@/components/guide/BetaGuide';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { TouchToCheckButton, type AttendanceMode, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
@@ -67,6 +67,8 @@ function WorkplaceContent() {
   const [windowSettings,setWindowSettings]=useState<Record<string,AttendanceWindowSettings>>({});
   // 홈의 '휴가' 바로가기(/workplace?tab=leave)로 오면 휴가 탭부터 연다
   const [tab,setTab]=useState<'history'|'leave'>(params.get('tab')==='leave'?'leave':'history');
+  const leaveSection=useRef<HTMLElement>(null);
+  const pendingLeaveScroll=useRef(tab==='leave');
   // 휴가 취소는 한 번 더 묻는다 — 작은 버튼을 잘못 눌러 승인 대기 중인 신청이 사라지지 않게
   const [cancelTarget,setCancelTarget]=useState('');
   const [refreshKey,setRefreshKey]=useState(0);
@@ -224,6 +226,12 @@ function WorkplaceContent() {
   const staffAttendanceMode=staffFacility?.id?attendanceModes[staffFacility.id]??'gps_or_qr':'gps_or_qr';
   const workroomHref=staffFacility?.id?`/workroom?facility=${encodeURIComponent(staffFacility.id)}`:'/workroom';
   const leaveCurrent=leaveStaffId===selectedStaffId;
+  // 바로가기에서만 연차 내용이 준비된 뒤 한 번 이동한다.
+  useEffect(()=>{
+    if(!pendingLeaveScroll.current||loading||!leaveCurrent||!leaveSection.current)return;
+    leaveSection.current.scrollIntoView({block:'start'});
+    pendingLeaveScroll.current=false;
+  },[loading,leaveCurrent]);
   const currentAttendance=staff?attendance[staff.id]:null;
   // 오늘(열린 기록이 있으면 그 근무일) 예정 시간. 요일별 시간이 있으면 그 값 — 서버 판정과 같은 순서(근무일은 기본 시간으로, 시간은 그 요일 값으로)
   const todayHours=staff?staffHoursOn(staff,currentAttendance?.work_date??staffWorkDate(staff)):null;
@@ -270,7 +278,7 @@ function WorkplaceContent() {
           <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey}/></div>
           <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청하세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
         </section>}
-        {tab==='leave'&&<section className="mt-3 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
+        {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
           {!leaveCurrent?<p role="status" className="mt-4 text-[13px] text-sub">연차 정보를 확인하고 있어요...</p>:leaveLoadError?<div className="mt-4"><p role="alert" className="text-[13px] text-red-600">{leaveLoadError}</p><button type="button" onClick={()=>setLeaveRetry(value=>value+1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[13px] font-bold text-primary">다시 불러오기</button></div>:<>
           <form action={requestLeave} className="grid grid-cols-2 gap-3 mt-4">
             <label className="col-span-2 text-[12px] text-sub">유형<select name="leave_type" value={leaveType} onChange={e=>setLeaveType(e.target.value)} className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>

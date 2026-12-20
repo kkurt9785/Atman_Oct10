@@ -4,6 +4,7 @@ import { ManageBackLink } from '@/components/ManageBackLink';
 import { getAdminContext } from '@/lib/admin-auth';
 import { adminClient } from '@/lib/supabase';
 import { hasPlanFeature } from '@/lib/billing-gates';
+import { shiftStartPassed } from '@/lib/posting-gate';
 import { getVacancyCandidates, parseVacancySource, resolveVacancy } from '@/lib/db/vacancy';
 import { VacancyForm } from './VacancyForm';
 import { CopyLinkButton } from './CopyLinkButton';
@@ -40,6 +41,7 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
     vacancy.unavailableReason ? Promise.resolve([]) : getVacancyCandidates(vacancy),
     sb ? hasPlanFeature(sb, context.facilityId, 'repeat_invite') : Promise.resolve(false),
   ]);
+  const started = shiftStartPassed(vacancy.date, vacancy.startTime);
   const filled = vacancy.shiftStatus && vacancy.shiftStatus !== 'open';
   const workerOrigin = process.env.NEXT_PUBLIC_WORKER_WEB_URL ?? (process.env.NODE_ENV === 'production' ? 'https://itdot.co.kr' : 'http://localhost:3003');
   const sent = Number(params.sent ?? 0);
@@ -87,8 +89,11 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
         <>
           {vacancy.audience === 'public' && vacancy.shiftId && (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
-              <div className="min-w-0"><p className="text-label font-bold text-ink">공개 공고로 열려 있어요</p><p className="mt-0.5 text-[0.75rem] text-sub">외부 근무자에게 링크를 보내면 바로 지원할 수 있어요.</p></div>
-              <CopyLinkButton url={`${workerOrigin}/jobs/${vacancy.shiftId}`} />
+              <div className="min-w-0">
+                <p className="text-label font-bold text-ink">{started ? '근무가 시작돼 새 지원은 마감됐어요' : '공개 공고로 열려 있어요'}</p>
+                {!started && <p className="mt-0.5 text-[0.75rem] text-sub">외부 근무자에게 링크를 보내면 바로 지원할 수 있어요.</p>}
+              </div>
+              {!started && <CopyLinkButton url={`${workerOrigin}/jobs/${vacancy.shiftId}`} />}
             </div>
           )}
           <VacancyForm
@@ -100,6 +105,7 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
             workDate={vacancy.date}
             defaultDescription={vacancy.description}
             isPublic={vacancy.audience === 'public'}
+            started={started}
             poolLocked={!poolAllowed}
           />
         </>

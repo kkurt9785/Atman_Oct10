@@ -34,8 +34,10 @@ function RewardsContent(){
     const code=ref??window.localStorage.getItem('itdat_referral_code');
     if(code){
       const {error}=await supabase.rpc('accept_my_worker_referral',{p_code:code});
-      if(error)setNotice(error.message.replace(/^.*?: /,''));
-      else window.localStorage.removeItem('itdat_referral_code');
+      if(error){
+        const message=error.message.replace(/^.*?: /,'');
+        setNotice(message==='동일한 휴대전화 정보로 추천할 수 없어요.' ? '같은 휴대전화 번호로는 친구를 초대할 수 없어요.' : message);
+      }else window.localStorage.removeItem('itdat_referral_code');
     }
     const [{data:status,error},{data:worker}]=await Promise.all([
       supabase.rpc('get_my_launch_reward_status'),

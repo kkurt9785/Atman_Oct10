@@ -57,7 +57,7 @@ export default async function WeekSchedulePage({searchParams}:{searchParams:Prom
         </tr></thead>
         <tbody>
           {rows.map(row=><tr key={row.id} className="border-b border-line/60">
-            <th scope="row" className="px-2 text-left align-middle"><span className="block text-[0.75rem] font-extrabold leading-4 text-ink [overflow-wrap:anywhere]">{row.name}</span><span className="block truncate text-[0.625rem] font-medium text-sub">{row.role}</span></th>
+            <th scope="row" className="px-2 text-left align-middle"><span className="block text-[0.75rem] font-extrabold leading-4 text-ink [overflow-wrap:anywhere]">{row.name}</span><span className="block text-[0.625rem] font-medium leading-4 text-sub [overflow-wrap:anywhere]">{row.role}</span></th>
             {row.cells.map(cell=><Cell key={cell.date} cell={cell} isToday={cell.date===today}/>)}
           </tr>)}
         </tbody>

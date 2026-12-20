@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createShiftAction } from '@/lib/actions/shifts';
 import { calcEstimatedShiftPay, shiftHourlyWageError } from '@/lib/pay';
 import { won } from '@/lib/format';
+import type { RepeatInvite } from '@/lib/db/repeat-invite';
 import { todayKST } from '@/lib/date';
 
 type Role = 'rn' | 'na' | 'dental_hygienist' | 'pharmacist' | 'pharmacy_staff' | 'any';
@@ -25,7 +26,7 @@ const PHARMACY_TASKS: Record<'pharmacist'|'pharmacy_staff', string[]> = {
 
 type RecentShift={required_role:Role;start_time:string;end_time:string;hourly_wage:number;description:string;department:string|null;notes:string|null};
 
-export default function NewShiftForm({ facilityType, recentShift, copiedShift=false }: { facilityType: string; recentShift?: RecentShift|null; copiedShift?:boolean }) {
+export default function NewShiftForm({ facilityType, recentShift, copiedShift=false, invitedWorker=null }: { invitedWorker?: RepeatInvite|null; facilityType: string; recentShift?: RecentShift|null; copiedShift?:boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -33,17 +34,18 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
   const isPharmacy = facilityType === 'pharmacy';
   // 병원·요양병원에는 약국 전산·사무직 공고가 없다 — 선택지를 줄여 고르기 쉽게
   const roles = isPharmacy ? ALL_ROLES.filter(({value})=>value==='pharmacist'||value==='pharmacy_staff') : ALL_ROLES.filter(({value})=>value!=='pharmacy_staff');
-  const [role, setRole] = useState<Role>(isPharmacy ? 'pharmacist' : 'rn');
+  const initialRole = roles.find(item => item.value === invitedWorker?.role)?.value ?? (isPharmacy ? 'pharmacist' : 'rn');
+  const [role, setRole] = useState<Role>(initialRole);
   const [shiftDate, setShiftDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   // 대체약사 시세(3~4만원대)와 병원 직군 시세가 크게 달라 직군별 기본값 분리
   const defaultWage=(r:Role)=>r==='pharmacist'?35000:r==='pharmacy_staff'?12000:15000;
-  const [hourlyWage, setHourlyWage] = useState(()=>defaultWage(isPharmacy?'pharmacist':'rn'));
+  const [hourlyWage, setHourlyWage] = useState(()=>defaultWage(initialRole));
   const [description, setDescription] = useState('');
   const [department, setDepartment] = useState('');
   const [notes, setNotes] = useState('');
-  const [invitedWorker, setInvitedWorker] = useState<{ id: string; name: string } | null>(null);
+  const previous = invitedWorker?.role === role ? invitedWorker.previous : null;
   const [selectedTasks,setSelectedTasks]=useState<string[]>([]);
   const loadingRecent=useRef(false);
   // 지난 공고 조건으로 채웠는지 — 처음 열 때 자동으로 채우고(2026-12-09, 공고 6 → 4), '처음부터 새로 쓰기'로 되돌린다
@@ -92,13 +94,6 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[isPharmacy]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get('workerId');
-    const name = params.get('workerName');
-    if (id && name) setInvitedWorker({ id, name });
-  }, []);
-
   // 지난 공고 조건으로 진입 즉시 채운다 — 날짜만 새로 고르면 된다. 고른 과거 공고(copiedShift)도 같다.
   // 특정 근무자에게 보내는 반복근무 요청(?workerId=)은 채우지 않는다(그 화면은 따로 안내한다)
   useEffect(()=>{if(recentShift&&!new URLSearchParams(window.location.search).get('workerId'))applyRecentShift();},[copiedShift]);
@@ -134,7 +129,10 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
 
     const formData = new FormData(e.currentTarget);
     formData.set('required_role', role);
-    if (invitedWorker) formData.set('invited_worker_id', invitedWorker.id);
+    if (invitedWorker) {
+      formData.set('invited_worker_id', invitedWorker.id);
+      formData.set('invite_facility_id', invitedWorker.facilityId);
+    }
 
     startTransition(async () => {
       try {
@@ -171,7 +169,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
           :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
         {invitedWorker && (
           <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5">
-            <p className="text-label font-bold text-primary">자체 인력풀 반복근무 요청</p>
+            <p className="text-label font-bold text-primary">함께한 근무자에게 다시 요청해요</p>
             <p className="text-title font-extrabold text-ink mt-1">{invitedWorker.name} 님에게만 전송</p>
             <p className="text-label text-sub mt-2 leading-5">공개 공고에 노출되지 않으며, 근무자가 요청을 확인하고 지원하면 사업장이 최종 확정해요.</p>
           </section>
@@ -212,6 +210,17 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
           )}
         </section>
 
+        {previous && !startTime && !endTime && (
+          <button type="button" className="rounded-2xl border border-primary/20 bg-white p-4 text-left" onClick={() => {
+            setStartTime(previous.start);
+            setEndTime(previous.end);
+            setHourlyWage(previous.wage);
+          }}>
+            <span className="block text-label font-bold text-primary">지난 근무 시간과 시급을 쓸게요</span>
+            <span className="mt-1 block text-label">{previous.date} · {previous.start}~{previous.end}{previous.end < previous.start ? ' (익일)' : ''} · 시급 {won(previous.wage)}</span>
+            <span className="mt-1 block text-xs text-sub">아래 시간과 시급을 바꿔요. 날짜와 업무는 새로 적어 주세요.</span>
+          </button>
+        )}
         {/* 일정 */}
         <section className="bg-white rounded-2xl p-5 shadow-sm">
           <p className="text-label font-bold text-sub mb-3">일정 *</p>

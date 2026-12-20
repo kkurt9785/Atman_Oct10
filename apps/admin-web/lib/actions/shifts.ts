@@ -47,6 +47,9 @@ export async function createShiftAction(formData: FormData): Promise<ShiftAction
   if (shiftStartPassed(shiftDate, startTime)) return { ok: false, message: '이미 시작 시각이 지난 근무예요. 날짜와 시작 시각을 확인해 주세요.' };
 
   const context = await requireAdminContext(['owner','operator','super']);
+  if (invitedWorkerId && formData.get('invite_facility_id') !== context.facilityId) {
+    return { ok: false, message: '사업장이 바뀌었어요. 함께한 근무자에서 다시 선택해 주세요.' };
+  }
   const sb = adminClient();
   if (sb) {
     // 게재 판정 컬럼이 늘어도(posting_suspended_at) 마이그레이션 전후 모두 읽히게 '*'

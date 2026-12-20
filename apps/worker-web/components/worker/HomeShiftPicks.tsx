@@ -7,13 +7,14 @@ import { supabase } from '@/lib/supabase';
 import { ApplySheet } from '@/components/shifts/ApplySheet';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
 import { ShiftCard } from '@/components/shifts/ShiftCard';
+import { repeatSlot } from '@/lib/repeat-slot';
 import { compareShifts } from '@/lib/shift-discovery';
 import { facilityName, hasStarted } from '@/lib/shift-display';
 import { loadPublicFlags, type PublicFlags } from '@/lib/public-flags';
 import { useSheetBackClose } from '@/lib/use-sheet-back';
 
 // 홈에서 바로 지원 — 근무 찾기 메뉴를 거치지 않는다(2026-12-09, 근무 찾기·지원 3 → 2: 카드의 지원하기 1 + 시트의 지원하기 1).
-// 목록은 근무 찾기(/shifts)와 같은 RPC·같은 거름(이미 지원한 공고·시작한 공고 제외)이고, 가까운 날짜 순으로 두 장만 보여 준다.
+// 목록은 근무 찾기(/shifts)와 같은 RPC·같은 거름(이미 지원한 공고·시작한 공고 제외)이고, 가까운 날짜 순 두 장 뒤에 최근 근무와 같은 시간의 공고를 최대 한 장 더 보여 준다.
 // 공표 정보(직업안정법 §25)는 카드 배지와 지원 시트가 근무 찾기와 똑같이 보여 준다.
 const PICKS = 2;
 type State = 'loading' | 'ready' | 'fallback';
@@ -21,6 +22,7 @@ type State = 'loading' | 'ready' | 'fallback';
 export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
   const [state, setState] = useState<State>('loading');
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [repeatId, setRepeatId] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [flags, setFlags] = useState<Map<string, PublicFlags>>(new Map());
   const [selected, setSelected] = useState<Shift | null>(null);
@@ -56,7 +58,27 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
         if (!alive) return;
         const picks = open.slice(0, PICKS);
         setShifts(picks); setTotal(open.length); setState('ready');
-        void loadPublicFlags(picks.map((shift) => shift.facility_id)).then((map) => { if (alive && map) setFlags(map); }, () => undefined);
+        async function addFlags(ids: string[]) {
+          const map = await loadPublicFlags(ids).catch(() => null);
+          if (alive && map) setFlags(current => new Map([...current, ...map]));
+        }
+        void addFlags(picks.map(shift => shift.facility_id));
+        // 첫 두 장은 먼저 그린다. 이력 조회 실패가 일반 지원을 막지 않게 한다.
+        if (open.length <= PICKS) return;
+        try {
+          const { data, error } = await supabase.from('shift_applications')
+            .select('shifts(facility_id,required_role,start_time,end_time,is_overnight,status)')
+            .eq('worker_id', worker.id).eq('status', 'completed').not('checked_out_at', 'is', null)
+            .order('checked_out_at', { ascending: false }).limit(1).maybeSingle();
+          if (error || !alive) return;
+          const last = Array.isArray(data?.shifts) ? data.shifts[0] : data?.shifts;
+          if (!last || last.status === 'cancelled' || last.required_role !== worker.role) return;
+          const extra = repeatSlot(open, PICKS, last);
+          if (!extra) return;
+          setRepeatId(extra.id);
+          setShifts(current => [...current, extra]);
+          void addFlags([extra.facility_id]);
+        } catch { /* 이력은 선택 사항이다. */ }
       } catch { if (alive) setState('fallback'); }
     })();
     return () => { alive = false; };
@@ -77,7 +99,10 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
       {state === 'ready' && total > 0 && <Link href="/shifts" className="flex min-h-11 items-center text-sm font-bold text-primary">{total > shifts.length ? `${total}건 모두 보기 →` : '근무 찾기 →'}</Link>}
     </div>
     {state === 'loading' && <p role="status" className="rounded-2xl bg-white p-5 text-sm text-sub">맞는 근무를 불러오고 있어요…</p>}
-    {state === 'ready' && shifts.map((shift) => <ShiftCard key={shift.id} shift={shift} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} flags={flags.get(shift.facility_id)} />)}
+    {state === 'ready' && shifts.map(shift => <div key={shift.id}>
+      {shift.id === repeatId && <p className="mb-2 text-sm font-bold text-primary">지난 근무와 사업장·직군·시간이 같아요</p>}
+      <ShiftCard shift={shift} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} />
+    </div>)}
     {state === 'ready' && shifts.length === 0 && <div className="rounded-2xl bg-white p-5">
       <p className="font-bold">지금 맞는 근무가 없어요</p>
       <p className="mt-1 text-sm leading-6 text-sub">설정한 지역에 새 공고가 올라오면 여기에 보여요.</p>

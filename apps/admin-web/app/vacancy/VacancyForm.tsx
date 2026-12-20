@@ -44,9 +44,9 @@ function Row({ c, checked, onToggle, locked }: { c: VacancyCandidate; checked: b
   );
 }
 
-export function VacancyForm({ source, candidates, needsShift, defaultWage, defaultDescription, isPublic, poolLocked, workDate }: {
+export function VacancyForm({ source, candidates, needsShift, defaultWage, defaultDescription, isPublic, started, poolLocked, workDate }: {
   source: VacancySource; candidates: VacancyCandidate[]; needsShift: boolean; defaultWage: number;
-  defaultDescription: string; isPublic: boolean; poolLocked: boolean; workDate: string;
+  defaultDescription: string; isPublic: boolean; started: boolean; poolLocked: boolean; workDate: string;
 }) {
   const selectable = useMemo(() => candidates.filter((c) => !c.blockReason && !c.requestStatus && c.workerId && !(poolLocked && c.kind === 'pool')), [candidates, poolLocked]);
   // 요청할 수 있는 사람은 처음부터 모두 골라 둔다 — 대부분은 그대로 보내기만 하면 된다
@@ -118,8 +118,14 @@ export function VacancyForm({ source, candidates, needsShift, defaultWage, defau
 
       {nothingToSend ? (
         <div className="rounded-2xl bg-white p-4 text-center shadow-card">
-          <p className="text-label font-bold text-ink">{alreadyRequested ? '요청을 보냈어요. 먼저 수락한 분으로 확정돼요' : '지금 바로 요청할 수 있는 분이 없어요'}</p>
-          <p className="mt-1 text-[0.75rem] leading-5 text-sub">공개 공고로 열려 있어서 지원이 들어오면 지원 현황에서 확정할 수 있어요. 위 &lsquo;링크 보내기&rsquo;로 더 알릴 수도 있어요.</p>
+          {started ? (
+            <p className="text-label font-bold text-ink">이미 들어온 지원은 지원 현황에서 확인할 수 있어요.</p>
+          ) : (
+            <>
+              <p className="text-label font-bold text-ink">{alreadyRequested ? '요청을 보냈어요. 먼저 수락한 분으로 확정돼요' : '지금 바로 요청할 수 있는 분이 없어요'}</p>
+              <p className="mt-1 text-[0.75rem] leading-5 text-sub">공개 공고로 열려 있어서 지원이 들어오면 지원 현황에서 확정할 수 있어요. 위 &lsquo;링크 보내기&rsquo;로 더 알릴 수도 있어요.</p>
+            </>
+          )}
           <Link href="/applications" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-label font-extrabold text-white">지원 현황 보기</Link>
         </div>
       ) : (

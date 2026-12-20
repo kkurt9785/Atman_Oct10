@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { dateKST } from '@/lib/date';
-import { AGENDA_STATUS, agendaEndsAt, agendaTime, isPendingKind, slotLabel, sortAgenda, splitAgendaByNearness, staffAgenda, type AgendaItem, type AgendaKind, type StaffPlan } from '@/lib/work-agenda';
+import { AGENDA_STATUS, agendaAttendanceHref, agendaEndsAt, agendaTime, isPendingKind, slotLabel, sortAgenda, splitAgendaByNearness, staffAgenda, type AgendaItem, type AgendaKind, type StaffPlan } from '@/lib/work-agenda';
 import { isMissingColumnError } from '@/lib/staff-hours';
 import { AttendanceActionButton, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
 
@@ -26,7 +26,8 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
         if (authError || !user) throw new Error();
         const { data: worker, error: workerError } = await supabase.from('workers').select('id,role').eq('auth_user_id', user.id).maybeSingle();
         if (workerError) throw workerError;
-        const from = compact ? dateKST() : `${month}-01`;
+        const today = dateKST();
+        const from = compact ? today : `${month}-01`;
         const readStaff = (fields: string) => supabase.from('facility_staff').select(fields).eq('worker_id', worker?.id ?? '00000000-0000-0000-0000-000000000000').eq('worker_kind', 'staff').neq('status', 'ended');
         const [staff, applications] = await Promise.all([
           // 요일별 근무시간(weekday_hours) 컬럼이 아직 없는 DB면 그 컬럼만 빼고 다시 읽는다 — 일정은 기본 시간으로 보인다
@@ -34,19 +35,14 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
           worker ? supabase.from('shift_applications').select('id,status,checked_in_at,checked_out_at,shifts(shift_date,start_time,end_time,status,required_role,facilities!facility_id(name))').eq('worker_id', worker.id).in('status', ['invited', 'applied', 'accepted', 'completed']) : Promise.resolve({ data: [], error: null }),
         ]);
         if (staff.error || applications.error) throw new Error();
-        const rows = staffAgenda((staff.data ?? []) as unknown as StaffPlan[], from, compact ? 42 : new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate(), worker?.role as string | undefined);
-        // 오늘 직원 근무는 실제 출퇴근을 반영한다 — 홈은 '계약 기준 예정', 출퇴근 화면은 '근무 중 · 지각'으로 갈렸다(2026-12-08 QA2). 못 읽으면 예정 그대로
-        const today = dateKST();
-        const staffIds = ((staff.data ?? []) as unknown as Array<{ id: string }>).map(row => row.id);
-        if (staffIds.length) {
-          const { data: todayAttendance } = await supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,status').in('staff_id', staffIds).eq('work_date', today);
-          for (const att of (todayAttendance ?? []) as Array<{ staff_id: string; check_in_at: string | null; check_out_at: string | null; status: string | null }>) {
-            const item = rows.find(row => row.id === `staff-${att.staff_id}-${today}`);
-            if (!item || !att.check_in_at) continue;
-            const kind: AgendaKind = att.check_out_at ? 'done' : 'active';
-            Object.assign(item, { kind, status: att.status === 'checkout_pending' ? '퇴근 승인 대기' : AGENDA_STATUS[kind], active: kind === 'active' });
-          }
-        }
+        const plans = (staff.data ?? []) as unknown as StaffPlan[];
+        // 예정이 없는 요일도 실제 근무 중일 수 있다. 조회 실패 시 기존 계약 일정만 표시한다.
+        const { data: attendance } = plans.length
+          ? await supabase.from('staff_attendances').select('staff_id,work_date,check_in_at,check_out_at,status,missing_checkout_at')
+            .in('staff_id', plans.map(row => row.id)).eq('work_date', today)
+          : { data: [] };
+        const days = compact ? 42 : new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+        const rows = staffAgenda(plans, from, days, worker?.role, attendance ?? []);
         for (const app of applications.data ?? []) {
           const shift = Array.isArray(app.shifts) ? app.shifts[0] : app.shifts;
           if (!shift || shift.status === 'cancelled') continue;
@@ -77,8 +73,8 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const todayConfirmed = items.find(item => item.kind === 'confirmed' && item.date === today);
   // 출퇴근 버튼 문구는 상황대로 — 단기 근무만 있는 사람에게 '내 사업장'은 어색하다
   const ctaLabel = activeItem ? `퇴근하기 · ${activeItem.facility}` : todayConfirmed ? `출근하기 · ${todayConfirmed.facility}` : '출퇴근 · 내 사업장';
-  const attendanceTarget=activeItem??todayConfirmed;
-  const attendanceHref=attendanceTarget?`/workplace?applicationId=${encodeURIComponent(attendanceTarget.id)}`:'/workplace';
+  const attendanceTarget = activeItem ?? todayConfirmed;
+  const attendanceHref = agendaAttendanceHref(attendanceTarget);
   // 홈(compact)에서 오늘 확정된 공고 근무는 출근·퇴근 버튼을 바로 둔다 — '내 근무'로 가는 이동 없이(2026-12-09, 출근·퇴근 4 → 3).
   // 직원 근무(staff-…)는 QR·여러 사업장·휴가가 얽혀 지금처럼 출퇴근 화면으로 보낸다
   const shiftTarget = compact && attendanceTarget && !attendanceTarget.id.startsWith('staff-') ? attendanceTarget : null;
@@ -99,7 +95,7 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
     </div>
     <p className="mt-2 text-xl font-extrabold">{agendaTime(item)}</p>
     <p className="mt-1 break-words text-sm text-sub">{item.facility}</p>
-    <p className="mt-3 text-xs font-bold text-primary">{item.kind === 'staff' ? '내 사업장 · 근태 확인' : item.kind === 'missed' ? '출근 기록 없이 끝났어요 · 사업장에 알리기' : '근무 상세 · 지원 상태 확인'} →</p>
+    <p className="mt-3 text-xs font-bold text-primary">{item.id.startsWith('staff-') ? '내 사업장 · 근태 확인' : item.kind === 'missed' ? '출근 기록 없이 끝났어요 · 사업장에 알리기' : '근무 상세 · 지원 상태 확인'} →</p>
   </Link>;
   const visible = compact ? confirmed.slice(0, 1) : items.filter(item => item.date.startsWith(month) && (!selected || item.date === selected));
   // 전체 목록(날짜를 고르지 않았을 때)에서만: 가까운 7일은 카드, 그 뒤 직원 예정은 한 줄씩 접어 둔다 — 같은 카드 스무 장이 줄줄이 서지 않게

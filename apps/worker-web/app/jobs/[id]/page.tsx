@@ -132,8 +132,8 @@ export default async function PublicJobDetail({ params }: Props) {
 
       <p className="mt-6 rounded-card bg-bg p-4 text-[12px] leading-5 text-sub">
         임금은 사업장이 근무자에게 직접 지급하며, 잇닿은 채용 성사에 연동된 수수료를 받지
-        않습니다. 지원 여부와 채용은 사업장이 직접 결정합니다. 공고 내용이 사실과 다르면 로그인 후
-        공고의 사업장 정보에서 신고할 수 있어요.
+        않습니다. 지원할 공고는 근무자가 직접 고르고, 채용 여부는 사업장이 결정해요.
+        공고 내용이 사실과 다르면 로그인 후 공고의 사업장 정보에서 신고할 수 있어요.
       </p>
 
       <div className="fixed inset-x-0 bottom-0 mx-auto max-w-app border-t border-line bg-white px-5 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">

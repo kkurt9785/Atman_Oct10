@@ -24,6 +24,18 @@ export function todayHeadcount(staff: HeadcountStaff[], shifts: HeadcountShift[]
   return { working: working.size, onLeave: onLeave.size };
 }
 
+// 같은 사람도 근무마다 상태가 다를 수 있다. 필터 숫자와 카드 목록은 같은 근무 기록을 쓴다.
+export function attendanceRowsByFilter<T extends { status: string }>(rows: T[]) {
+  const all = rows.filter(row => row.status !== 'leave');
+  return {
+    all,
+    working: all.filter(row => ['working', 'late', 'checkout_pending'].includes(row.status)),
+    waiting: all.filter(row => ['scheduled', 'absent'].includes(row.status)),
+    completed: all.filter(row => row.status === 'completed'),
+    leave: rows.filter(row => row.status === 'leave'),
+  };
+}
+
 // 홈 '출퇴근 확인'과 운영 '확인할 일'의 출퇴근 몫. 미출근(no_show 알림)·조기 퇴근 승인 대기·인증 실패·퇴근 누락을 더한다.
 // 퇴근 누락은 날짜와 상관없이 아직 정리 안 된 전체 건수다(오늘 화면 밖의 지난 기록도 포함, D2).
 export function attendanceReviewCount(staff: Array<Pick<HeadcountStaff, 'attendanceStatus'>>, noShowCount: number, failureCount: number, missingCheckoutCount = 0): number {

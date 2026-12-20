@@ -1,20 +1,30 @@
 import { dateKST } from '@/lib/date';
 
 // 근무표 문법. 간호사가 매일 보는 D·E·N 근무표를 앱의 첫 화면 문법으로 쓴다.
-//   D 07–15 · E 15–23 · N 23–07
+// 검색용 시간대는 시작 포함·끝 제외. 야간수당 기준과 별개다.
 // 공고·확정 근무·초대 근무 모두 시작 시각으로 한 칸에 배정한다.
 export type RosterSlot = 'D' | 'E' | 'N';
 export const ROSTER_SLOTS: RosterSlot[] = ['D', 'E', 'N'];
-export const SLOT_LABEL: Record<RosterSlot, string> = { D: '07–15', E: '15–23', N: '23–07' };
+const START_HOUR = { D: 5, E: 12, N: 20 } as const;
+const hourLabel = (slot: RosterSlot) => String(START_HOUR[slot]).padStart(2, '0');
+export const SLOT_LABEL: Record<RosterSlot, string> = {
+  D: `${hourLabel('D')}–${hourLabel('E')}`,
+  E: `${hourLabel('E')}–${hourLabel('N')}`,
+  N: `${hourLabel('N')}–${hourLabel('D')}`,
+};
 export const SLOT_NAME: Record<RosterSlot, string> = { D: '데이', E: '이브닝', N: '나이트' };
 // 약국 직군은 D·E·N 근무표를 쓰지 않는다 — 같은 칸을 오전·오후·야간으로 부른다
 export const PHARMACY_SLOT_NAME: Record<RosterSlot, string> = { D: '오전', E: '오후', N: '야간' };
 
 export function slotOf(startTime: string): RosterSlot {
   const hour = Number(startTime.slice(0, 2));
-  if (hour >= 5 && hour < 12) return 'D';
-  if (hour >= 12 && hour < 20) return 'E';
+  if (hour >= START_HOUR.D && hour < START_HOUR.E) return 'D';
+  if (hour >= START_HOUR.E && hour < START_HOUR.N) return 'E';
   return 'N';
+}
+
+export function matchesRosterTime(startTime: string, filter: 'all' | RosterSlot) {
+  return filter === 'all' || slotOf(startTime) === filter;
 }
 
 export type RosterDay = { date: string; weekday: string; dayNumber: number; isToday: boolean; isWeekend: 'sat' | 'sun' | null };

@@ -30,16 +30,17 @@ const CREDENTIAL_LABEL: Record<string, string> = {
   vaccination: '예방접종',
 };
 
-export async function getWorkforcePool(): Promise<WorkforceMember[]> {
+export async function getWorkforcePool(workerId?: string): Promise<WorkforceMember[]> {
   const facilityId = await getCurrentFacilityId();
   const sb = adminClient();
   if (!sb || !facilityId) throw new Error('근무 이력을 불러올 수 없어요.');
 
-  const { data: pool, error } = await sb
+  const query = sb
     .from('facility_worker_pool')
     .select('id,worker_id,status,last_worked_at,completed_shift_count,total_worked_minutes,workers(name,role,experience_years,department_tags,deleted_at)')
-    .eq('facility_id', facilityId).gt('completed_shift_count', 0)
-    .order('last_worked_at', { ascending: false, nullsFirst: false });
+    .eq('facility_id', facilityId).gt('completed_shift_count', 0);
+  if (workerId) query.eq('worker_id', workerId);
+  const { data: pool, error } = await query.order('last_worked_at', { ascending: false, nullsFirst: false });
   if (error || (pool?.length ?? 0) >= 1000) throw new Error('전체 근무 이력을 확인하지 못했어요.');
   if (!pool?.length) return [];
 

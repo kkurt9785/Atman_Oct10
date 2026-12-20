@@ -21,8 +21,8 @@ export default function HomePage() {
   // data-home-bank: 측정(worker-measure bank)이 홈 계좌 칸이 있는 판인지 알아보는 표시 — 시연 계정에는 칸 자체가 안 보인다
   return <main className="px-5 pb-[calc(2rem+var(--demo-bar,0px))] pt-10" data-home-bank="1">
     <header className="mb-6 flex items-center justify-between gap-3"><Wordmark size={22} /><ModeSwitch current="medical" /></header>
-    <h1 className="text-2xl font-extrabold">오늘도, 잇닿과 함께</h1>
-    <p className="mb-5 mt-2 text-sm text-sub">내 일정부터 확인하고 편하게 일을 시작하세요.</p>
+    <h1 className="text-2xl font-extrabold leading-tight">오늘도, 잇닿과 함께</h1>
+    <p className="mb-5 mt-2 text-sm leading-normal text-sub">내 일정부터 확인하고 편하게 일을 시작하세요.</p>
     <WorkAgenda compact revision={String(revision)} />
     <HomePayCard />
     <HomeBankCard staffLinked={staffFirst === true} />

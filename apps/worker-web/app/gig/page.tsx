@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { GigReturnCards } from '@/components/gig/GigReturnCard';
 import { GigPayConfirmCard } from '@/components/gig/GigPayConfirmCard';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -301,6 +302,8 @@ function GigTodayContent() {
             : <p className="mt-4 rounded-xl bg-bg p-3 text-center text-[13px] text-sub">오늘은 초대받은 근무일이 아니에요.</p>}
           {pastPending[staff.id] && <p className="mt-3 text-center text-[12px] font-bold leading-5 text-amber-700">지난 근무의 조기 퇴근은 사장님 승인을 기다리고 있어요.</p>}
         </section>
+
+        <GigReturnCards key={userId} />
 
         {upcoming.length > 0 && <section aria-labelledby="upcoming-gig-title" className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
           <h2 id="upcoming-gig-title" className="text-[16px] font-extrabold text-ink">다음 근무</h2>

@@ -4,14 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
 import { isAdminPushEnabled, subscribeToAdminPush } from '@/lib/push-subscribe';
-
-type AuthLog = {
-  action: 'check_in' | 'check_out';
-  result: 'SUCCESS' | 'FAIL';
-  staff_id: string | null;
-  application_id: string | null;
-  failure_reason: string | null;
-};
+import { pickAttendanceRealtimeLog, type AttendanceRealtimeLog as AuthLog } from '@/lib/attendance-realtime';
 
 const FAILURE_LABEL: Record<string, string> = {
   OUT_OF_RANGE: '근무지에서 떨어진 곳', GPS_ERROR: '위치 확인 실패', GPS_ACCURACY_LOW: '위치가 부정확함',
@@ -59,7 +52,8 @@ export function AttendanceRealtime({ facilityId }: { facilityId: string | null }
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'attendance_auth_logs', filter: `facility_id=eq.${facilityId}` },
       async ({ new: raw }) => {
-        const log = raw as AuthLog;
+        // 알림 문구에 쓰는 열만 남긴다 — 좌표는 받지도 들고 있지도 않는다(E-03)
+        const log = pickAttendanceRealtimeLog(raw);
         const name = await resolveName(log).catch(()=>'근무자');
         const action = log.action === 'check_in' ? '출근' : '퇴근';
         const message = log.result === 'SUCCESS'

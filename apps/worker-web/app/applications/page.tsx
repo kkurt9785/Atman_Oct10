@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { dateKST } from '@/lib/date';
+import { isActive, isApplyClosed, isEndedWithoutRecord, startsAtOf } from '@/lib/application-activity';
 import { cancelApplication, respondToInvitation } from '@/lib/shifts';
 import { cancelCover, listMyCovers, requestCover, type MyCover } from '@/lib/cover';
 import { facilityName, mobilityLabel, timeLabel } from '@/lib/shift-display';
@@ -81,23 +82,6 @@ const STATUS_CONFIG: Record<ApplicationStatus, { label: string; description: str
     className: 'bg-[#E5FAF4] text-success',
   },
 };
-
-// 근무 시작 시각(KST)이 지났는데 아직 '사업장 확인 중'인 지원 — 더는 진행될 수 없으니 마감으로 보여 준다
-function startsAtOf(app: Application) {
-  return Date.parse(`${app.shift.shift_date}T${app.shift.start_time.slice(0, 5)}:00+09:00`);
-}
-function isApplyClosed(app: Application) {
-  return app.status === 'applied' && app.shift.status !== 'cancelled' && startsAtOf(app) <= Date.now();
-}
-function endsAtOf(app: Application) {
-  const end = Date.parse(`${app.shift.shift_date}T${app.shift.end_time.slice(0, 5)}:00+09:00`);
-  return app.shift.is_overnight || end <= startsAtOf(app) ? end + 24 * 60 * 60 * 1000 : end;
-}
-// 확정됐는데 출근 기록 없이 근무가 끝난 경우 — '출근 예정'으로 계속 남지 않게 따로 보여 준다
-const isEndedWithoutRecord = (app: Application) => app.status === 'accepted' && !app.checked_in_at && !app.checked_out_at && endsAtOf(app) <= Date.now();
-// '진행 중' = 확인 중인 지원 + 아직 끝나지 않은 확정 근무(오늘 근무가 탭 뒤에 숨지 않게)
-const isActive = (app: Application) =>
-  (['invited', 'applied'].includes(app.status) && !isApplyClosed(app)) || (app.status === 'accepted' && app.shift.status !== 'cancelled' && endsAtOf(app) > Date.now());
 
 function stepState(app: Application, step: 'applied' | 'accepted' | 'work') {
   if (app.status === 'invited') return step === 'applied' ? 'current' : 'muted';
@@ -572,7 +556,7 @@ export default function ApplicationsPage() {
       <BankNudge show={apps.some((app) => app.status === 'accepted' || app.status === 'completed')} />
 
       {apps.length>0&&<div className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm">
-        {([['active','진행 중',activityCounts.active],['accepted','확정 근무',activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`h-10 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
+        {([['active','진행 중',activityCounts.active],['accepted','확정 근무',activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
       </div>}
 
       {covers === null && apps.some(app => app.status === 'accepted' || app.status === 'cancelled') && (

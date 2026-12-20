@@ -1,5 +1,6 @@
 'use client';
 
+import type { RepeatDraft } from '@/lib/gig-return';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GigActionForm } from './GigActionForm';
@@ -19,7 +20,10 @@ function spanMinutes(start: string, end: string) {
 }
 
 // 근무 건 만들기/수정. 하루짜리 행사면 날짜 하나, 반복이면 기간 + 요일. 급여는 근무 건 시급 하나로 정한다.
-export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; project?: GigProject }) {
+export function GigProjectForm({ mode, project: original, draft }: {
+  mode: 'create' | 'edit'; project?: GigProject; draft?: RepeatDraft;
+}) {
+  const project = mode === 'create' ? draft : original;
   const router = useRouter();
   const single = project ? project.startsOn === project.endsOn : true;
   const [scheduleMode, setScheduleMode] = useState<'single' | 'repeat'>(single ? 'single' : 'repeat');
@@ -53,7 +57,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
   const weeklyMinutes = workMinutes * daysPerWeek;
   const holiday = scheduleMode === 'repeat' ? weeklyHolidayPay(weeklyMinutes, rate) : 0;
 
-  return <GigActionForm kind={mode === 'create' ? 'create' : 'update'} values={project ? { project_id: project.id } : undefined}
+  return <GigActionForm kind={mode === 'create' ? 'create' : 'update'} values={mode === 'edit' && original ? { project_id: original.id } : undefined}
     successMessage={mode === 'edit' ? '근무 건을 수정했어요. 참여자 일정도 함께 바뀌었어요.' : undefined}
     onSuccess={(data) => { if (mode === 'create') router.push(`/gig-work/${(data as { projectId: string }).projectId}`); }}>
     <label className="block text-label font-medium text-sub">근무 이름<input name="title" required maxLength={120} defaultValue={project?.title ?? ''} className={inputClass} placeholder="예: 주말 팝업 행사, 매장 보조" /></label>
@@ -97,7 +101,7 @@ export function GigProjectForm({ mode, project }: { mode: 'create' | 'edit'; pro
         <p className="mt-1 text-tertiary">예상 금액이에요. 실제 지급액은 출퇴근 기록으로 계산해요. 위 휴게시간은 예상에만 쓰이고 지급에서는 자동으로 빠지지 않아요. 쉰 시간은 지급 전에 근태 내역에서 휴게로 넣어 주세요.</p>
         <p className="mt-1 text-tertiary">위 금액에는 야간(22~06시)·연장 가산이 들어 있지 않아요. 가산은 5인 이상 사업장에만 적용돼요. 정확한 금액은 세무사·노무사와 확인해 주세요.</p>
       </div>
-      <label className="col-span-2 text-label font-medium text-sub">메모 <span className="font-normal text-tertiary">· 선택, 사장님만 봐요</span><input name="note" maxLength={500} defaultValue={project?.note ?? ''} className={inputClass} placeholder="예: 행사장 2층 안내데스크 집합" /></label>
+      <label className="col-span-2 text-label font-medium text-sub">메모 <span className="font-normal text-tertiary">· 선택, 사장님만 봐요</span><input name="note" maxLength={500} defaultValue={mode === 'edit' ? original?.note ?? '' : ''} className={inputClass} placeholder="예: 행사장 2층 안내데스크 집합" /></label>
     </section>
 
     <button disabled={workDays === 0} className="mt-6 h-12 w-full rounded-xl bg-ink font-bold text-white disabled:opacity-40">{mode === 'create' ? '근무 만들기 → 근무자 초대' : '수정 저장'}</button>

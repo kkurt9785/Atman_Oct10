@@ -366,13 +366,18 @@ export async function getOperationsSummary(): Promise<OperationsSummary> {
     readAllRows(() => sb.from('facility_worker_pool').select('id,worker_id').eq('facility_id', facilityId).eq('status', 'active')),
     // 대기 건은 월과 무관하게 세되, 어느 달인지 같이 가져온다 — 급여 화면은 달 단위라 홈 숫자와 어긋나지 않게 그 달로 연다
     readAllRows(() => sb.from('wage_payment_instructions').select('id,shifts!inner(shift_date)').eq('facility_id', facilityId).in('status', ['draft','approved','exported','disputed'])),
-    readAllRows(() => sb.from('staff_wage_payments').select('id,period_month').eq('facility_id',facilityId).in('status',['draft','approved','exported'])),
+    // 직원 종류를 같이 읽는다 — 단기(gig) 근무자의 승인 전 임시 행(draft)은 급여 화면에 안 나오므로 대기로 세지 않는다(2026-12-21 A-04)
+    readAllRows(() => sb.from('staff_wage_payments').select('id,period_month,status,facility_staff(worker_kind)').eq('facility_id',facilityId).in('status',['draft','approved','exported'])),
   ]);
   const shifts = shiftResult.data;
   const urgent = urgentResult.data;
   const pool = poolResult.data;
   const pendingWageRows = (pendingWageResult.data ?? []) as any[];
-  const pendingStaffWageRows = (pendingStaffWageResult.data ?? []) as any[];
+  // 급여 화면(payroll.ts excludeGigFromStaffPayroll)과 같은 기준: gig 는 승인·이체된 행만 남는다. DB 의 gig draft 는 마이그레이션 20261221120000 이 정리한다
+  const pendingStaffWageRows = ((pendingStaffWageResult.data ?? []) as any[]).filter((row: any) => {
+    const staff = Array.isArray(row.facility_staff) ? row.facility_staff[0] : row.facility_staff;
+    return !(row.status === 'draft' && staff?.worker_kind === 'gig');
+  });
   const pendingWageCount = pendingWageRows.length;
   // 지난달 직원 급여는 승인 전까지 저장된 행이 없다(급여 화면의 '검토 전 예상'). 그래서 홈 '지급 대기'가 0건으로 이번 달을 열고,
   // 관리자가 ‹ 지난달로 돌아가야 했다(2026-12-07 관리자 검증 T6). 급여 화면과 같은 계산으로 지난달 처리할 직원을 세고 그 달로 연다.

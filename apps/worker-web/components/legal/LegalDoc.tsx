@@ -18,16 +18,16 @@ export function LegalDoc({ title, intro, sections, effectiveDate = LEGAL_EFFECTI
       <BackButton href="/" anyPrevious />
       <h1 className="mt-4 text-[24px] font-extrabold text-ink">{title}</h1>
       <p className="mt-2 text-[13px] text-sub">시행일 {effectiveDate}</p>
-      {intro && <div className="mt-5 text-[14px] leading-6 text-ink">{intro}</div>}
+      {intro && <div className="mt-5 text-[14px] leading-[1.7] text-ink">{intro}</div>}
       <div className="mt-8 space-y-7">
         {sections.map((section, i) => (
           <section key={section.title}>
             <h2 className="text-[15px] font-extrabold text-ink">제{i + 1}조 ({section.title})</h2>
-            <div className="mt-2 space-y-2 text-[14px] leading-6 text-ink [&_li]:ml-5 [&_li]:list-decimal [&_ul>li]:list-disc">{section.body}</div>
+            <div className="mt-2 space-y-2 text-[14px] leading-[1.7] text-ink [&_li]:ml-5 [&_li]:list-decimal [&_ul>li]:list-disc">{section.body}</div>
           </section>
         ))}
       </div>
-      <footer className="mt-12 border-t border-line pt-5 text-[12px] leading-5 text-tertiary">
+      <footer className="mt-12 border-t border-line pt-5 text-[12px] leading-relaxed text-tertiary">
         <BusinessInfo phone />
       </footer>
     </main>

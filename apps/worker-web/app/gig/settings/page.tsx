@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { BackButton } from '@/components/BackButton';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -147,8 +148,12 @@ export default function GigSettingsPage() {
 
       {showPwaGuide && <PwaInstallSheet onClose={() => setShowPwaGuide(false)} />}
 
-      {/* 시연 계정이면 개인정보·로그아웃 대신 가입으로 잇는다 */}
-      {demo && <DemoSignupCard kind={demo} />}
+      {demo && <>
+        <Link href="/settings/withdraw" className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-white px-5 py-4 text-[14px] font-semibold text-sub shadow-sm">
+          <span>회원 탈퇴</span><span>시연에서는 안내만<span aria-hidden="true"> ›</span></span>
+        </Link>
+        <DemoSignupCard kind={demo} />
+      </>}
       {demo === false && <>
         <PrivacySection />
         <button onClick={handleLogout} className="mt-2 w-full rounded-2xl border border-red-200 bg-white py-4 text-center text-[15px] font-semibold text-red-500 active:opacity-70">
