@@ -10,6 +10,8 @@ import { LicenseUpload } from '@/components/onboarding/LicenseUpload';
 import { BasicInfo, type BasicInfoValue } from '@/components/onboarding/BasicInfo';
 import { DEFAULT_AREA } from '@/lib/default-area';
 import { type WorkerRole } from '@/lib/roles';
+import { isDemoEmail, useDemoSession } from '@/lib/demo-session';
+import { DEMO_SAVE_NOTICE, isDemoGuardError, saveErrorMessage } from '@/lib/demo-save-notice';
 import { invalidateWorkerShellContext, rememberWorkerShell, type WorkerShell } from '@/lib/worker-mode';
 
 // 가입은 약관 → 직군 → 이름·휴대폰에서 끝난다(2026-12-09, 가입 → 홈 누르는 곳 16 → 9).
@@ -37,6 +39,8 @@ function OnboardingInner() {
   const [licenseNumber, setLicenseNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // 시연 계정이면 면허 단계에서 '저장되지 않아요' 안내를 먼저 보인다(건너뛰기로 넘어갈 수 있다)
+  const demoSession = useDemoSession();
   // 근태 초대(긱워커 /gig/join, 사업장 직원 /workplace/join)로 들어온 가입은 직군·서류 단계를 건너뛴다.
   // 두 초대는 가입 단계는 같지만 첫 화면 브랜딩·문구가 다르므로 어느 제품 초대인지 구분해 둔다.
   const [inviteVariant, setInviteVariant] = useState<WorkerShell | null>(null);
@@ -80,15 +84,17 @@ function OnboardingInner() {
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.');
+      // 시연 계정은 면허 사진·번호를 저장하지 못한다 — 막혀서 가입이 멈추지 않게 그 두 가지만 건너뛴다(이미 가진 세션의 이메일로 판단)
+      const demo = isDemoEmail(user.email);
 
-      if (licenseFile) {
+      if (licenseFile && !demo) {
         const ext = MIME_EXT[licenseFile.type];
         if (!ext) throw new Error('지원하지 않는 서류 파일 형식이에요.');
         uploadedPath = `${user.id}/${crypto.randomUUID()}.${ext}`;
         const { error: uploadError } = await supabase.storage.from('license-photos').upload(uploadedPath, licenseFile, {
           cacheControl: '3600', upsert: false, contentType: licenseFile.type,
         });
-        if (uploadError) throw new Error('서류 파일을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');
+        if (uploadError) throw new Error(isDemoGuardError(uploadError, demo) ? DEMO_SAVE_NOTICE : '서류 파일을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
 
       const { error: rpcError } = await supabase.rpc('complete_worker_onboarding', {
@@ -104,12 +110,12 @@ function OnboardingInner() {
         p_account_holder_name: null,
         p_consents: terms.consents,
       });
-      if (rpcError) throw new Error(rpcError.message.replace(/^.*?: /, ''));
+      if (rpcError) throw new Error(saveErrorMessage(rpcError, '가입 정보 저장에 실패했어요.', demo));
 
       // 면허 번호 입력 시: 번호 전용 RPC로 저장.
       // (update_my_worker_profile은 경력·근무지·태그 필수라 온보딩 직후 호출은 항상 실패했음 — 감사에서 발견)
       // 실패해도 가입 자체는 유효 — 번호는 나의 정보에서 재등록 가능하므로 흐름을 막지 않는다.
-      if (licenseNumber) {
+      if (licenseNumber && !demo) {
         await supabase.rpc('set_my_license_number', { p_number: licenseNumber })
           .then(({ error: profileError }) => {
             if (profileError) console.warn('면허 번호 저장 실패(나의 정보에서 재등록 가능):', profileError.message);
@@ -194,6 +200,7 @@ function OnboardingInner() {
       {step === 'terms' && <Terms onNext={(value) => { setTerms(value); if (attendanceInvite) { setRole('other'); go('info'); } else { go('role'); } }} />}
       {/* 가입은 짧게 — 면허·서류는 가입 뒤 내 정보 > 프로필에서(자격은 사업장이 근무 확정 전에 확인), 계좌는 내 정보 > 지급 계좌에서 받는다 */}
       {step === 'role' && <RoleSelect current={role} onNext={(value) => { setRole(value); go('info'); }} />}
+      {step === 'license' && demoSession && <p role="status" className="mx-6 mt-16 rounded-xl bg-bg px-4 py-3 text-[13px] font-bold text-sub">{DEMO_SAVE_NOTICE}</p>}
       {step === 'license' && <LicenseUpload role={role} onNext={({ file, number }) => { setLicenseFile(file); setLicenseNumber(number); go('info'); }} onSkip={() => { setLicenseFile(null); setLicenseNumber(''); go('info'); }} />}
       {step === 'info' && terms && <BasicInfo birthDate={terms.birthDate} attendanceInvite={attendanceInvite} submitting={submitting} submitError={submitError} onNext={(value) => { void handleSubmit(value, attendanceInvite ? 'other' : role); }} />}
       </>}

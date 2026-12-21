@@ -3,11 +3,15 @@ import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ActivityArea, type AreaPref } from '@/components/onboarding/ActivityArea';
 import { BackButton } from '@/components/BackButton';
+import { useDemoSession } from '@/lib/demo-session';
+import { DEMO_SAVE_NOTICE, saveErrorMessage } from '@/lib/demo-save-notice';
 
 export default function LocationSettingsPage() {
   const [initialLocations, setInitialLocations] = useState<AreaPref[] | undefined>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // 시연 계정은 활동 지역을 저장하지 못한다 — 누르기 전에 안내하고 저장 버튼을 잠근다
+  const demo = useDemoSession();
 
   const pending=useRef(false);
   const [loadError,setLoadError]=useState(''),[retry,setRetry]=useState(0);
@@ -21,13 +25,14 @@ export default function LocationSettingsPage() {
 
   async function handleSave(areas: AreaPref[]) {
     if (pending.current) return;
+    if (demo) { setError(DEMO_SAVE_NOTICE); return; }
     pending.current=true;
     setSaving(true);
     setError('');
     try {
     const { error: saveError } = await supabase.rpc('update_my_activity_areas', { p_areas: areas });
     if (saveError) {
-      setError(saveError.message.replace(/^.*?: /, ''));
+      setError(saveErrorMessage(saveError, '활동 지역을 저장하지 못했어요.', Boolean(demo)));
       return;
     }
 
@@ -59,10 +64,11 @@ export default function LocationSettingsPage() {
   return (
     <>
       <div className="px-5 pt-4"><BackButton href="/settings" label="내 정보" /></div>
-      {error && <p className="mx-6 mt-6 rounded-xl bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">{error}</p>}
+      {demo && <p role="status" className="mx-6 mt-6 rounded-xl bg-bg px-4 py-3 text-[13px] font-bold text-sub">{DEMO_SAVE_NOTICE}</p>}
+      {error && error !== DEMO_SAVE_NOTICE && <p className="mx-6 mt-6 rounded-xl bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">{error}</p>}
       <ActivityArea
         onNext={handleSave}
-        disabled={saving}
+        disabled={saving || Boolean(demo)}
         initialLocations={initialLocations}
         buttonLabel={saving ? '저장 중...' : '저장하기'}
         showHeader={false}

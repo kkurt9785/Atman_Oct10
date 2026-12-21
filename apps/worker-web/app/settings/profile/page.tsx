@@ -6,6 +6,8 @@ import { BackButton } from '@/components/BackButton';
 import { validateLicenseFile } from '@/components/onboarding/LicenseUpload';
 import { profileFieldsFor } from '@/lib/profile-fields';
 import { isGigLink } from '@/lib/worker-mode';
+import { useDemoSession } from '@/lib/demo-session';
+import { DEMO_SAVE_NOTICE, saveErrorMessage } from '@/lib/demo-save-notice';
 
 type LicenseMode = 'photo' | 'text';
 
@@ -21,6 +23,8 @@ const EXPERIENCE_OPTIONS = [
 export default function ProfileEditPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  // 시연 계정은 면허 사진·번호·프로필을 저장하지 못한다(DB 가 막는다) — 누르기 전에 안내하고 사진 고르기·저장을 잠근다
+  const demo = useDemoSession();
 
   const [licenseMode,    setLicenseMode]    = useState<LicenseMode>('photo');
   const [licenseNumber,  setLicenseNumber]  = useState('');
@@ -102,6 +106,7 @@ export default function ProfileEditPage() {
 
   async function handleSave() {
     setError(null);
+    if (demo) { setError(DEMO_SAVE_NOTICE); return; }
     // 자격 확인은 사업장이 채용 확정 전에 수행한다 — 프로필 저장은 어떤 직군도 면허를 강제하지 않는다
   const requiresLicense = false;
     if (requiresLicense && licenseMode === 'text' && !licenseNumber.trim()) { setError('면허 번호를 입력해 주세요.'); return; }
@@ -130,7 +135,7 @@ export default function ProfileEditPage() {
           cacheControl: '3600',
           contentType: licenseFile.type,
         });
-        if (uploadError) throw uploadError;
+        if (uploadError) throw new Error(saveErrorMessage(uploadError, '파일을 올리지 못했어요. 잠시 후 다시 시도해 주세요.', Boolean(demo)));
         nextPath = uploadedPath;
       }
 
@@ -141,7 +146,7 @@ export default function ProfileEditPage() {
         p_last_workplace: lastWorkplace.trim(),
         p_department_tags: deptTags,
       });
-      if (updateError) throw new Error(updateError.message.replace(/^.*?: /, ''));
+      if (updateError) throw new Error(saveErrorMessage(updateError, '저장 중 오류가 발생했어요.', Boolean(demo)));
 
       if (uploadedPath && licensePhotoPath && uploadedPath !== licensePhotoPath) {
         await supabase.storage.from('license-photos').remove([licensePhotoPath]).catch(() => undefined);
@@ -192,7 +197,8 @@ export default function ProfileEditPage() {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="block w-full"
+              disabled={Boolean(demo)}
+              className="block w-full disabled:opacity-50"
             >
               {licensePreview && (licenseFile?.type === 'application/pdf' || licensePhotoPath?.endsWith('.pdf')) ? (
                 <span className="flex w-full items-center gap-3 rounded-xl border border-line bg-bg px-4 py-4">
@@ -298,7 +304,8 @@ export default function ProfileEditPage() {
           </div>
         </section>
 
-        {error && (
+        {demo && <p role="status" className="rounded-xl bg-bg px-4 py-3 text-[13px] font-bold text-sub">{DEMO_SAVE_NOTICE}</p>}
+        {error && error !== DEMO_SAVE_NOTICE && (
           <div className="bg-warn/10 rounded-xl px-4 py-3">
             <p className="text-[14px] text-warn font-bold">{error}</p>
           </div>
@@ -307,7 +314,7 @@ export default function ProfileEditPage() {
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || Boolean(demo)}
           className="w-full h-14 bg-primary text-white text-[15px] font-bold rounded-xl disabled:opacity-50 active:opacity-90 transition-opacity"
         >
           {saving ? '저장 중...' : '저장하기'}
