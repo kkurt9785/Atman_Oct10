@@ -6,7 +6,7 @@ import { getCurrentFacilityId } from '../facility';
 import { getAdminContext } from '../admin-auth';
 import { todayKST, yesterdayKST } from '../date';
 import { normalizeWeekdayHours, staffHoursOn, type WeekdayHours } from '../staff-schedule';
-import { loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
+import { isBankSharedToFacility, loadSharedBankIds, loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
 
 export type ClinicStaff = {
   id: string;
@@ -51,6 +51,8 @@ export type ClinicStaff = {
   bankSource:StaffBankSource;
   /** 앱 연결 직원인데 근무자 앱에 아직 지급 계좌가 없는지 */
   workerBankMissing:boolean;
+  /** 단기(긱) 근무자가 이 근무지에 지급 계좌를 아직 전달하지 않았다 — 은행·끝 4자리를 보내지 않는다(GAP #1) */
+  bankNotShared:boolean;
   reviews?:string[];
   /** 급여 열람 권한이 없는 관리자에게는 급여 기준·계좌를 비워 보낸다(SEC2 #2) — 화면은 '급여 열람 권한이 없어요'로 보여 준다 */
   payrollHidden:boolean;
@@ -89,6 +91,8 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
   if (loadError) throw new Error(`직원·근태 정보를 불러오지 못했어요: ${loadError.message}`);
   // 연결 직원의 지급 계좌는 근무자 앱 계좌가 기준 — 예전 사본(facility_staff.bank_name)은 근무자가 바꿔도 따라가지 않았다
   const workerBanks = canViewPayroll ? await loadWorkerBanks(sb, ((staffResult.data ?? []) as any[]).map((row) => row.worker_id)) : new Map();
+  // 단기(긱) 근무자는 근무자가 이 근무지에 '전달'한 계좌만 — 등록만 하고 전달하지 않은 계좌는 보이지 않는다(GAP #1)
+  const sharedBankIds = canViewPayroll ? await loadSharedBankIds(sb, facilityId, ((staffResult.data ?? []) as any[]).filter((row) => isGigStaff(row)).map((row) => row.id)) : new Map<string, string>();
   const staff = staffResult.data;
   const attendance = attendanceResult.data;
   const balances = balanceResult.data;
@@ -151,10 +155,14 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
       inviteToken: invite?.token ?? null, inviteExpiresAt: invite?.expires_at ?? null,
       ...(canViewPayroll?{
         payBasis: att?.pay_basis_snapshot??assignment?.pay_basis??row.pay_basis??null, payRate: (att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate) == null ? null : Number(att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate),
-        ...(()=>{const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
-          return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount};})(),
+        ...(()=>{const workerBank=row.worker_id?workerBanks.get(row.worker_id):null;
+          // 앱 연결 단기 근무자: 전달 안 했으면 근무자 계좌도, 예전 사본(facility_staff.bank_name)도 보내지 않는다
+          if(isGigStaff(row)&&row.worker_id&&!isBankSharedToFacility(sharedBankIds.get(row.id),workerBank))
+            return {bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,bankNotShared:true};
+          const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},workerBank);
+          return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount,bankNotShared:false};})(),
         payrollHidden:false,
-      }:{payBasis:null,payRate:null,bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,payrollHidden:true}),
+      }:{payBasis:null,payRate:null,bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,bankNotShared:false,payrollHidden:true}),
       reviews:attendanceReviews(att?.review_reasons),
       checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
       checkInDistanceM:att?.check_in_distance_m??null,checkOutDistanceM:att?.check_out_distance_m??null,

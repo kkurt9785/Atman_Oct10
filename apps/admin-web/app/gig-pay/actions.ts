@@ -11,6 +11,7 @@ import { withholding } from '@/lib/withholding';
 import { nudgeNotificationDispatch } from '@/lib/notify-nudge';
 import type { PayoutCoverage } from '../../lib/shared/gig-pay/calculation';
 import { assertPayUntil } from '@/lib/gig-pay-period';
+import { isBankDecryptError, sharedBankMap, type SharedBankRpcRow, type SharedBankView } from '@/lib/gig-shared-bank';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 function todayKST() { return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
@@ -41,7 +42,9 @@ export async function createGigPayoutAction(form: FormData) {
   if (!context.canViewPayroll) throw new Error('급여 관리 권한이 없어요.');
   const sb = adminClient();
   if (!sb) throw new Error('서버 설정을 확인해 주세요.');
-  await recordGigPayout(sb, context, text(form, 'staff_id'), text(form, 'expected_amount'), readTerms(form));
+  const terms = readTerms(form);
+  const banks = await loadReadableSharedBanks(context);
+  await recordGigPayout(sb, context, text(form, 'staff_id'), text(form, 'expected_amount'), terms, banks);
   // The DB trigger saved the outbox atomically; failure to wake dispatch does not undo payment.
   await nudgeNotificationDispatch();
   revalidatePath('/gig-pay'); revalidatePath('/');
@@ -67,10 +70,11 @@ export async function createGigPayoutsBulkAction(form: FormData): Promise<{ resu
     }
     ids.add(item.staffId);
   }
+  const banks = await loadReadableSharedBanks(context);
   const results: BulkPayoutResult[] = [];
   for (const item of items) { // 순서대로: 같은 사업장 행을 동시에 많이 쓰지 않는다
     try {
-      const { net } = await recordGigPayout(sb, context, item.staffId, String(item.expectedAmount), terms);
+      const { net } = await recordGigPayout(sb, context, item.staffId, String(item.expectedAmount), terms, banks);
       results.push({ staffId: item.staffId, ok: true, net });
     } catch (error) {
       results.push({ staffId: item.staffId, ok: false, error: error instanceof Error ? error.message : '기록하지 못했어요.' });
@@ -81,7 +85,22 @@ export async function createGigPayoutsBulkAction(form: FormData): Promise<{ resu
   return { results };
 }
 
-async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, expectedAmount: string, terms: PayoutTerms): Promise<{ net: number }> {
+// 보안 검토 SEC2 #6 (12/21): 화면은 '계좌 확인 필요'(전체 번호를 풀지 못함)인 근무자의 지급 버튼을 막지만, 열어 둔 탭이나
+// 서버 액션을 바로 부르면 지급 기록이 저장됐다. 기록 전에 지급 화면과 같은 RPC(관리자 JWT, 권한 검사 포함)로
+// 전달된 계좌의 전체 번호를 실제로 읽을 수 있는지 서버에서 다시 본다. 확인하지 못하면 기록하지 않는다.
+async function loadReadableSharedBanks(context: Pick<AdminContext, 'accessToken' | 'facilityId'>): Promise<Map<string, SharedBankView>> {
+  const scoped = userClient(context.accessToken);
+  if (!scoped) throw new Error('관리자 로그인을 다시 확인해 주세요.');
+  const { data, error } = await scoped.rpc('get_gig_shared_bank_accounts', { p_facility_id: context.facilityId });
+  if (error) {
+    throw new Error(isBankDecryptError(error.message)
+      ? '지급 계좌 번호를 확인하지 못해 지급을 기록하지 않았어요. 계좌 확인이 끝난 뒤 다시 기록해 주세요.'
+      : '지급 계좌를 확인하지 못했어요. 새로고침 후 다시 시도해 주세요.');
+  }
+  return sharedBankMap(data as SharedBankRpcRow[] | null);
+}
+
+async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, expectedAmount: string, terms: PayoutTerms, banks: Map<string, SharedBankView>): Promise<{ net: number }> {
   const { mode, payAt, note, withhold, until, today } = terms;
   const [{ data: staff, error: staffError }, , { data: payouts, error: payoutError }, { data: bankShare, error: bankError }] = await Promise.all([
     sb.from('facility_staff').select('id,name,worker_id,worker_kind,pay_basis,pay_rate,contract_start,default_break_minutes').eq('id', staffId).eq('facility_id', context.facilityId).maybeSingle(),
@@ -97,6 +116,8 @@ async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, e
   const { data: activeBank } = await sb.from('worker_bank_accounts').select('id').eq('id', bankShare.bank_account_id)
     .eq('worker_id', staff.worker_id).eq('is_primary', true).is('deleted_at', null).maybeSingle();
   if (!activeBank) throw new Error('근무자가 변경한 지급 계좌를 다시 전달해야 해요.');
+  const readable = banks.get(staffId);
+  if (!readable || readable.needsCheck || !readable.accountNumber) throw new Error('계좌 확인이 필요해요. 전체 계좌번호를 확인하기 전에는 이 근무자 지급을 기록할 수 없어요.');
   const since = '2020-01-01';
   const work = await summarizeWork(sb, context.facilityId, staffId, since, until, { payouts: payouts as PayoutCoverage[] });
   const amount = work.amount;

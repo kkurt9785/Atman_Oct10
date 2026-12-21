@@ -133,7 +133,7 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
     // 계좌 한 건을 풀지 못해 DB 함수 전체가 실패한 경우(예전 정의) — 화면은 그대로 열고, 계좌를 전달한 근무자만 '계좌 확인 필요'로 둔다.
     // 권한 오류 등 다른 오류는 예전처럼 화면 오류로 둔다.
     if (!isBankDecryptError(bankError.message)) throw new Error(bankError.message.replace(/^.*?: /, '') || '근무자 지급 계좌를 불러오지 못했어요.');
-    console.error('[gig-pay] 지급 계좌 복호화 실패 — 계좌 전달 근무자를 계좌 확인 필요로 표시', facilityId);
+    console.error('[gig-pay] 지급 계좌 복호화 실패 — 계좌 전달 근무자를 계좌 확인 필요로 표시');
     const { data: shares, error: shareError } = await sb.from('gig_bank_account_shares').select('staff_id').eq('facility_id', facilityId);
     if (shareError) throw new Error('근무자 지급 계좌를 불러오지 못했어요.');
     bankByStaff = needsCheckBankMap(((shares ?? []) as Array<{ staff_id: string }>).map((row) => row.staff_id));

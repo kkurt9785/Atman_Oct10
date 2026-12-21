@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { getClinicStaff, type ClinicStaff } from '@/lib/db/clinic-workforce';
 import { getShop } from '@/lib/db/shop';
+import { getAdminContext } from '@/lib/admin-auth';
 import { getCurrentFacilityId } from '@/lib/facility';
 import { adminClient } from '@/lib/supabase';
 import { isDemoFacility } from '@/lib/demo-guard';
@@ -31,6 +32,11 @@ function weeklyHoursOf(person: ClinicStaff) {
 }
 
 export default async function StaffContractsPage() {
+  // 영업(sales) 계정은 /staff 와 같이 계약 만료 목록도 열지 않는다(SEC2 #2 · 12/21 사용자 승인 'sales 는 /staff 차단'의 하위 경로)
+  const context = await getAdminContext();
+  if (!context || context.accessRole === 'sales') {
+    return <main className="px-4"><Card className="mt-8 py-10 text-center"><p className="text-body font-bold">직원 관리 권한이 필요해요</p><p className="text-label text-sub mt-2">사업장 소유자 또는 운영 담당자에게 요청해 주세요.</p></Card></main>;
+  }
   const [staff, shop, facilityId] = await Promise.all([getClinicStaff(), getShop(), getCurrentFacilityId()]);
   const today = todayKST();
   const people = staff.filter(s => s.workerKind === 'staff' && ['fixed_term', 'temporary'].includes(s.engagementType));

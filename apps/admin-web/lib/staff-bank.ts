@@ -12,7 +12,7 @@ export const STAFF_BANKS = [
 
 export type StaffBankSource = 'worker' | 'facility' | 'none';
 export type StaffBank = { source: StaffBankSource; bankName: string | null; accountLast4: string | null; workerHasAccount: boolean };
-export type WorkerBankRow = { worker_id: string; bank_name: string | null; account_number_last4: string | null };
+export type WorkerBankRow = { id?: string; worker_id: string; bank_name: string | null; account_number_last4: string | null };
 
 const last4 = (value: string | null | undefined) => (value && /^\d{4}$/.test(value) ? value : null);
 
@@ -42,9 +42,35 @@ export async function loadWorkerBanks(
   const ids = [...new Set(workerIds.filter((id): id is string => Boolean(id)))];
   const map = new Map<string, WorkerBankRow>();
   if (!ids.length) return map;
-  const { data, error } = await sb.from('worker_bank_accounts').select('worker_id,bank_name,account_number_last4')
+  const { data, error } = await sb.from('worker_bank_accounts').select('id,worker_id,bank_name,account_number_last4')
     .in('worker_id', ids).eq('is_primary', true).is('deleted_at', null);
   if (error) return map;
   for (const row of (data ?? []) as WorkerBankRow[]) map.set(row.worker_id, row);
   return map;
+}
+
+/**
+ * 단기(긱) 근무자의 계좌는 근무자가 이 근무지에 '전달'한 주 계좌일 때만 보인다(GAP #1, 2026-12-21).
+ * 근무자 앱 안내: "등록과 전달은 달라요. 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요".
+ * 전달 뒤 근무자가 주 계좌를 바꿨으면 다시 전달하기 전까지 보이지 않는다(get_gig_shared_bank_accounts 와 같은 기준).
+ * 읽기에 실패하면 빈 Map — 어떤 계좌도 전달된 것으로 보지 않는다.
+ */
+export async function loadSharedBankIds(
+  sb: { from: (table: string) => any },
+  facilityId: string,
+  staffIds: Array<string | null | undefined>,
+): Promise<Map<string, string>> {
+  const ids = [...new Set(staffIds.filter((id): id is string => Boolean(id)))];
+  const map = new Map<string, string>();
+  if (!ids.length) return map;
+  const { data, error } = await sb.from('gig_bank_account_shares').select('staff_id,bank_account_id')
+    .eq('facility_id', facilityId).in('staff_id', ids);
+  if (error) return map;
+  for (const row of (data ?? []) as Array<{ staff_id: string; bank_account_id: string }>) map.set(row.staff_id, row.bank_account_id);
+  return map;
+}
+
+/** 이 근무지에 전달된 지금 주 계좌인가 */
+export function isBankSharedToFacility(sharedBankId: string | null | undefined, workerBank: Pick<WorkerBankRow, 'id'> | null | undefined): boolean {
+  return Boolean(sharedBankId && workerBank?.id && sharedBankId === workerBank.id);
 }

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AttendanceReview } from '@/components/AttendanceReview';
 import { Card } from '@/components/ui';
 import { WorkforceActionForm } from '@/components/WorkforceActionForm';
-import type { ClinicStaff } from '@/lib/db/clinic-workforce';
+import type { AttendanceStaff } from '@/lib/attendance-staff';
 import type { StaffRow } from '@/lib/db/staff';
 import type { UpcomingShiftRow } from '@/lib/db/staff';
 import { AttendanceRealtime } from './AttendanceRealtime';
@@ -24,7 +24,7 @@ type ArrivalAlert={
   replacementEligible:boolean;shiftDate:string;startTime:string;department:string|null;
 };
 type Person =
-  | {kind:'staff';key:string;name:string;subtitle:string;employment:string;status:string;checkInAt:string|null;checkOutAt:string|null;method:string|null;distance:number|null;staff:ClinicStaff}
+  | {kind:'staff';key:string;name:string;subtitle:string;employment:string;status:string;checkInAt:string|null;checkOutAt:string|null;method:string|null;distance:number|null;staff:AttendanceStaff}
   | {kind:'shift';key:string;name:string;subtitle:string;employment:string;status:string;checkInAt:string|null;checkOutAt:string|null;method:string|null;distance:number|null;shift:StaffRow};
 
 const STATUS:Record<string,{label:string;style:string}>={
@@ -45,7 +45,7 @@ const fmt=(iso:string|null|undefined)=>iso?new Date(iso).toLocaleTimeString('ko-
 // 지각은 이미 출근한 사람 — '확인 필요'에 가두지 않고 근무 중 목록에서 뱃지로 보여준다(수동 처리 버튼도 거기 있음)
 const isIssue=(status:string)=>['absent','checkout_pending'].includes(status);
 
-export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAlerts,facilityId,summaryHref,isGigworker=false}:{staff:ClinicStaff[];matched:StaffRow[];upcoming:UpcomingShiftRow[];failures:Failure[];arrivalAlerts:ArrivalAlert[];facilityId:string|null;summaryHref:string;isGigworker?:boolean}){
+export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAlerts,facilityId,summaryHref,isGigworker=false}:{staff:AttendanceStaff[];matched:StaffRow[];upcoming:UpcomingShiftRow[];failures:Failure[];arrivalAlerts:ArrivalAlert[];facilityId:string|null;summaryHref:string;isGigworker?:boolean}){
   const [filter,setFilter]=useState<Filter>('all');
   // 승인·반려가 끝난 조기 퇴근은 새로고침 결과를 기다리지 않고 바로 바꿔 보여 준다 — 처리 뒤에도 카드가 버튼째 남았다(2026-11-05 QA).
   // 같은 사람이 다시 요청하면 요청 시각이 달라 다시 보인다

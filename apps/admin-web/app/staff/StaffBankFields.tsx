@@ -6,9 +6,17 @@ import { STAFF_BANKS, type StaffBankSource } from '@/lib/staff-bank';
 const box = 'col-span-2 rounded-xl px-3 py-3';
 const field = 'mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.75rem] font-normal text-ink';
 
-export function StaffBankFields({ linked, source, bankName, accountLast4 }: {
+export function StaffBankFields({ linked, source, bankName, accountLast4, notShared = false }: {
   linked: boolean; source: StaffBankSource; bankName: string | null; accountLast4: string | null;
+  /** 단기 근무자가 이 근무지에 계좌를 아직 전달하지 않음 — 등록과 전달은 다르다(GAP #1) */
+  notShared?: boolean;
 }) {
+  if (linked && notShared) {
+    return <div className={`${box} border border-line bg-white`}>
+      <p className="text-[0.75rem] font-bold text-sub">근무자가 아직 이 근무지에 지급 계좌를 전달하지 않았어요</p>
+      <p className="mt-1 text-[0.6875rem] leading-4 text-sub">근무자가 앱 [근태·지급]에서 계좌를 전달하면 은행과 끝 4자리가 여기에 보여요.</p>
+    </div>;
+  }
   if (linked) {
     if (source === 'worker') {
       return <div className={`${box} border border-line bg-white`}>
