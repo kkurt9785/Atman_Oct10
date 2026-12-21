@@ -33,13 +33,18 @@ async function entry(enabled = true) {
 }
 afterEach(() => { demo.enabled = true; vi.unstubAllGlobals(); });
 
-it('첫 직군 버튼 앞은 공백 제외 83자 이내이고 직군 네 개 뒤에 익일 퇴근 예시가 한 번 나온다', async () => {
+// 2026-12-21 S1: 첫 화면의 직군 버튼 4 + 초대 근무 써보기 1 → '가입 없이 써보기' 1. 직군은 그 버튼이 여는 시트(dialog)에서 고른다.
+const firstScreen = (html: string) => html.split('<dialog')[0];
+const sheetOf = (html: string) => html.slice(html.indexOf('<dialog'), html.indexOf('</dialog>'));
+
+it('시연 입구 앞은 공백 제외 83자 이내이고 입구 뒤에 익일 퇴근 예시가 한 번 나온다', async () => {
   const html = await entry();
-  const first = html.search(/<button\b[^>]*>간호사<\/button>/);
+  const first = html.search(/<button\b[^>]*>가입 없이 써보기<\/button>/);
   expect(first).toBeGreaterThan(0);
-  expect(Array.from(text(html.slice(0, first))).length).toBeLessThanOrEqual(83);
+  // 전에는 '첫 직군 버튼 앞 83자'(카드 하나). 입구가 두 카드 아래로 가며 초대 근무 카드 설명까지 앞에 온다 — 85자(2026-12-21 S1 실측)를 넘지 않게
+  expect(Array.from(text(html.slice(0, first))).length).toBeLessThanOrEqual(85);
   const example = html.indexOf('근무 예시');
-  expect(example).toBeGreaterThan(html.indexOf('약국 전산·사무직'));
+  expect(example).toBeGreaterThan(first);
   expect(html).toContain('공고 근무');
   expect(text(html).match(/근무예시·간호사나이트23:00출근→다음날07:00퇴근/g)).toHaveLength(1);
   expect(text(html)).toContain('예상액');
@@ -53,15 +58,19 @@ it('첫 화면과 /demo에서 시드 직군 네 개와 초대 근무 시연 입�
   const gig = renderToStaticMarkup(React.createElement((await import('@/app/gig/demo/page')).default));
   const seed = read('scripts/setup_demo_worker_accounts.py');
   expect(MEDICAL_DEMOS).toHaveLength(4);
+  const sheet = sheetOf(html);
   for (const { email, role } of MEDICAL_DEMOS) {
     expect(seed).toContain(email);
-    expect(html).toContain('>' + role + '</button>');
+    expect(sheet).toContain('>' + role + '</b>');
+    expect(firstScreen(html)).not.toContain('>' + role + '<');
     expect(worker).toContain(role);
   }
-  expect(html).toContain('써보기');
+  expect(sheet).toContain('초대받은 단기 근무자');
   expect(worker).toContain('href="/gig/demo"');
   expect(gig).toContain('시연 계정으로 시작');
-  expect(html.match(/<button/g)).toHaveLength(7);
+  // 첫 화면 버튼은 가입 없이 써보기·카카오·초대 링크 붙여넣기 셋, 시트는 시연 입구 5 + 닫기
+  expect(firstScreen(html).match(/<button/g)).toHaveLength(3);
+  expect(sheet.match(/<button/g)).toHaveLength(6);
   expect(worker.match(/<button/g)).toHaveLength(4);
   expect(html + worker + gig).not.toContain('disabled=""');
 });
@@ -71,8 +80,11 @@ it.each([true, false])('시연 활성=%s · 무료·카카오·초대·약관·�
   for (const label of ['근무자는 무료예요.', '카카오로 시작하기', '붙여넣고 열기', '/legal/terms', '/legal/privacy', '사업자등록번호']) {
     expect(html).toContain(label);
   }
-  expect(html.includes('써보기')).toBe(enabled);
-  expect(html.includes('>간호사</button>')).toBe(enabled);
+  expect(html.includes('가입 없이 써보기')).toBe(enabled);
+  expect(html.includes('<dialog')).toBe(enabled);
+  expect(html.includes('>간호사</b>')).toBe(enabled);
+  // 시연이 꺼진 배포에서는 카드 설명만 — 첫 화면 버튼은 카카오·초대 링크 둘
+  expect(firstScreen(html).match(/<button/g)).toHaveLength(enabled ? 3 : 2);
   expect(html).toContain('다음 날');
   // 2026-12-08 QA2 글자 150% 꼬리표 세로 접힘 방지 유지
   expect(html).toContain('whitespace-nowrap rounded-full bg-white');

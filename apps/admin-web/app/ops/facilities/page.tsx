@@ -7,6 +7,7 @@ import { getLatestHealthRun } from '@/lib/ops-health';
 import { ManageBackLink } from '@/components/ManageBackLink';
 import { ApprovalCard, RequestCard } from './ApprovalCard';
 import { PublicFlagsCard } from './PublicFlagsCard';
+import { kstDate } from '@/lib/date';
 import { getPendingWorkers } from '@/lib/db/workers';
 import { WorkerApprovalCard } from '@/app/staff/WorkerApprovalCard';
 
@@ -152,7 +153,7 @@ export default async function PlatformFacilitiesPage() {
             {recent.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0"><p className="truncate text-[0.875rem] font-bold text-ink">{f.name}</p><p className="truncate text-[0.75rem] text-sub">{f.business_registration_number} · {f.admin_email ?? '관리자 없음'}</p></div>
-                <span className="shrink-0 text-[0.6875rem] text-sub">{new Date(f.approved_at as string).toLocaleDateString('ko-KR')}</span>
+                <span className="shrink-0 text-[0.6875rem] text-sub">{kstDate(f.approved_at as string)}</span>
               </li>
             ))}
           </ul>

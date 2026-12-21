@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
+import { kstDate } from '@/lib/date';
 
 type Block = { blocked_user_id: string; peer_label: string; created_at: string };
 
@@ -44,7 +45,7 @@ export function BlockSettings() {
       : loading ? <p role="status" className="mt-4 text-[14px] text-sub">차단 목록을 불러오고 있어요…</p>
       : rows.length === 0 ? <p className="mt-4 text-[14px] text-sub">차단한 사용자가 없어요.</p>
       : <ul className="mt-3 divide-y divide-line">{rows.map(row => <li key={row.blocked_user_id} className="flex items-center justify-between gap-3 py-3">
-        <div className="min-w-0"><p className="break-words text-[15px] font-bold text-ink">{row.peer_label}</p><p className="mt-1 text-[12px] text-sub">{new Date(row.created_at).toLocaleDateString('ko-KR')}</p></div>
+        <div className="min-w-0"><p className="break-words text-[15px] font-bold text-ink">{row.peer_label}</p><p className="mt-1 text-[12px] text-sub">{kstDate(row.created_at)}</p></div>
         <button type="button" disabled={busy !== null} onClick={() => void unblock(row)} className="min-h-11 shrink-0 rounded-xl border border-line px-3 text-[14px] font-bold disabled:opacity-50">{busy === row.blocked_user_id ? '처리 중…' : '차단 해제'}</button>
       </li>)}</ul>}
   </section>;

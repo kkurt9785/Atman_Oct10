@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MessageSafetyActions } from '@/components/safety/MessageSafetyActions';
 import { loadWorkroomPage, type WorkroomMessage as Message } from '@/lib/workroom-messages';
 import { supabase } from '@/lib/supabase-browser';
+import { kstDateTime } from '@/lib/date';
 import { badgeText, NAV_BADGES_EVENT } from '@/lib/nav-badges';
 
 type CheckStatusRow = { check_id: string; staff_id: string; staff_name: string; replied_at: string | null };
@@ -15,7 +16,7 @@ function timeLabel(value: string) {
 }
 function dueLabel(value: unknown) {
   if (typeof value !== 'string' || !value) return null;
-  return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  return kstDateTime(value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 // 사업장 워크룸(관리자). 공지·대화·출퇴근 기록에 더해 '출석 확인'을 올리고 누가 답했는지 본다 — 단체톡 출석체크의 앱 버전.

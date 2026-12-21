@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { watchWorkerQuery, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
+import { kstTime } from '@/lib/date';
 import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { getSignedInUser } from '@/lib/auth-user';
 import { LinkedNotice } from '@/components/invite/LinkedNotice';
@@ -128,7 +129,7 @@ function tapHint(mode: AttendanceMode) {
   return '위치로 인증할 때는 출근이나 퇴근 버튼을 누른 순간에만 위치를 확인해요.';
 }
 function timeLabel(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+  return value ? kstTime(value, { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 }
 
 // 긱 홈은 오늘 근무와 출퇴근만 다룬다. 대화와 근태·지급은 각각 독립 탭으로 분리한다.
@@ -275,7 +276,7 @@ function GigTodayContent() {
           <b className="text-[16px] text-ink">아직 연결된 근무가 없어요</b>
           <p className="mt-2 text-[13px] leading-5 text-sub">사장님이 보낸 초대 링크나 QR을 열어 초대를 수락하면 근무·대화·지급이 한 번에 연결돼요.</p>
           <GigInviteAction />
-        </section><GigDemoPreview /></>
+        </section><GigDemoPreview tab="today" /></>
       : <>
         {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => {rememberGigStaff(userId, event.target.value);setSelectedStaffId(event.target.value);setMessage('');}} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 

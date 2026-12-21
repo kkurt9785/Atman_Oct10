@@ -19,8 +19,9 @@ export default function HomePage() {
   // 홈에서 지원하면 위 '다음 내 근무'의 지원 대기 줄도 다시 읽는다
   const [revision, setRevision] = useState(0);
   // data-home-bank: 측정(worker-measure bank)이 홈 계좌 칸이 있는 판인지 알아보는 표시 — 시연 계정에는 칸 자체가 안 보인다
-  return <main className="px-5 pb-[calc(2rem+var(--demo-bar,0px))] pt-6" data-home-bank="1">
-    <header className="mb-3 flex items-center justify-between gap-3"><Wordmark size={22} /><ModeSwitch current="medical" /></header>
+  // 375×667 첫 화면: 첫 공고의 공고 상세 버튼이 시연 띠(DemoBar) 위에 온전히 보이게 위 여백을 줄였다(T3-02b)
+  return <main className="px-5 pb-[calc(2rem+var(--demo-bar,0px))] pt-2" data-home-bank="1">
+    <header className="mb-2 flex items-center justify-between gap-3"><Wordmark size={22} /><ModeSwitch current="medical" /></header>
     <h1 className="sr-only">내 근무와 급여</h1>
     <WorkAgenda compact revision={String(revision)} />
     <HomePayCard />

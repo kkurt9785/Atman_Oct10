@@ -17,3 +17,8 @@
 
 /* Keep keyboard navigation visible, including controls with outline-none. */
 :focus-visible { outline: 2px solid #1B64DA; outline-offset: 2px; }
+
+/* 첫 화면 직군 고르기 시트(app/page.tsx DemoPickerSheet)가 열려 있는 동안 뒤 페이지가 스크롤되지 않게(2026-12-21 S1 반려 고침).
+   이 시트에만 건다 — 다른 dialog 의 동작은 바꾸지 않는다. 시트 안 스크롤이 끝에 닿아도 뒤로 넘기지 않는다. */
+html:has(dialog[data-demo-picker][open]) { overflow: hidden; }
+dialog[data-demo-picker] { overscroll-behavior: contain; }

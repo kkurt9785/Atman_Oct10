@@ -56,9 +56,11 @@ async function stats(page,cta){
   const inputs=[...document.querySelectorAll('input:not([type=hidden]):not([type=file]),select,textarea')].filter(vis);
   const files=[...document.querySelectorAll('input[type=file]')];
   const targets=[...document.querySelectorAll('button,a[href],[role=button],summary')].filter(vis);
-  let ctaInView=null;
-  if(ctaText){const el=[...document.querySelectorAll('button,a[href]')].filter(vis).find(b=>(b.textContent||'').replace(/\s+/g,' ').includes(ctaText));ctaInView=el?inView(el):null;}
-  return {inputs:inputs.length,fileInputs:files.length,targets:targets.length,targetsInView:targets.filter(inView).length,ctaInView,docHeight:document.documentElement.scrollHeight};
+  // 주 버튼이 첫 화면 사각형 안이어도 하단 고정 띠(시연 안내·하단 탭)가 덮으면 못 누른다 — 버튼 가운데와 아래 끝을 실제로 짚어 본다(T3-02b)
+  const covered=el=>{const r=el.getBoundingClientRect(),x=r.left+r.width/2;return [r.top+r.height/2,r.bottom-2].some(y=>{const hit=document.elementFromPoint(x,y);return !hit||!el.contains(hit);});};
+  let ctaInView=null,ctaCovered=null;
+  if(ctaText){const el=[...document.querySelectorAll('button,a[href]')].filter(vis).find(b=>(b.textContent||'').replace(/\s+/g,' ').includes(ctaText));if(el){ctaCovered=inView(el)&&covered(el);ctaInView=inView(el)&&!ctaCovered;}}
+  return {inputs:inputs.length,fileInputs:files.length,targets:targets.length,targetsInView:targets.filter(inView).length,ctaInView,ctaCovered,docHeight:document.documentElement.scrollHeight};
  },cta??null);
 }
 
@@ -293,7 +295,7 @@ const signals={};
 for(const run of result.runs)for(const [flow,steps] of Object.entries(run.flows))for(const s of steps){
  const add=(k,why)=>{const key=`${flow}.${s.step}.${k}`;signals[key]??={why,reproduced:0};signals[key].reproduced++;};
  if(s.entry&&s.entry!=='ok')add('demo_entry_fail',s.entry);
- if(s.ctaInView===false)add('cta_below_fold','주 버튼이 첫 화면(375×667) 밖 — 스크롤해야 보임');
+ if(s.ctaInView===false)add('cta_below_fold',s.ctaCovered?'주 버튼이 첫 화면(375×667) 안이지만 하단 띠에 가림':'주 버튼이 첫 화면(375×667) 밖 — 스크롤해야 보임');
  if(!s.demoEntry&&(s.anchorMs??0)>SLOW_MS)add('slow',`화면 뜨는 데 ${SLOW_MS/1000}초 넘음`);
  if((s.inputs??0)>=3)add('many_inputs','입력 칸 3개 이상');
 }

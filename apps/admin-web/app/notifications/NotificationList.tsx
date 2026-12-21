@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
+import { kstDateTime } from '@/lib/date';
 import { Card } from '@/components/ui';
 import { adminNotificationDestination, noticeInFacility } from '@/lib/notification-destination';
 
 type Notice = { id: string; event_type: string; title: string; body: string; data: Record<string, unknown> | null; created_at: string; read_at: string | null };
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  return kstDateTime(value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function NotificationList({ facilityId }: { facilityId: string | null }) {

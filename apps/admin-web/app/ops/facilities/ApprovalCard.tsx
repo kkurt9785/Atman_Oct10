@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { approveSelfRegisteredFacility, recheckBusinessStatusAction, rejectSelfRegisteredFacility, setRegistrationRequestStatus, type SelfRegisteredFacility, type RegistrationRequest } from '@/lib/actions/platform';
+import { kstDateTime } from '@/lib/date';
 
 const TYPE_LABEL: Record<string, string> = {
   care_hospital: '요양병원', general_hospital: '종합병원', small_hospital: '병원·의원', nursing_home: '요양원', home_health: '방문간호', pharmacy: '약국',
@@ -70,7 +71,7 @@ export function ApprovalCard({ facility: f }: { facility: SelfRegisteredFacility
         <dt className="text-sub">원장 제출 번호</dt><dd className="font-mono text-ink">{f.brn_submitted ?? '미제출'}</dd>
         <dt className="text-sub">국세청 조회</dt><dd className="text-ink">{biz.status ? <span className={biz.status === 'active' ? 'font-bold text-emerald-700' : 'font-bold text-red-600'}>{({ active: '계속사업자', suspended: '휴업', closed: '폐업', unknown: '미등록' } as Record<string, string>)[biz.status] ?? biz.status}{biz.detail ? ` · ${biz.detail}` : ''}</span> : <span className="text-sub">미조회</span>}<button type="button" onClick={() => void recheck()} disabled={checking} className="ml-2 rounded-lg border border-line px-2 py-1 text-[0.6875rem] font-bold text-ink disabled:opacity-50">{checking ? '조회 중' : '다시 조회'}</button></dd>
         <dt className="text-sub">등록증</dt><dd className="text-ink">{f.documentUrl ? <a href={f.documentUrl} target="_blank" rel="noreferrer" className="font-bold text-primary underline">열어 보기</a> : f.brn_document_path ? '있음(열람 URL 발급 실패)' : '미제출'}</dd>
-        <dt className="text-sub">등록일</dt><dd className="text-ink">{new Date(f.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</dd>
+        <dt className="text-sub">등록일</dt><dd className="text-ink">{kstDateTime(f.created_at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</dd>
       </dl>
       <div className="mt-3 flex flex-wrap gap-2">
         {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-line px-3 py-1.5 text-[0.75rem] font-bold text-ink">핀 위치 지도에서 보기</a>}
@@ -132,7 +133,7 @@ export function RequestCard({ request: r }: { request: RegistrationRequest }) {
       </div>
       <p className="mt-2 text-[0.8125rem] text-ink">{r.contact_name} · <a href={`tel:${r.contact_phone}`} className="font-bold text-primary">{r.contact_phone}</a></p>
       {r.note && <p className="mt-1 rounded-lg bg-surface p-2 text-[0.75rem] text-sub">{r.note}</p>}
-      <p className="mt-2 text-[0.6875rem] text-tertiary">{new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 상태 {status}</p>
+      <p className="mt-2 text-[0.6875rem] text-tertiary">{kstDateTime(r.created_at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 상태 {status}</p>
       {error && <p role="alert" className="mt-2 text-[0.75rem] font-bold text-warn">{error}</p>}
       {!closed && (
         <div className="mt-3 flex flex-wrap gap-2">

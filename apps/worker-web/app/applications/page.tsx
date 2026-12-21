@@ -7,7 +7,7 @@ import { WorkAgenda } from '@/components/worker/WorkAgenda';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { dateKST } from '@/lib/date';
+import { dateKST, kstDate } from '@/lib/date';
 import { isActive, isApplyClosed, isEndedWithoutRecord, startsAtOf } from '@/lib/application-activity';
 import { cancelApplication, respondToInvitation } from '@/lib/shifts';
 import { cancelCover, listMyCovers, requestCover, type MyCover } from '@/lib/cover';
@@ -255,7 +255,7 @@ function ApplicationCard({
   const startsAt = startsAtOf(app);
   const canSeekCover = app.status === 'accepted' && !shiftCancelled && !app.checked_in_at && !app.checked_out_at && startsAt > Date.now();
   const pay   = app.shift.estimated_total_pay.toLocaleString('ko-KR');
-  const appliedDate = new Date(app.applied_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+  const appliedDate = kstDate(app.applied_at, { month: 'long', day: 'numeric' });
 
   const today      = dateKST();
   const isToday    = app.shift.shift_date === today;

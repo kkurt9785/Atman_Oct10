@@ -103,12 +103,20 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
 
   const payNotice = shiftListPayNotice(shifts);
 
-  return <section aria-label="나에게 맞는 근무" className="mt-6">
-    <div className="mb-2 flex items-center justify-between gap-2">
+  return <section aria-label="나에게 맞는 근무" className="mt-3">
+    {/* 머리 줄은 제목 높이만 차지한다 — '모두 보기'는 -my-2 로 누르는 칸 44px을 그대로 두고 위아래 여백에 겹친다 */}
+    <div className="mb-1.5 flex items-center justify-between gap-2">
       <h2 className="text-lg font-extrabold">나에게 맞는 근무</h2>
-      {state === 'ready' && total > 0 && <Link href="/shifts" className="flex min-h-11 items-center text-sm font-bold text-primary">{total > shifts.length ? `${total}건 모두 보기 →` : '근무 찾기 →'}</Link>}
+      {state === 'ready' && total > 0 && <Link href="/shifts" className="-my-2 flex min-h-11 items-center text-sm font-bold text-primary">{total > shifts.length ? `${total}건 모두 보기 →` : '근무 찾기 →'}</Link>}
     </div>
-    {state === 'ready' && total > 0 && <div className="mb-3 rounded-[20px] bg-[#102B56] p-4 text-white">
+    {state === 'ready' && shifts.length > 0 && <p className="mb-3 text-xs leading-normal text-sub">{payNotice.header}</p>}
+    {state === 'loading' && <p role="status" className="rounded-2xl bg-white p-5 text-sm text-sub">맞는 근무를 불러오고 있어요…</p>}
+    {state === 'ready' && shifts.map(shift => <div key={shift.id}>
+      {shift.id === repeatId && <p className="mb-2 text-sm font-bold text-primary">지난 근무와 사업장·직군·시간이 같아요</p>}
+      <ShiftCard shift={shift} slotName={slotLabel(shift.start_time, workerRole)} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis} />
+    </div>)}
+    {/* 7일 요약은 첫 공고 카드 아래 — 375×667 첫 화면에서 첫 공고의 공고 상세 버튼이 시연 띠에 가리지 않게(T3-02b) */}
+    {state === 'ready' && total > 0 && <div data-home-roster="1" className="mb-3 rounded-[20px] bg-[#102B56] p-4 text-white">
       <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-bold">
         <p>오늘부터 7일 · 첫 시작 시각</p>
         <p className="text-[13px] text-blue-100">{displayRoleLabel(workerRole)}</p>
@@ -121,12 +129,6 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
         </div>)}
       </dl>
     </div>}
-    {state === 'ready' && shifts.length > 0 && <p className="mb-3 text-xs leading-normal text-sub">{payNotice.header}</p>}
-    {state === 'loading' && <p role="status" className="rounded-2xl bg-white p-5 text-sm text-sub">맞는 근무를 불러오고 있어요…</p>}
-    {state === 'ready' && shifts.map(shift => <div key={shift.id}>
-      {shift.id === repeatId && <p className="mb-2 text-sm font-bold text-primary">지난 근무와 사업장·직군·시간이 같아요</p>}
-      <ShiftCard shift={shift} slotName={slotLabel(shift.start_time, workerRole)} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis} />
-    </div>)}
     {state === 'ready' && shifts.length === 0 && <div className="rounded-2xl bg-white p-5">
       <p className="font-bold">지금 맞는 근무가 없어요</p>
       <p className="mt-1 text-sm leading-6 text-sub">설정한 지역에 새 공고가 올라오면 여기에 보여요.</p>

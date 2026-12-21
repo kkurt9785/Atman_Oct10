@@ -121,11 +121,11 @@ try{
   m.set('newHome',newHome);m.set('homeCredentialLine',await credLine.count());
   if(newHome){
    if(await credLine.count())await m.click(credLine,'홈 자격 확인 필요');
-   else await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
+   else await m.click(page.locator('a[href^="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
    m.set('needsCheckEmpty',!(await credLine.count().catch(()=>0)));
    await m.shot('applications');
   }else{
-   await m.click(page.locator('a[href="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
+   await m.click(page.locator('a[href^="/applications"]').filter({hasText:'새 지원자'}),'홈 새 지원자');
    await m.shot('applications');
    await m.click(page.getByRole('link',{name:'자격 확인 필요',exact:true}),'필터 자격 확인 필요');
    m.set('needsCheckEmpty',(await page.locator('main').innerText()).includes('이 조건에 맞는 지원자가 없어요'));

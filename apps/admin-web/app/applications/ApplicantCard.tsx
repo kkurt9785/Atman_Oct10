@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { acceptApplication, rejectApplication } from './actions';
 import type { Applicant } from '@/lib/db/applications';
 import { won } from '@/lib/format';
+import { kstDateTime } from '@/lib/date';
 
 const ROLE_LABEL: Record<string, string> = { rn: 'RN', na: 'NA', dental_hygienist: '치과위생사', pharmacist: '약사', pharmacy_staff: '약국 전산·사무직' };
 const ROLE_COLOR: Record<string, string> = {
@@ -278,7 +279,7 @@ export function ApplicantCard({
               <details className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                 <summary className="cursor-pointer text-[0.8125rem] font-extrabold text-emerald-700">사업장 확인 기록 보기</summary>
                 <p className="mt-2 text-[0.75rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
-                <p className="text-[0.75rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? new Date(applicant.credentialConfirmedAt).toLocaleString('ko-KR') : '기록된 시간 없음'}</p>
+                <p className="text-[0.75rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? kstDateTime(applicant.credentialConfirmedAt) : '기록된 시간 없음'}</p>
                 <p className="break-all text-[0.6875rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
               </details>
             )}

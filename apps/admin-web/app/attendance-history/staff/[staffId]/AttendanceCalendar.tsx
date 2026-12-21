@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { AttendanceHistoryRow } from '@/lib/db/attendance-history';
 import { formatDate } from '@/lib/format';
+import { kstTime } from '@/lib/date';
 
 // 알밤·시프티류 근태 앱 표준 문법: 월 캘린더에 상태를 색으로, 탭하면 그 날 상세.
 // 하루=카드 1장 리스트(월 30장 스크롤)를 대체한다.
@@ -22,7 +23,7 @@ const LEGEND: [string, string][] = [
   ['bg-amber-100', '승인 대기'], ['bg-red-500', '결근'], ['bg-emerald-400', '휴가'], ['bg-bg', '예정'],
 ];
 
-function dt(iso: string | null) { if (!iso) return '—'; return new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+function dt(iso: string | null) { if (!iso) return '—'; return kstTime(iso, { hour: '2-digit', minute: '2-digit', hour12: false }); }
 function hm(min: number) { return `${Math.floor(min / 60)}시간 ${min % 60}분`; }
 
 export function AttendanceCalendar({ month, rows, today }: { month: string; rows: AttendanceHistoryRow[]; today: string }) {

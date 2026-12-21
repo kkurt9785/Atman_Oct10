@@ -147,6 +147,17 @@ describe('홈에서 지원 창 닫기', () => {
     expect(loadFlagsMock).toHaveBeenLastCalledWith(['f23', 'f26', 'f27']);
     expect(refresh).toHaveBeenCalledOnce();
   });
+  it('T3-02b · 공제 안내 → 첫 공고 카드 → 7일 요약 순서(375×667 첫 화면에서 첫 공고가 요약보다 먼저)', () => {
+    const tree = renderHome();
+    const notice = tree.findIndex(e => e.type === 'p' && content(e).includes('공제 후 금액은 사업장이 확인해요.'));
+    const firstCard = tree.findIndex(e => e.type === ShiftCard);
+    const lastCard = tree.findLastIndex(e => e.type === ShiftCard);
+    const roster = tree.findIndex(e => e.type === 'div' && e.props['data-home-roster'] === '1');
+    expect(notice).toBeGreaterThanOrEqual(0);
+    expect(firstCard).toBeGreaterThan(notice);
+    expect(roster).toBeGreaterThan(lastCard);
+    expect(content(tree[roster])).toContain('오늘부터 7일 · 첫 시작 시각');
+  });
   it('일반 오류는 시연 제한으로 바꾸지 않고 재시도를 허용한다', async () => {
     await simulateApply({ ok: false, message: '연결이 끊겼어요.' });
     const labels = content(renderSheet()[0]);

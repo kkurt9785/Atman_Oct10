@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { setFacilityPublicFlagsAction, type FacilityPublicFlags } from '@/lib/actions/platform';
+import { kstDate } from '@/lib/date';
 
 // 직업안정법 §25 — 사업장 한 곳의 공표 정보(체불사업주 명단·산재 공표) 대조 결과를 기록한다.
 export function PublicFlagsCard({ facility: f }: { facility: FacilityPublicFlags }) {
@@ -27,7 +28,7 @@ export function PublicFlagsCard({ facility: f }: { facility: FacilityPublicFlags
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[0.875rem] font-bold text-ink">{f.name}</p>
-          <p className="truncate text-[0.75rem] text-sub">{f.business_registration_number ?? '등록번호 없음'} · {checkedAt ? `대조 ${new Date(checkedAt).toLocaleDateString('ko-KR')}` : '아직 대조 안 함'}</p>
+          <p className="truncate text-[0.75rem] text-sub">{f.business_registration_number ?? '등록번호 없음'} · {checkedAt ? `대조 ${kstDate(checkedAt)}` : '아직 대조 안 함'}</p>
         </div>
         {stale && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-bold text-amber-700">대조 필요</span>}
       </div>

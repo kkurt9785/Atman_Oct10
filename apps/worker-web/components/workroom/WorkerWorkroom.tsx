@@ -6,6 +6,7 @@ import { GigInviteAction } from '@/components/invite/GigInviteAction';
 import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { kstDateTime } from '@/lib/date';
 import { isGigKind } from '@/lib/worker-mode';
 import Link from 'next/link';
 import { loadWorkroomPage } from '@/lib/workroom-messages';
@@ -40,11 +41,11 @@ type Message = {
 };
 
 function timeLabel(value: string) {
-  return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  return kstDateTime(value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 function dueLabel(value: unknown) {
   if (typeof value !== 'string' || !value) return null;
-  return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  return kstDateTime(value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {

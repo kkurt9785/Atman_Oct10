@@ -114,9 +114,17 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
           <p id="employee_count_help" className="mt-1.5 text-[0.6875rem] leading-5 text-tertiary">
             {/* 이 값으로 DB 가 5인 이상(is_5plus)을 정한다 — 아직 입력하지 않은 사업장은 5인 이상으로 본다(H10, 20261222230000) */}
             5인 이상이면 공고 정산에 야간·연장·휴일 가산을 계산해요. 입력 전에는 5인 이상으로 보고 가산해요.
-            {' '}최근 1개월 동안 날마다 일한 사람 수의 합(연인원)을 그 기간의 가동 일수로 나눈 값이에요. 단시간·기간제 등 고용 형태와 상관없이 모두 세고(공고로 온 근무자 포함) 파견 근로자는 빼요. 평균이 5명보다 적어도 5명 미만인 날이 그 기간의 절반에 못 미치면 5인 이상이라 5 이상으로 입력해 주세요(근로기준법 시행령 제7조의2).
             {isGig?'':' 등록 직원 수와 비교해 부족 인원과 요금제 한도도 계산해요.'}
           </p>
+          <details className="group mt-1.5 rounded-xl bg-bg px-3 py-1 text-[0.6875rem] leading-5 text-sub">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-bold text-sub [&::-webkit-details-marker]:hidden">
+              <span>? 상시 근로자 수 산정 기준 보기 (5인 경계 사업장)</span>
+              <span aria-hidden="true" className="text-tertiary transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="hidden pb-2 text-tertiary group-open:block">
+              최근 1개월 동안 날마다 일한 사람 수의 합(연인원)을 그 기간의 가동 일수로 나눈 값이에요. 단시간·기간제 등 고용 형태와 상관없이 모두 세고(공고로 온 근무자 포함) 파견 근로자는 빼요. 평균이 5명보다 적어도 5명 미만인 날이 그 기간의 절반에 못 미치면 5인 이상이라 5 이상으로 입력해 주세요(근로기준법 시행령 제7조의2).
+            </p>
+          </details>
         </div>
 
         {!isPharmacy&&!isGig&&<><div className="mb-4">

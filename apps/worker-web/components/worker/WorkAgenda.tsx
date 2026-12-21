@@ -102,12 +102,12 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const renderRow = (item: AgendaItem) => <Link key={item.id} href={item.href} className="flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-sm active:bg-primary/5"><span className="font-bold">{item.date.slice(5).replace('-', '/')} ({'일월화수목금토'[new Date(`${item.date}T00:00:00Z`).getUTCDay()]})</span><span className="min-w-0 truncate text-sub">{agendaTime(item)} · {item.facility}</span></Link>;
   const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
   const offset = new Date(`${month}-01T00:00:00Z`).getUTCDay();
-  return <section aria-label="내 근무 일정" className="space-y-3">
+  return <section aria-label="내 근무 일정" className={compact ? 'space-y-2' : 'space-y-3'}>
     {recorded && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-center text-[13px] font-extrabold text-emerald-700">{recorded.action === 'check_in' ? '출근' : '퇴근'}을 기록했어요 · {recorded.time}{recorded.pending ? ' · 사업장 승인 대기' : ''}</p>}
-    {shiftTarget && <div role="group" aria-label="오늘 출퇴근" className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
-      <p className="break-words text-sm font-bold">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility}</p>
-      <p className="mt-1 text-xs leading-5 text-sub">{agendaTime(shiftTarget)} · {shiftTarget.kind === 'active' ? '일이 끝나면 여기서 퇴근을 눌러요.' : '도착하면 여기서 바로 출근을 눌러요.'}</p>
-      <AttendanceActionButton key={`${shiftTarget.id}-${shiftAction}`} targetType="shift" targetId={shiftTarget.id} action={shiftAction} onSuccess={(response) => recordShift(shiftTarget.id, shiftAction, response)} />
+    {/* 홈 카드는 한 줄 머리 + 버튼만 — 인증 방식 안내는 버튼을 누른 뒤 결과 줄과 출퇴근 화면에서 본다(375×667 첫 화면 확보, T3-02b) */}
+    {shiftTarget && <div role="group" aria-label="오늘 출퇴근" className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-2.5">
+      <p className="break-words text-sm font-bold leading-snug">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility} <span className="font-normal text-sub">{agendaTime(shiftTarget)}</span></p>
+      <AttendanceActionButton key={`${shiftTarget.id}-${shiftAction}`} targetType="shift" targetId={shiftTarget.id} action={shiftAction} hideModeHint onSuccess={(response) => recordShift(shiftTarget.id, shiftAction, response)} />
     </div>}
     {(shiftTarget ? staffCount > 0 : (staffCount > 0 || activeItem || todayConfirmed)) && <Link href={shiftTarget ? '/workplace' : attendanceHref} className="flex min-h-12 items-center justify-center rounded-xl bg-primary p-3 font-bold text-white">{shiftTarget ? '출퇴근 · 내 사업장' : ctaLabel}</Link>}
     {(!compact || visible.length > 0) && <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{compact ? '다음 내 근무' : '날짜별 일정'}</h2>{compact ? <Link className="min-h-11 flex items-center text-sm font-bold text-primary" href="/applications">전체 보기 →</Link> : <div className="flex gap-1">{[['list', '목록'], ['calendar', '달력']].map(([key, label]) => <button key={key} onClick={() => { setView(key); setSelected(''); }} aria-pressed={view === key} className={`min-h-11 rounded-xl px-3 text-sm ${view === key ? 'bg-ink text-white' : 'bg-white'}`}>{label}</button>)}</div>}</div>}
@@ -136,7 +136,7 @@ export function PendingAgendaLink({ items }: { items: Pick<AgendaItem, 'kind' | 
     waiting && `${AGENDA_STATUS.pending} ${waiting}건`,
     invited && `${AGENDA_STATUS.invited} ${invited}건`,
   ].filter(Boolean).join(' · ');
-  return <Link href={href} className="flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-amber-50 p-4 text-sm font-bold">
+  return <Link href={href} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-sm font-bold">
     {label}<span className="shrink-0">확인 →</span>
   </Link>;
 }

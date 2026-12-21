@@ -91,21 +91,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           )}
         </section>
       )}
-      <div className="px-1 mt-2 mb-4">
-        <p className="text-body text-sub">{shop.name}</p>
-        <h1 className="text-display font-extrabold text-ink mt-1">안녕하세요 👋</h1>
+      <div className="px-1 mt-1 mb-2.5 [@media(max-height:700px)]:mt-0 [@media(max-height:700px)]:mb-2">
+        <p className="text-[0.8125rem] text-sub">{shop.name}</p>
+        <h1 className="text-[1.375rem] font-extrabold leading-tight text-ink mt-0.5">안녕하세요 👋</h1>
       </div>
       {/* 가장 자주 하는 일 — 작은 폰(375×667) 첫 화면에서도 보이게 인사말 바로 아래 */}
-      <div className="mb-4 grid grid-cols-2 gap-2">
+      <div className="mb-2 grid grid-cols-2 gap-2">
         {staffFirst
-          ? <Link href="/timesheet" className="flex min-h-tap items-center justify-center rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85">오늘 출퇴근</Link>
-          : <Link href="/staff" className="flex min-h-tap items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
-        <Link href="/shifts/new" className="flex min-h-tap items-center justify-center gap-1.5 rounded-2xl border border-primary/30 bg-white text-body font-extrabold text-primary active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
+          ? <Link href="/timesheet" className="flex min-h-11 items-center justify-center rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85">오늘 출퇴근</Link>
+          : <Link href="/staff" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
+        <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-primary/30 bg-white text-body font-extrabold text-primary active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
       </div>
 
       {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}
       <section className="mt-4" data-credential-check={credentialCheckCount}>
-        <div className="mb-3 flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="text-[0.75rem] font-bold text-sub">전체 관리 →</Link></div>
+        <div className="mb-2 flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold leading-tight text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="text-[0.75rem] font-bold text-sub">전체 관리 →</Link></div>
         <Card className="divide-y divide-line p-0 overflow-hidden">
           {[
             // 대타 승인은 근무 직전에 생기는 일이라 가장 급하다 — 있을 때만 맨 위에
@@ -114,10 +114,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             {label:'연차 신청',description:'직원이 신청한 연차·휴가를 승인하거나 반려해요',count:pendingLeaveCount,href:'/leave'},
             // 면허 확인이 필요한 지원자는 따로 세운다 — 필터를 찾아 누르지 않게 그 목록으로 바로(2026-12-09)
             ...(credentialCheckCount>0?[{label:'자격 확인 필요',description:'면허·자격을 확인하고 채용을 확정해요',count:credentialCheckCount,href:'/applications?filter=needs_check'}]:[]),
-            {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications'},
+            {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications#applicants'},
             {label:'지급 대기',description:canViewPayroll?'근무시간을 확인하고 지급을 완료해요':'급여 담당자에게 확인을 요청해요',countLabel:canViewPayroll&&ops.pendingWageMonth?`전체 ${ops.pendingWageCount}건 · ${Number(ops.pendingWageMonth.slice(5,7))}월부터`:undefined,count:canViewPayroll?ops.pendingWageCount:0,href:canViewPayroll?(ops.pendingWageMonth?`/payroll?month=${ops.pendingWageMonth}${ops.pendingWageTab?`&tab=${ops.pendingWageTab}`:''}`:'/payroll'):'/timesheet'},
-          ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[72px] items-center justify-between gap-3 px-5 py-3 active:bg-bg">
-            <div><p className="text-body font-extrabold text-ink">{item.label}</p><p className="mt-0.5 text-[0.75rem] text-sub">{item.description}</p></div>
+          ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2 active:bg-bg [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1.5">
+            <div><p className="text-body font-extrabold leading-snug text-ink">{item.label}</p><p className="mt-0.5 text-[0.75rem] leading-snug text-sub">{item.description}</p></div>
             <span className={`flex min-w-[58px] items-center justify-end gap-1 text-[1.0625rem] font-extrabold ${item.count>0?'text-primary':'text-sub'}`}><span className="text-right">{item.countLabel ?? `${item.count}건`}</span> <span className="text-sub">›</span></span>
           </Link>)}
         </Card>
