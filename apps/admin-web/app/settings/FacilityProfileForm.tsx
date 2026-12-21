@@ -120,7 +120,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
         </div>
 
         {!isPharmacy&&!isGig&&<><div className="mb-4">
-          <label className="block text-[0.8125rem] text-sub mb-1.5">병상 수 <span className="text-tertiary">· 입원실이 없으면 비워 두세요</span></label>
+          <label className="block text-[0.8125rem] text-sub mb-1.5">병상 수 <span className="text-tertiary">· 입원실이 없으면 비워 두셔도 돼요</span></label>
           <input
             type="number"
             name="bed_count"

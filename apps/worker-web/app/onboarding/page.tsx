@@ -1,8 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { workerAccount } from '@/lib/worker-account';
+import { takeKakaoSignup } from '@/lib/kakao-signup';
+import { consentedPrefill, type KakaoPrefill } from '@/lib/kakao-prefill';
 import { Splash } from '@/components/onboarding/Splash';
 import { Terms, type TermsValue } from '@/components/onboarding/Terms';
 import { RoleSelect } from '@/components/onboarding/RoleSelect';
@@ -45,6 +48,36 @@ function OnboardingInner() {
   // 두 초대는 가입 단계는 같지만 첫 화면 브랜딩·문구가 다르므로 어느 제품 초대인지 구분해 둔다.
   const [inviteVariant, setInviteVariant] = useState<WorkerShell | null>(null);
   const attendanceInvite = inviteVariant !== null;
+  const [prefill, setPrefill] = useState<KakaoPrefill>({});
+  const [edits, setEdits] = useState<KakaoPrefill>({});
+  const fields = { ...prefill, ...edits };
+  const inSignup = step !== 'splash' && !retiredDeepLink;
+
+  useEffect(() => {
+    if (!inSignup) return;
+    let active = true;
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active || !session || session.user.app_metadata.provider !== 'kakao') return;
+      const { user } = session;
+      // 이번 로그인에서 받은 값이 우선이다. 빈 응답도 존중해 과거 동의 값을 되살리지 않는다.
+      const fresh = takeKakaoSignup(user.id);
+      if (fresh) setPrefill(fresh.prefill);
+      const meta = user.user_metadata;
+      if (fresh && (!fresh.keys.length || !meta?.kakao_account && !meta?.phone_number
+          && !meta?.birthyear && meta?.name_needs_agreement !== false)) return;
+      // 메타데이터가 있는 계정이나 새로고침으로 초깃값이 사라진 경우에도 서버 검사를 거친다.
+      const response = await fetch('/api/onboarding/kakao', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store', signal: AbortSignal.timeout(2500),
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!active || data.userId !== user.id) return;
+      setPrefill(fresh ? { ...consentedPrefill(data.prefill, fresh.keys), ...fresh.prefill } : data.prefill);
+    })().catch(() => { /* 조회 실패 시 빈칸에 직접 입력할 수 있다. */ });
+    return () => { active = false; };
+  }, [inSignup]);
 
   useEffect(() => {
     const next = window.localStorage.getItem('atman_auth_next') ?? '';
@@ -197,17 +230,20 @@ function OnboardingInner() {
         </button>
       )}
       {step === 'splash' && <Splash inviteVariant={inviteVariant} />}
-      {step === 'terms' && <Terms onNext={(value) => { setTerms(value); if (attendanceInvite) { setRole('other'); go('info'); } else { go('role'); } }} />}
+      {step === 'terms' && <Terms birth={fields.birth ?? ''} setBirth={birth => setEdits(current => ({ ...current, birth }))} onNext={(value) => { setTerms(value); if (attendanceInvite) { setRole('other'); go('info'); } else { go('role'); } }} />}
       {/* 가입은 짧게 — 면허·서류는 가입 뒤 내 정보 > 프로필에서(자격은 사업장이 근무 확정 전에 확인), 계좌는 내 정보 > 지급 계좌에서 받는다 */}
       {step === 'role' && <RoleSelect current={role} onNext={(value) => { setRole(value); go('info'); }} />}
       {step === 'license' && demoSession && <p role="status" className="mx-6 mt-16 rounded-xl bg-bg px-4 py-3 text-[13px] font-bold text-sub">{DEMO_SAVE_NOTICE}</p>}
       {step === 'license' && <LicenseUpload role={role} onNext={({ file, number }) => { setLicenseFile(file); setLicenseNumber(number); go('info'); }} onSkip={() => { setLicenseFile(null); setLicenseNumber(''); go('info'); }} />}
-      {step === 'info' && terms && <BasicInfo birthDate={terms.birthDate} attendanceInvite={attendanceInvite} submitting={submitting} submitError={submitError} onNext={(value) => { void handleSubmit(value, attendanceInvite ? 'other' : role); }} />}
+      {step === 'info' && terms && <BasicInfo birthDate={terms.birthDate} name={fields.name ?? ''} phone={fields.phone ?? ''} onEdit={change => setEdits(current => ({ ...current, ...change }))} fromKakao={Boolean(prefill.name || prefill.phone)} attendanceInvite={attendanceInvite} submitting={submitting} submitError={submitError} onNext={(value) => { void handleSubmit(value, attendanceInvite ? 'other' : role); }} />}
       </>}
     </main>
   );
 }
 
 export default function OnboardingPage() {
-  return <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>}><OnboardingInner /></Suspense>;
+  // 계정이 바뀌면 앞 계정의 생년월일·이름·연락처와 동의 상태도 함께 비운다.
+  const account = workerAccount(supabase);
+  const generation = useSyncExternalStore(account.subscribe, account.version, () => 0);
+  return <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>}><OnboardingInner key={generation} /></Suspense>;
 }

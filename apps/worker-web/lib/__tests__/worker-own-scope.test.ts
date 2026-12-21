@@ -112,7 +112,7 @@ describe('loadMyPayTotals — 겸직 계정의 받을 돈은 본인 것만, 기�
     const totals = await loadMyPayTotals(client, ME.worker, TODAY);
     expect(totals).toEqual({
       upcomingAmount: 510_000, upcomingCount: 51, overdue: '2026-12-19', nextDue: '2026-12-26',
-      awaitingConfirmCount: 1, completedAmount: 50_000, completedCount: 2, totalCount: 55,
+      awaitingConfirmCount: 1, awaitingConfirmAmount: 30_000, confirmedCount: 1, confirmedAmount: 20_000, completedAmount: 50_000, completedCount: 2, totalCount: 55,
     });
     // 지급지시 조회는 모두 본인 조건을 단다
     const paymentCalls = calls.filter((call) => call.table === 'wage_payment_instructions');
@@ -138,7 +138,7 @@ describe('loadMyPayTotals — 겸직 계정의 받을 돈은 본인 것만, 기�
     const { loadMyPayTotals } = await import('@/lib/my-pay');
     const { client } = fakeClient({ authUserId: ME.auth, tables: scenario([]), visible: rlsVisible });
     expect(await loadMyPayTotals(client, ME.worker, TODAY)).toEqual({
-      upcomingAmount: 0, upcomingCount: 0, overdue: null, nextDue: null, awaitingConfirmCount: 0, completedAmount: 0, completedCount: 0, totalCount: 0,
+      upcomingAmount: 0, upcomingCount: 0, overdue: null, nextDue: null, awaitingConfirmCount: 0, awaitingConfirmAmount: 0, confirmedCount: 0, confirmedAmount: 0, completedAmount: 0, completedCount: 0, totalCount: 0,
     });
   });
 
@@ -157,7 +157,7 @@ describe('loadMyPayTotals — 겸직 계정의 받을 돈은 본인 것만, 기�
     expect(calls.filter((call) => call.table === 'wage_payment_instructions')).toHaveLength(0);
     expect(totals).toEqual({
       upcomingAmount: 525_000, upcomingCount: 52, overdue: '2026-12-19', nextDue: '2026-12-22',
-      awaitingConfirmCount: 3, completedAmount: 110_000, completedCount: 4, totalCount: 57,
+      awaitingConfirmCount: 3, awaitingConfirmAmount: 90_000, confirmedCount: 1, confirmedAmount: 20_000, completedAmount: 110_000, completedCount: 4, totalCount: 57,
     });
   });
 

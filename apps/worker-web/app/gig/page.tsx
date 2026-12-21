@@ -243,7 +243,7 @@ function GigTodayContent() {
   if (signedOut) return <GigLanding attendanceToken={attendanceToken} facility={qrFacility} />;
 
   // data-gig-pay: 측정(worker-measure gig_pay)이 첫 화면 입금 확인이 있는 판인지 알아보는 표시
-  return <main className="min-h-screen bg-bg px-4 pb-8 pt-5" data-gig-pay="1">
+  return <main className="min-h-screen bg-bg px-4 pb-[calc(2rem+var(--demo-bar,0px))] pt-5" data-gig-pay="1">
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0"><Wordmark size={20} /><div className="mt-3"><ModeSwitch current="gig" /></div></div>
       {/* 글자를 크게 하면 왼쪽이 밀어 ⚙ 버튼이 화면 끝에서 잘렸다 — 오른쪽 버튼 묶음은 줄어들지 않게(2026-12-08 QA2) */}
@@ -256,8 +256,8 @@ function GigTodayContent() {
       </div>
     </header>
 
-    <section className="mt-5 flex items-end justify-between gap-3 px-1">
-      <div><h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.5px] text-ink">오늘 근무</h1><p className="mt-1 text-[13px] text-sub">오늘 일정과 출퇴근 상태를 확인하세요.</p></div>
+    <section className="mt-5 flex items-center justify-between gap-3 px-1">
+      <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.5px] text-ink">오늘 근무</h1>
       {staff && <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-[12px] font-extrabold text-primary">{staff.name}님</span>}
     </section>
     <LinkedNotice />
@@ -268,7 +268,7 @@ function GigTodayContent() {
     {loading ? <div className="mt-3 rounded-2xl bg-white p-8 text-center text-sub">근무를 확인하고 있어요...</div>
       : loadError ? <section role="alert" className="mt-3 rounded-2xl bg-white p-6 text-center shadow-sm"><b>근무 정보를 불러오지 못했어요</b><p className="mt-2 text-[13px] text-sub">연결 상태를 확인하고 다시 시도해 주세요. 기존 출퇴근 기록은 변경되지 않았어요.</p><button type="button" onClick={()=>setLoadAttempt(n=>n+1)} className="mt-4 h-11 rounded-xl bg-primary px-5 font-bold text-white">다시 불러오기</button></section>
       : !staff && hasMedicalLink ? <section className="mt-3 rounded-2xl bg-white p-8 text-center shadow-sm" aria-busy="true">
-          <b className="text-[16px] text-ink">근무 찾기로 이동 중이에요</b>
+          <b className="text-[16px] text-ink">공고 근무로 이동 중이에요</b>
           <p className="mt-2 text-[13px] leading-5 text-sub">초대를 받으면 이 화면에서 바로 연결돼요.</p>
         </section>
       : !staff ? <><section className="mt-3 rounded-2xl bg-white p-8 text-center shadow-sm">

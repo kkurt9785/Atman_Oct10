@@ -109,7 +109,10 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
       })}</div>}
 
     {!isGigworker&&upcoming.length>0&&<details className="mt-4 rounded-2xl bg-white shadow-card"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[0.8125rem] font-extrabold [&::-webkit-details-marker]:hidden">앞으로 7일 확정된 단기 근무 {upcoming.length}건<span className="text-[0.75rem] text-sub">보기 ›</span></summary><div className="divide-y divide-line border-t border-line">{upcoming.map(row=><div key={row.id} className="flex items-center justify-between px-4 py-3"><div><b className="text-[0.8125rem]">{row.name}</b><p className="mt-0.5 text-[0.6875rem] text-sub">{row.job}</p></div><p className="text-right text-[0.75rem] font-bold text-primary">{row.shiftDate.slice(5).replace('-','/')}<span className="block text-[0.6875rem] text-sub">{row.startTime.slice(0,5)}~{row.endTime.slice(0,5)}</span></p></div>)}</div></details>}
-    {/* 월 요약은 위 탭 띠('월별')에 있다 — 초대 근무(긱) 사업장은 띠가 없어 두 칸을 그대로 둔다 */}
-    <section className="mt-5">{isGigworker?<div className="grid grid-cols-2 gap-2"><Link href={summaryHref} className="rounded-2xl bg-primary p-4 text-white"><b className="text-[0.875rem]">월 근태 요약</b><p className="mt-1 text-[0.6875rem] text-white/75">누적시간·지각·조퇴</p></Link><Link href="/attendance-history" className="rounded-2xl bg-white p-4 shadow-card"><b className="text-[0.875rem]">전체 근태 내역</b><p className="mt-1 text-[0.6875rem] text-sub">근무자별 기록과 수정</p></Link></div>:<Link href="/attendance-history" className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-card"><span><b className="text-[0.875rem]">전체 근태 내역</b><span className="mt-1 block text-[0.6875rem] text-sub">지난 기록을 날짜별로 찾고 고쳐요</span></span><span className="font-bold text-primary">→</span></Link>}</section>
+    {/* 단기 사업장은 월별 탭이 없어 요약과 내역을 함께 둔다. */}
+    {isGigworker && <section className="mt-5 grid grid-cols-2 gap-2">
+      <Link href={summaryHref} className="rounded-2xl bg-primary p-4 text-white"><b className="text-[0.875rem]">월 근태 요약</b><p className="mt-1 text-[0.6875rem] text-white/75">누적시간·지각·조퇴</p></Link>
+      <Link href="/attendance-history" className="rounded-2xl bg-white p-4 shadow-card"><b className="text-[0.875rem]">전체 근태 내역</b><p className="mt-1 text-[0.6875rem] text-sub">근무자별 기록과 수정</p></Link>
+    </section>}
   </>;
 }

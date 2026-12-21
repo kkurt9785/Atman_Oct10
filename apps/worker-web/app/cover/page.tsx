@@ -50,7 +50,7 @@ function CoverCard({ cover, onClaimed }: { cover: ClaimableCover; onClaimed: () 
       <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
         <div>
           <p className="text-[12px] text-tertiary">예상 지급액</p>
-          <p className="text-[17px] font-extrabold text-ink">₩{cover.estimated_total_pay.toLocaleString('ko-KR')}</p>
+          <p className="text-[17px] font-extrabold text-ink">{cover.estimated_total_pay.toLocaleString('ko-KR')}원</p>
         </div>
         <p className="text-[12px] text-tertiary">시급 {cover.hourly_wage.toLocaleString('ko-KR')}원</p>
       </div>

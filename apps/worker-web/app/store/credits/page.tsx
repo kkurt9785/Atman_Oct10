@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { BackButton } from '@/components/BackButton';
 import { StaffPayEstimate } from '@/components/worker/StaffPayEstimate';
+import { paySplitSummary } from '@/components/worker/PaySplitSummary';
 import { useStaffFirst } from '@/lib/use-staff-first';
 import { watchWorkerAccount, workerAccount, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { isSamePaymentListOwner, loadMyPaymentPage, loadMyPayTotals, type MyPayTotals, type PaymentListOwner } from '@/lib/my-pay';
@@ -29,8 +30,9 @@ const STATUS: Record<string, { label: string; style: string }> = {
   draft: { label: '사업장 검토 전', style: 'bg-slate-100 text-slate-600' },
   approved: { label: '지급 승인', style: 'bg-blue-50 text-blue-700' },
   exported: { label: '이체 준비', style: 'bg-violet-50 text-violet-700' },
-  paid: { label: '사업장 지급 완료', style: 'bg-green-50 text-green-700' },
-  worker_confirmed: { label: '입금 확인', style: 'bg-green-100 text-green-800' },
+  // 사업장이 보냈다고 알린 건과 내가 계좌에서 확인한 건은 위 합계의 두 칸과 같은 이름(구조 S3)
+  paid: { label: '사업장 지급 통보', style: 'bg-sky-50 text-sky-700' },
+  worker_confirmed: { label: '내 입금 확인', style: 'bg-green-100 text-green-800' },
   disputed: { label: '확인 요청 중', style: 'bg-red-50 text-red-600' },
   cancelled: { label: '취소', style: 'bg-slate-100 text-slate-500' },
 };
@@ -39,7 +41,7 @@ const STATUS: Record<string, { label: string; style: string }> = {
 const LIST_PAGE = 100;
 const PAYMENT_FIELDS = 'id,shift_id,wage_calculation_id,gross_amount,net_amount,deduction_status,due_date,status,created_at,dispute_reason,shifts(shift_date,start_time,end_time,facilities(name)),shift_attendances(application_id)';
 
-function won(value: number) { return `₩${Math.round(value).toLocaleString('ko-KR')}`; }
+function won(value: number) { return `${Math.round(value).toLocaleString('ko-KR')}원`; }
 function attendanceApplicationId(value: PaymentRow['shift_attendances']) {
   const attendance = Array.isArray(value) ? value[0] : value;
   return attendance?.application_id ?? null;
@@ -186,11 +188,10 @@ export default function EarningsPage() {
     setBusyId(null);
   }
 
-  // 지금 화면 기준 그대로 — 지급 예정 = 검토 전·승인·이체 준비, 지급 완료 = 지급 완료·입금 확인. 목록 쪽수와 상관없이 본인 전체
-  const pending = totals?.upcomingAmount ?? 0;
-  const paid = totals?.completedAmount ?? 0;
+  // 지급 예정 = 검토 전·승인·이체 준비. 지급 완료는 '사업장 지급 통보'(paid)와 '내 입금 확인'(worker_confirmed) 두 칸으로 나눈다(구조 S3).
+  // 목록 쪽수와 상관없이 본인 전체 — 서버 상태별 합계 그대로(paySplitSummary)
 
-  // 지급 합계 두 칸은 글자가 커지면 한 줄에 하나씩 놓고 금액은 나누지 않는다.
+  // 지급 합계 칸(예정·통보·확인)은 글자가 커지면 한 줄에 하나씩 놓고 금액은 나누지 않는다.
   return <main className="min-h-screen bg-bg pb-20 [&>section.grid]:grid-cols-[repeat(auto-fit,minmax(min(100%,10em),1fr))] [&>section.grid_p]:overflow-x-auto [&>section.grid_p]:whitespace-nowrap">
     <header className="bg-white px-5 pt-12 pb-5">
       {/* 설치 앱엔 브라우저 뒤로가기가 없고, 알림으로 바로 열리면 앞 화면도 없다 — 상위 화면(내 근무)으로 */}
@@ -204,10 +205,7 @@ export default function EarningsPage() {
     <StaffPayEstimate />
     {staffFirst && <h2 className="px-5 pt-6 text-[14px] font-extrabold text-ink">공고 근무 지급</h2>}
 
-    {!loading && !loadError && (!staffFirst || rows.length > 0) && <section className="grid grid-cols-2 gap-3 px-5 -mt-1 py-5">
-      <div className="bg-white rounded-2xl p-4 shadow-card"><p className="text-[12px] text-sub">지급 예정</p><p className="text-[20px] font-extrabold text-ink mt-1">{won(pending)}</p></div>
-      <div className="bg-white rounded-2xl p-4 shadow-card"><p className="text-[12px] text-sub">지급 완료</p><p className="text-[20px] font-extrabold text-primary mt-1">{won(paid)}</p></div>
-    </section>}
+    {!loading && !loadError && (!staffFirst || rows.length > 0) && paySplitSummary(totals)}
 
     {/* 문의 안내는 지급 내역이 있을 때만 — '아래에서 확인 요청'이 가리킬 카드가 있어야 한다 */}
     {rows.length > 0 && <section className="mx-5 mb-5 rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3" aria-label="지급 문의 안내">
@@ -225,11 +223,11 @@ export default function EarningsPage() {
         const applicationId = attendanceApplicationId(row.shift_attendances);
         return <article key={row.id} className="bg-white rounded-2xl p-4 shadow-card">
           <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[12px] text-sub mt-1">{shift?.shift_date ?? new Date(row.created_at).toLocaleDateString('ko-KR')} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${state.style}`}>{state.label}</span></div>
-          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">예상 세전액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">{row.status === 'paid' || row.status === 'worker_confirmed' ? '지급액' : '지급 예정액'}</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
-          {row.status === 'paid' && <button disabled={busyId===row.id} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">내 계좌 입금 확인</button>}
+          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">세전 금액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">{row.status === 'paid' || row.status === 'worker_confirmed' ? '지급액' : '지급 예정액'}</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
+          {row.status === 'paid' && <button disabled={busyId===row.id} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">입금 확인했어요</button>}
           {row.status==='worker_confirmed'&&confirmedId===row.id&&<p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-3 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
           {['approved','exported','paid'].includes(row.status) && <button disabled={busyId===row.id} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
-          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">근무 사업장에 문의</button>}
+          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">사업장 채팅 열기</button>}
           {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[11px] text-red-600">요청 내용: {row.dispute_reason}</p>}
         </article>;
       })}
@@ -245,7 +243,7 @@ export default function EarningsPage() {
         <div className="fixed bottom-0 inset-x-0 mx-auto max-w-app bg-white rounded-t-[24px] z-50 px-6 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
           <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5" />
           <p className="text-[17px] font-bold text-ink">금액·입금 문제 확인 요청</p>
-          <p className="text-[13px] text-sub mt-1 leading-5">사업장 급여 담당자가 확인할 내용을 구체적으로 적어주세요. (5자 이상)</p>
+          <p className="text-[13px] text-sub mt-1 leading-5">급여 담당자가 확인할 내용을 5자 이상 적어 주세요.</p>
           <textarea
             value={disputeReason}
             onChange={(e) => setDisputeReason(e.target.value)}

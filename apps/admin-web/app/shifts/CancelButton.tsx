@@ -12,7 +12,7 @@ export function CancelButton({ shiftId, matched = false }: { shiftId: string; ma
     return (
       <button
         onClick={() => { setMessage(''); setArming(true); }}
-        className="text-[0.75rem] font-bold px-3 py-1.5 rounded-full border border-line text-sub active:bg-bg"
+        className="inline-flex min-h-11 items-center text-[0.75rem] font-bold px-3 rounded-full border border-line text-sub active:bg-bg"
       >
         취소하기
       </button>
@@ -28,14 +28,14 @@ export function CancelButton({ shiftId, matched = false }: { shiftId: string; ma
           if (result && !result.ok) setMessage(result.message);
         })}
         disabled={isPending}
-        className="text-[0.75rem] font-bold px-3 py-1.5 rounded-full bg-red-50 text-red-600 disabled:opacity-40"
+        className="inline-flex min-h-11 items-center text-[0.75rem] font-bold px-3 rounded-full bg-red-50 text-red-600 disabled:opacity-40"
       >
         {isPending ? '취소 중...' : '취소 확정'}
       </button>
       <button
         onClick={() => setArming(false)}
         disabled={isPending}
-        className="text-[0.75rem] font-bold px-2.5 py-1.5 rounded-full border border-line text-sub"
+        className="inline-flex min-h-11 items-center text-[0.75rem] font-bold px-3 rounded-full border border-line text-sub"
       >
         닫기
       </button>

@@ -32,6 +32,12 @@ export type MyPayTotals = {
   nextDue: string | null;
   /** 사업장이 지급 완료로 바꿔 내 입금 확인을 기다리는 건(paid) */
   awaitingConfirmCount: number;
+  /** 그 금액 — 사업장 지급 통보(내 확인 전) */
+  awaitingConfirmAmount: number;
+  /** 내가 입금을 확인한 건(worker_confirmed)과 그 금액 */
+  confirmedCount: number;
+  confirmedAmount: number;
+  /** 지급 완료 = 사업장 지급 통보 + 내 입금 확인. 한 건은 둘 중 한 칸에만 든다(같은 돈을 두 번 세지 않는다) */
   completedAmount: number;
   completedCount: number;
   /** 본인 지급 내역 전체 건수(취소 포함) — 화면이 '내역 있음'을 판단할 때 쓴다 */
@@ -41,7 +47,7 @@ export type MyPayTotals = {
 function earliest(a: string | null, b: string | null) { return !a ? b : !b ? a : a < b ? a : b; }
 
 export function summarizeStatusTotals(rows: readonly StatusTotal[]): MyPayTotals {
-  const totals: MyPayTotals = { upcomingAmount: 0, upcomingCount: 0, overdue: null, nextDue: null, awaitingConfirmCount: 0, completedAmount: 0, completedCount: 0, totalCount: 0 };
+  const totals: MyPayTotals = { upcomingAmount: 0, upcomingCount: 0, overdue: null, nextDue: null, awaitingConfirmCount: 0, awaitingConfirmAmount: 0, confirmedCount: 0, confirmedAmount: 0, completedAmount: 0, completedCount: 0, totalCount: 0 };
   for (const row of rows) {
     totals.totalCount += row.count;
     if ((UPCOMING_STATUSES as readonly string[]).includes(row.status)) {
@@ -54,7 +60,8 @@ export function summarizeStatusTotals(rows: readonly StatusTotal[]): MyPayTotals
       totals.completedAmount += row.amount;
       totals.completedCount += row.count;
     }
-    if (row.status === 'paid') totals.awaitingConfirmCount += row.count;
+    if (row.status === 'paid') { totals.awaitingConfirmCount += row.count; totals.awaitingConfirmAmount += row.amount; }
+    if (row.status === 'worker_confirmed') { totals.confirmedCount += row.count; totals.confirmedAmount += row.amount; }
   }
   return totals;
 }

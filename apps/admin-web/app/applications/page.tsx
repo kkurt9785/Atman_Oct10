@@ -50,7 +50,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams?
 
       <nav aria-label="지원자 필터" className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {[['all', '전체'], ['needs_check', '자격 확인 필요'], ['confirmed', '자격 확인 완료']].map(([value, label]) => (
-          <a key={value} href={`/applications${value === 'all' ? '' : `?filter=${value}`}`} className={`shrink-0 rounded-full px-3 py-2 text-[0.75rem] font-extrabold ${filter === value ? 'bg-ink text-white' : 'bg-bg text-sub'}`}>{label}</a>
+          <a key={value} href={`/applications${value === 'all' ? '' : `?filter=${value}`}`} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-[0.75rem] font-extrabold ${filter === value ? 'bg-ink text-white' : 'bg-bg text-sub'}`}>{label}</a>
         ))}
       </nav>
 

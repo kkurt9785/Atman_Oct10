@@ -63,8 +63,10 @@ function dateRange(preview: InvitePreview) {
   return `${preview.contractStart ?? '시작일 협의'} ~ ${preview.contractEnd ?? '종료일 협의'}`;
 }
 
-function weekdayText(days?: number[] | null) {
-  return (days ?? []).filter((day) => day >= 1 && day <= 7).map((day) => WEEKDAYS[day - 1]).join('·') || '요일 협의';
+export function weekdayText(days?: number[] | null) {
+  const valid = [...new Set((days ?? []).filter((day) => day >= 1 && day <= 7))].sort((a, b) => a - b);
+  if (valid.length === 7) return '매일';
+  return valid.map((day) => WEEKDAYS[day - 1]).join('·') || '요일 협의';
 }
 
 // 초대 근무(팝업·행사 알바)를 보낸 사람은 '사장님', 병원·약국 직원 초대는 '관리자'로 부른다
@@ -275,12 +277,12 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
     ? `${PAY_BASIS[preview.payBasis] ?? preview.payBasis} ${won(preview.payRate)}`
     : null;
 
-  return <main className={`min-h-screen px-5 pb-16 pt-8 [@media(max-height:700px)]:pt-4 ${isGig ? 'bg-gradient-to-b from-primary/15 via-bg to-bg' : 'bg-bg'}`}>
+  return <main className={`min-h-screen px-5 pb-[calc(4rem+var(--demo-bar,0px))] pt-8 [@media(max-height:700px)]:pt-4 ${isGig ? 'bg-gradient-to-b from-primary/15 via-bg to-bg' : 'bg-bg'}`}>
     <div className="mx-auto mb-5 [@media(max-height:700px)]:mb-3 flex max-w-md items-center justify-between gap-3 px-1"><span className="flex items-center gap-1"><BackButton href="/" onClick={leaveInvite} /><Wordmark size={20} /></span><WorkerModeBadge shell={variant} staffFirst={!isGig} /></div>
     <section className="mx-auto max-w-md rounded-3xl bg-white p-6 [@media(max-height:700px)]:p-5 shadow-card">
       <div className={`flex h-12 w-12 [@media(max-height:700px)]:hidden items-center justify-center rounded-full text-xl ${status === 'success' ? 'bg-emerald-50 text-emerald-600' : status === 'error' ? 'bg-red-50 text-red-600' : 'bg-primary/10 text-primary'}`}>{status === 'success' ? '✓' : status === 'error' ? '!' : '↗'}</div>
-      <p className="mt-5 [@media(max-height:700px)]:mt-0 text-[13px] font-bold text-primary">{isGig ? '초대 근무' : '직원 계정 연결'}</p>
-      <h1 className="mt-1 text-[24px] font-extrabold">{status === 'success' ? '이어졌어요 · 이제 함께 일해요' : status === 'error' ? '초대를 열지 못했어요' : '초대받은 근무를 확인해 주세요'}</h1>
+      {!isGig && <p className="mt-5 [@media(max-height:700px)]:mt-0 text-[13px] font-bold text-primary">직원 계정 연결</p>}
+      <h1 className={`${isGig ? 'mt-4 [@media(max-height:700px)]:mt-0' : 'mt-1'} text-[24px] font-extrabold`}>{status === 'success' ? '이어졌어요 · 이제 함께 일해요' : status === 'error' ? '초대를 열지 못했어요' : '초대받은 근무를 확인해 주세요'}</h1>
       <p role="status" className="mt-3 [@media(max-height:700px)]:mt-2 text-[14px] leading-6 [@media(max-height:700px)]:text-[13px] [@media(max-height:700px)]:leading-5 text-sub">{message}</p>
 
       {preview && status !== 'success' && <div className="mt-5 [@media(max-height:700px)]:mt-3 overflow-hidden rounded-2xl border border-line">
@@ -315,7 +317,13 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
             {/* 카카오톡 안에서는 로그인이 안 돼 버튼이 바깥 브라우저부터 연다(startKakaoLogin) — 라벨도 그렇게 */}
             {!signedIn ? (inKakaoTalk ? `${kakaoIos ? '사파리로' : '크롬으로'} 열고 수락하기` : '카카오로 가입하고 초대 수락') : !hasWorker ? '인적사항 등록하고 초대 수락' : '초대 수락하고 연결'}
           </button>
-          <p className="mt-2 text-center text-[11px] leading-5 text-sub">{!signedIn && inKakaoTalk ? `카카오톡 안에서는 로그인이 안 돼서 ${kakaoIos ? '사파리' : '크롬'}에서 이어서 해요 · 전화번호 없이 카카오 로그인으로만 연결` : '앱 설치 없이 바로 수락돼요 · 전화번호 없이 카카오 로그인으로만 연결'}</p>
+          {(!signedIn || !hasWorker) && (
+            <p className="mt-2 text-center text-[11px] leading-5 text-sub">
+              {!signedIn && inKakaoTalk
+                ? `카카오톡 안에서는 로그인이 안 돼서 ${kakaoIos ? '사파리' : '크롬'}에서 이어서 해요 · 전화번호 없이 카카오 로그인으로만 연결돼요.`
+                : '앱 설치 없이 바로 수락돼요.'}
+            </p>
+          )}
         </>}
         {isGig && signedIn && hasWorker && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-center text-[11px] leading-5 text-sub">{bankLabel ? <>수락하면 내 지급 계좌(<b className="text-ink">{bankLabel}</b>) 정보가 이 근무지의 지급 담당자에게 전달돼요.</> : '수락 후 근태·지급 탭에서 지급 계좌를 등록·전달해 주세요.'}</p>}
         {isGig && signedIn && hasWorker && demoSession && <p className="mt-1 text-center text-[11px] font-bold leading-5 text-sub">시연에서는 실제 계좌가 전달되지 않아요. 시연용 가상 계좌만 시연 사업장에 보여요.</p>}

@@ -13,7 +13,8 @@ export function startKakaoLogin() {
     client_id: key ?? '',
     redirect_uri: `${window.location.origin}/auth/callback`,
     response_type: 'code',
-    scope: 'openid profile_nickname profile_image',
+    // 일반 로그인은 콘솔의 동의항목과 OpenID Connect 설정을 따른다.
+    // scope로 미승인 항목을 강제하거나 거절한 항목에 추가 동의를 요청하지 않는다.
     state,
   });
   window.location.href = `https://kauth.kakao.com/oauth/authorize?${params.toString()}`;

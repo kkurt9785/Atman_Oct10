@@ -255,7 +255,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
               <div className="w-[72px] shrink-0"><p className="text-body font-extrabold text-ink">{label}</p><p className="text-[0.6875rem] text-sub mt-0.5">예정 {day.planned}명</p></div>
               <div className="min-w-0 flex-1">
                 {isGap ? <><p className="text-label font-extrabold text-red-600">근무표 공백 {day.scheduleGap}명</p><p className="text-[0.6875rem] text-sub mt-0.5">반복 일정이 아직 공고로 생성되지 않았어요</p></>
-                  : isRecruiting ? <><p className="text-label font-extrabold text-warn">{day.recruiting}명 모집 중</p><p className="text-[0.6875rem] text-sub mt-0.5">확정 {day.filled}명 · 지원 현황을 확인하세요</p></>
+                  : isRecruiting ? <><p className="text-label font-extrabold text-warn">{day.recruiting}명 모집 중</p><p className="text-[0.6875rem] text-sub mt-0.5">확정 {day.filled}명 · 지원 현황을 확인해 주세요</p></>
                   : day.planned > 0 ? <><p className="text-label font-extrabold text-success">필요 인원 충원 완료</p><p className="text-[0.6875rem] text-sub mt-0.5">확정 {day.filled}명</p></>
                   : <p className="text-label text-sub">등록된 근무 없음</p>}
               </div>

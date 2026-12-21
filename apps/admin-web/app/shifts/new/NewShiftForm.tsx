@@ -33,7 +33,10 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
 
   const isPharmacy = facilityType === 'pharmacy';
   // 병원·요양병원에는 약국 전산·사무직 공고가 없다 — 선택지를 줄여 고르기 쉽게
-  const roles = isPharmacy ? ALL_ROLES.filter(({value})=>value==='pharmacist'||value==='pharmacy_staff') : ALL_ROLES.filter(({value})=>value!=='pharmacy_staff');
+  const facilityRoles = isPharmacy ? ALL_ROLES.filter(({value})=>value==='pharmacist'||value==='pharmacy_staff') : ALL_ROLES.filter(({value})=>value!=='pharmacy_staff');
+  // 한 분에게 다시 요청할 때는 해당 근무자의 직군과 허용된 '자격 무관'만 보여 준다(서버 직군 불일치 방지)
+  const invitedRoles = invitedWorker ? facilityRoles.filter(({value})=>value===invitedWorker.role||value==='any') : facilityRoles;
+  const roles = invitedRoles.length > 0 ? invitedRoles : facilityRoles;
   const initialRecent = recentShift && !invitedWorker ? recentShift : null;
   const initialRole = roles.find(item => item.value === (invitedWorker?.role ?? initialRecent?.required_role))?.value ?? (isPharmacy ? 'pharmacist' : 'rn');
   const [role, setRole] = useState<Role>(initialRole);
@@ -195,7 +198,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
           )}
           {(role==='pharmacist'||role==='pharmacy_staff')&&(
             <div className="mt-4">
-              <p className="text-[0.75rem] font-bold text-sub">주요 업무를 선택하세요</p>
+              <p className="text-[0.75rem] font-bold text-sub">주요 업무를 선택해 주세요</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {PHARMACY_TASKS[role].map(task=><button key={task} type="button" onClick={()=>toggleTask(task)}
                   className={`rounded-full border px-3 py-2 text-[0.75rem] font-bold ${selectedTasks.includes(task)?'border-primary bg-primary/10 text-primary':'border-line bg-white text-sub'}`}>{task}</button>)}
@@ -262,7 +265,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
         >
           ←
         </button>
-        <h1 className="text-title font-extrabold text-ink">새 공고</h1>
+        <h1 className="text-title font-extrabold text-ink">{invitedWorker ? '한 분에게 근무 요청' : '새 공고'}</h1>
       </div>
 
       {/* data-post-then-request: 올린 뒤 바로 '함께한 근무자에게 요청' 화면으로 가는 판(2026-12-09) — 측정(admin-measure T4)이 알아보는 표시 */}

@@ -19,7 +19,7 @@ type Row = {
 };
 const SHOWN = 2;
 
-function won(value: number) { return `₩${Math.round(value).toLocaleString('ko-KR')}`; }
+function won(value: number) { return `${Math.round(value).toLocaleString('ko-KR')}원`; }
 function shortDate(value: string) { return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`; }
 
 export function HomePayCard() {

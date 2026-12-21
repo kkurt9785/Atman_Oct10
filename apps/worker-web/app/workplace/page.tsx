@@ -289,9 +289,9 @@ function WorkplaceContent() {
         {tab==='history'&&<section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-[18px] font-extrabold">내 근태 내역</h2>
           <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey} scope={staffRead}/></div>
-          <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청하세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
+          <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청해 주세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
         </section>}
-        {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
+        {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">연차·반차·반반차·시간차는 승인되면 잔여 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
           {!leaveCurrent?<p role="status" className="mt-4 text-[13px] text-sub">연차 정보를 확인하고 있어요...</p>:leaveLoadError?<div className="mt-4"><p role="alert" className="text-[13px] text-red-600">{leaveLoadError}</p><button type="button" onClick={()=>setLeaveRetry(value=>value+1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[13px] font-bold text-primary">다시 불러오기</button></div>:<>
           <form action={requestLeave} className="grid grid-cols-2 gap-3 mt-4">
             <label className="col-span-2 text-[12px] text-sub">유형<select name="leave_type" value={leaveType} onChange={e=>setLeaveType(e.target.value)} className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>

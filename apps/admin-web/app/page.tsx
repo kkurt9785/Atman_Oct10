@@ -138,7 +138,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-[1.75rem] leading-tight font-extrabold text-ink">
-                  {registeredShortage > 0 ? `${registeredShortage}명 부족` : '기준 총원 충족'}
+                  {registeredShortage > 0 ? `${registeredShortage}명 부족` : '상시 근로자 충족'}
                 </p>
                 <p className="mt-1 text-body text-sub">기준 {targetStaffCount}명 중 등록 {activeStaffCount}명{endedStaffCount>0?` · 계약 종료 ${endedStaffCount}명 제외`:''}</p>
               </div>
@@ -150,8 +150,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         ) : (
           <div className="mt-2 flex items-center justify-between gap-4">
             <div>
-              <p className="text-body font-extrabold text-ink">사업장 총원을 먼저 입력해 주세요</p>
-              <p className="mt-1 text-[0.75rem] leading-5 text-sub">총원이 있어야 등록 직원과 비교해 부족 인원을 계산할 수 있어요.</p>
+              <p className="text-body font-extrabold text-ink">상시 근로자 수를 먼저 입력해 주세요</p>
+              <p className="mt-1 text-[0.75rem] leading-5 text-sub">상시 근로자 수가 있어야 등록 직원과 비교해 부족 인원을 계산할 수 있어요.</p>
             </div>
             <Link href="/settings?section=profile" className="shrink-0 text-label font-bold text-primary">입력 →</Link>
           </div>

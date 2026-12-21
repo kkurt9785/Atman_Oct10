@@ -7,7 +7,7 @@ import { DEFAULT_AREA_TEXT } from '@/lib/default-area';
 
 export const metadata: Metadata = {
   title: '간호사·약사 단기근무 시작하기 | 잇닿',
-  description: '내 지역의 병원·약국·요양병원 단기근무 공고를 확인하고 지원하세요. 근무 확정부터 출퇴근, 지급 확인까지 잇닿에서 이어져요.',
+  description: '내 지역의 병원·약국·요양병원 단기 근무 공고를 확인하고 지원해 보세요. 채용 확정부터 출퇴근, 지급 확인까지 잇닿에서 이어져요.',
   alternates: { canonical: 'https://itdot.co.kr/worker-intro' },
   openGraph: {
     title: '내가 가능한 시간, 가까운 근무부터 | 잇닿',
@@ -59,7 +59,7 @@ export default function WorkerIntroPage() {
       <p className="mt-3 text-center text-[12px] text-sub">약 1분 25초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
       <div className="mt-5 rounded-card bg-white p-5 shadow-card">
         <p className="text-[12px] font-extrabold text-primary">시연처럼 직접 써볼까요?</p>
-        <h3 className="mt-1 text-[18px] font-extrabold text-ink">잇닿 근무자 앱을 홈 화면에 추가하세요</h3>
+        <h3 className="mt-1 text-[18px] font-extrabold text-ink">잇닿 근무자 앱을 홈 화면에 추가해 보세요</h3>
         <p className="mt-2 text-[12px] leading-relaxed text-sub">앱 하나에서 근무 찾기와 초대 근무를 모두 쓸 수 있어요.</p>
         <div className="mt-4"><InstallAppButton label="잇닿 근무자 앱 설치" /></div>
         <Link href="/" className="mt-2 flex min-h-11 items-center justify-center py-2 text-center rounded-xl bg-bg text-[13px] font-bold text-sub">설치 전에 시작 화면 보기</Link>
@@ -68,8 +68,8 @@ export default function WorkerIntroPage() {
 
     <section className="border-y border-line bg-white px-6 py-8">
       <p className="text-[13px] font-bold text-primary">근무 당일에도</p>
-      <h2 className="mt-1 text-[21px] font-extrabold text-ink">버튼 한 번으로 출퇴근</h2>
-      <div className="mt-4 rounded-card bg-primary/5 p-5"><p className="text-[15px] font-extrabold text-ink">위치 인증을 먼저 확인해요</p><p className="mt-2 text-[13px] leading-relaxed text-sub">사업장에 도착해 출근하기를 누르면 현재 위치를 확인해요. 실내에서 GPS가 불안정하면 사업장 동적 QR로 보완할 수 있어요.</p><div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-bold"><span className="rounded-xl bg-white px-2 py-3 text-primary">출근하기</span><span className="rounded-xl bg-white px-2 py-3 text-primary">근무 중</span><span className="rounded-xl bg-white px-2 py-3 text-primary">퇴근하기</span></div></div>
+      <h2 className="mt-1 text-[21px] font-extrabold text-ink">근무지에서 출퇴근하기</h2>
+      <div className="mt-4 rounded-card bg-primary/5 p-5"><p className="text-[15px] font-extrabold text-ink">사업장별 인증 방법을 확인해요</p><p className="mt-2 text-[13px] leading-relaxed text-sub">사업장에 따라 위치·동적 QR·Wi-Fi로 인증하거나 관리자가 기록해요. 강화 인증은 위치와 QR이 모두 필요해요.</p><div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-bold"><span className="rounded-xl bg-white px-2 py-3 text-primary">출근하기</span><span className="rounded-xl bg-white px-2 py-3 text-primary">근무 중</span><span className="rounded-xl bg-white px-2 py-3 text-primary">퇴근하기</span></div></div>
     </section>
 
     <section className="px-6 py-9">
@@ -90,6 +90,6 @@ export default function WorkerIntroPage() {
       </div>
     </section>
 
-    <footer className="px-6 pb-4 pt-9 text-[11px] leading-relaxed text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공합니다.</p></footer>
+    <footer className="px-6 pb-4 pt-9 text-[11px] leading-relaxed text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공해요.</p></footer>
   </main>;
 }

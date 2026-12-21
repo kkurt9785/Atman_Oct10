@@ -135,20 +135,20 @@ export default function GigSettingsPage() {
       </button>
 
       {canSwitch && <section className="mb-4 rounded-2xl border border-primary/20 bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-extrabold text-primary">근무 찾기</p>
-        <p className="mt-1 text-[16px] font-extrabold text-ink">근무 찾기 화면으로 전환</p>
+        <p className="text-[11px] font-extrabold text-primary">공고 근무</p>
+        <p className="mt-1 text-[16px] font-extrabold text-ink">공고 근무 화면으로 전환</p>
         <p className="mt-1 text-[12px] leading-5 text-sub">같은 계정의 프로필과 지원 내역을 그대로 이어서 봐요.</p>
         <button type="button" onClick={switchToMedical} className="mt-3 h-11 w-full rounded-xl bg-primary text-[13px] font-extrabold text-white">
-          근무 찾기 열기
+          공고 근무 열기
         </button>
       </section>}
 
       {!canSwitch && demo === false && <section className="mb-4 rounded-2xl border border-line bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-extrabold text-primary">근무 찾기</p>
-        <p className="mt-1 text-[16px] font-extrabold text-ink">근무 찾기도 시작할래요</p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">간호사·간호조무사·약사·약국 사무 직군을 등록하면 같은 계정으로 근처 병원·약국 공고를 보고 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
+        <p className="text-[11px] font-extrabold text-primary">공고 근무</p>
+        <p className="mt-1 text-[16px] font-extrabold text-ink">공고 근무도 시작할래요</p>
+        <p className="mt-1 text-[12px] leading-5 text-sub">간호사·간호조무사·약사·약국 전산·사무직 직군을 등록하면 같은 계정으로 근처 병원·약국 공고를 보고 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
         <button type="button" onClick={startMedicalRegistration} className="mt-3 h-11 w-full rounded-xl border border-primary bg-white text-[13px] font-extrabold text-primary">
-          직군 등록하고 근무 찾기 열기
+          직군 등록하고 공고 근무 열기
         </button>
       </section>}
 

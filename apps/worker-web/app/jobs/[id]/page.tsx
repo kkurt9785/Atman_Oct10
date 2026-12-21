@@ -108,15 +108,15 @@ export default async function PublicJobDetail({ params }: Props) {
           </dd>
         </div>
         <div className="flex items-center justify-between px-4 py-3">
-          <dt className="text-[13px] text-sub">예상 급여</dt>
+          <dt className="text-[13px] text-sub">세전 예상액</dt>
           <dd className="text-[14px] font-bold text-ink">{pay.toLocaleString('ko-KR')}원</dd>
         </div>
       </dl>
-      {overlapsNightPremium(shift.start_time, shift.end_time) && <p className="mt-2 px-1 text-[12px] leading-5 text-sub">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 예상 급여에는 빠져 있어요.</p>}
+      {overlapsNightPremium(shift.start_time, shift.end_time) && <p className="mt-2 px-1 text-[12px] leading-5 text-sub">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 세전 예상액에는 빠져 있어요.</p>}
 
       {(flags?.wage_arrears || flags?.industrial_accident) && (
         <section className="mt-4 space-y-2" aria-label="구인자 공표 정보">
-          {flags?.wage_arrears && <p className="rounded-card bg-amber-50 p-3 text-[13px] font-bold leading-5 text-amber-800">고용노동부가 임금체불 사업주 명단을 공개 중인 사업장이에요. 지원 전 근무 조건과 지급 방식을 꼭 확인하세요.</p>}
+          {flags?.wage_arrears && <p className="rounded-card bg-amber-50 p-3 text-[13px] font-bold leading-5 text-amber-800">고용노동부가 임금체불 사업주 명단을 공개 중인 사업장이에요. 지원 전 근무 조건과 지급 방식을 꼭 확인해 주세요.</p>}
           {flags?.industrial_accident && <p className="rounded-card bg-amber-50 p-3 text-[13px] font-bold leading-5 text-amber-800">최근 3년 산업재해 발생건수가 공표된 사업장이에요.</p>}
         </section>
       )}
@@ -131,8 +131,8 @@ export default async function PublicJobDetail({ params }: Props) {
       )}
 
       <p className="mt-6 rounded-card bg-bg p-4 text-[12px] leading-5 text-sub">
-        임금은 사업장이 근무자에게 직접 지급하며, 잇닿은 채용 성사에 연동된 수수료를 받지
-        않습니다. 지원할 공고는 근무자가 직접 고르고, 채용 여부는 사업장이 결정해요.
+        사업장이 근무자에게 임금을 직접 지급해요. 잇닿은 채용 성사에 따른 수수료를 받지
+        않아요. 지원할 공고는 근무자가 직접 고르고, 채용 여부는 사업장이 결정해요.
         공고 내용이 사실과 다르면 로그인 후 공고의 사업장 정보에서 신고할 수 있어요.
       </p>
 

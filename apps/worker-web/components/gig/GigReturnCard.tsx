@@ -46,7 +46,8 @@ export function GigReturnCard({ row, reload }: { row: GigReturn; reload: () => v
     <p className="mt-2 text-[14px] font-bold text-ink">{when}</p>
     <p className="mt-1 text-[14px] text-sub">{pay}</p>
     <div role="status" className="mt-3 text-[13px] leading-5 text-sub">
-      {done ? '수락 답장을 보냈어요. 일정이 바뀌면 대화로 알려 주세요.'
+      {done && row.overlaps ? '수락 답장을 보냈지만 다른 근무와 시간이 겹쳐요. 대화로 일정을 조율해 주세요.'
+        : done ? '수락 답장을 보냈어요. 일정이 바뀌면 대화로 알려 주세요.'
         : row.overlaps ? '다른 근무와 시간이 겹쳐요. 대화로 일정을 조율해 주세요.'
         : status === 'refresh' ? '일정이나 조건이 달라졌어요. 다시 확인해 주세요.'
         : status === 'unknown' ? '답장 결과를 확인하지 못했어요. 다시 불러와 주세요.'
@@ -84,11 +85,24 @@ export function GigReturnCards({ read }: { read: WorkerRead }) {
     return () => { live = false; };
   }, [attempt, read]);
   if (error) return <button type="button" className="mt-3 min-h-11 w-full rounded-xl bg-white text-sm text-primary" onClick={reload}>근무 답장을 불러오지 못했어요 · 다시 시도</button>;
+  return <GigReturnList rows={rows} reload={reload} />;
+}
+
+export function GigReturnList({ rows, reload }: { rows: GigReturn[]; reload: () => void }) {
   if (!rows.length) return null;
-  const cards = rows.map(row => <GigReturnCard key={row.terms.id + ':' + row.terms.revision} row={row} reload={reload} />);
+  // 다시 불러올 때만 답장할 수 있는 첫 근무를 앞으로 옮겨요. 나머지는 시간순을 유지해요.
+  const first = Math.max(0, rows.findIndex(row => !row.replied && !row.overlaps));
+  const others = rows.filter((_, index) => index !== first);
+  const overlaps = others.filter(row => row.overlaps).length;
+  const card = (row: GigReturn) => <GigReturnCard key={row.terms.id + ':' + row.terms.revision} row={row} reload={reload} />;
   return <section aria-label="다시 함께하는 근무">
-    {cards[0]}
-    {cards.length > 1 && <details><summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-primary">다른 근무 답장 {cards.length - 1}건 보기</summary>{cards.slice(1)}</details>}
+    {card(rows[first])}
+    {others.length > 0 && <details>
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-primary">
+        다른 근무 답장 {others.length}건 보기{overlaps > 0 && ` · 일정 조율 ${overlaps}건`}
+      </summary>
+      {others.map(card)}
+    </details>}
     <Link href="/gig/settings" className="flex min-h-11 items-center justify-center text-[13px] font-bold text-primary">출근 알림 설정 · 이 기기에서 허용해야 해요</Link>
   </section>;
 }

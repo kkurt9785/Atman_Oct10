@@ -296,7 +296,7 @@ function ApplicationCard({
       <div className="flex items-center justify-between pt-3 border-t border-line">
         <div>
           <p className="text-[12px] text-tertiary">예상 지급액</p>
-          <p className="text-[17px] font-extrabold text-ink">₩{pay}</p>
+          <p className="text-[17px] font-extrabold text-ink">{pay}원</p>
         </div>
         <p className="text-[12px] text-tertiary">{appliedDate} 지원</p>
       </div>
@@ -538,21 +538,19 @@ export default function ApplicationsPage() {
 
 
   return (
-    <div className="px-4 pb-10">
-      <div className="pt-14 pb-4">
+    <div className="px-4 pb-[calc(2.5rem+var(--demo-bar,0px))]">
+      <div className="pt-14 pb-4 flex items-center justify-between gap-3">
         <h1 className="text-[28px] font-extrabold text-ink">내 근무</h1>
+        <button type="button" onClick={() => router.push('/earnings')} className="min-h-11 shrink-0 rounded-xl bg-primary/10 px-3.5 py-2 text-[13px] font-bold text-primary whitespace-nowrap">
+          {staffFirst ? '이번 달 급여 →' : '급여 지급 현황 →'}
+        </button>
       </div>
 
       <WorkAgenda revision={apps.map(app => `${app.id}:${app.status}:${app.checked_in_at}:${app.checked_out_at}`).join('|')} />
       <details open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)} className="mt-6">
       <summary className="min-h-12 cursor-pointer rounded-xl bg-white p-4 font-bold">{staffFirst ? '공고 근무 지원 내역' : '지원·근무 상세 내역'} ({apps.length})</summary>
+      <div className="pt-3">
       {loadError && <div role="alert" className="my-3 rounded-xl bg-amber-50 p-4"><p>{loadError}</p><button onClick={() => window.location.reload()} className="min-h-11 font-bold text-primary">다시 불러오기</button></div>}
-      <div className="flex items-center justify-between mb-5">
-        <p className="text-[14px] font-bold text-ink">지원 현황 {apps.length > 0 ? `(${apps.length})` : ''}</p>
-        <button onClick={() => router.push('/earnings')} className="min-h-11 text-[13px] font-bold text-primary bg-primary/8 px-3 py-2 rounded-xl">
-          {staffFirst ? '이번 달 급여 →' : '급여 지급 현황 →'}
-        </button>
-      </div>
 
       <BankNudge show={apps.some((app) => app.status === 'accepted' || app.status === 'completed')} />
 
@@ -582,6 +580,7 @@ export default function ApplicationsPage() {
             <ApplicationCard key={a.id} app={a} cover={covers === null ? null : coverByApp.get(a.id)} onCancel={handleCancel} onInvitation={handleInvitation} onAttendanceSuccess={handleAttendanceSuccess} onRequestCover={handleRequestCover} onCancelCover={handleCancelCover} />
           ))
         ))}
+      </div>
       </details>
 
     </div>

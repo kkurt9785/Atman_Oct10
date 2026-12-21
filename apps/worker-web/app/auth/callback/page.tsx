@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { rememberKakaoSignup } from '@/lib/kakao-signup';
 import { KAKAO_OAUTH_STATE_KEY } from '@/lib/kakao-login';
 import { loadWorkerShellContext, WORKER_SHELL_HOME } from '@/lib/worker-mode';
 import { safeNotificationPath } from '@/lib/shared/notifications/navigation';
@@ -78,6 +79,7 @@ function CallbackInner() {
             router.replace(WORKER_SHELL_HOME[context?.shell ?? 'medical']);
           }
         } else {
+          rememberKakaoSignup(signIn.user.id, data.prefill ?? {}, data.signupKeys ?? []);
           router.replace('/onboarding?step=terms');
         }
       } catch (e) {

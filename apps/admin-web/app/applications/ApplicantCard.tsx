@@ -103,6 +103,11 @@ export function ApplicantCard({
     internal_hr_process: '병원 내부 절차',
   };
 
+  const confirmedAt = alreadyConfirmed && applicant.credentialConfirmedAt
+    ? new Date(applicant.credentialConfirmedAt) : null;
+  const method = alreadyConfirmed && verificationMethodLabel[applicant.credentialVerificationMethod ?? ''];
+  const hasTime = confirmedAt && Number.isFinite(confirmedAt.getTime());
+
   return (
     <div className="py-4 px-5">
       {actionError && (
@@ -126,7 +131,7 @@ export function ApplicantCard({
               {/* 인증 표시는 하나만 — 예전엔 '✓인증'과 '✓ 사업장 확인 · 완료'가 함께 붙었다. 필터 이름(자격 확인 필요/완료)과 같은 말로 */}
               {needsFacilityCredentialCheck
                 ? <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[0.75rem] font-bold text-amber-700">자격 확인 필요</span>
-                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success/10 px-2 py-0.5 text-[0.75rem] font-bold text-success">✓ 자격 확인{alreadyConfirmed && verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ? ` · ${verificationMethodLabel[applicant.credentialVerificationMethod ?? '']}` : ''}</span>}
+                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success/10 px-2 py-0.5 text-[0.75rem] font-bold text-success">✓ 자격 확인</span>}
             </div>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               {applicant.distanceMeters != null && (
@@ -156,6 +161,15 @@ export function ApplicantCard({
           </button>
         </div>
       </div>
+
+      {(method || hasTime) && (
+        <p className="mt-2 flex flex-wrap gap-x-1 text-[0.75rem] leading-5 text-sub">
+          <span>{method || '자격 확인 시각'}</span>
+          {hasTime && <time dateTime={confirmedAt.toISOString()}>
+            {confirmedAt.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (한국 시간)
+          </time>}
+        </p>
+      )}
 
       {/* 프로필 정보 */}
       {hasProfile && (

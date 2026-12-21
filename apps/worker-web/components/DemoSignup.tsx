@@ -22,7 +22,7 @@ function BackToStartButton({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
   );
 }
 
-function SignupButton({ label = '시연 끝내고 가입하기' }: { label?: string }) {
+function SignupButton({ label = '가입하고 시작' }: { label?: string }) {
   const [leaving, setLeaving] = useState(false);
   return (
     <button type="button" disabled={leaving} onClick={() => { setLeaving(true); void endDemoSession(); }}
@@ -66,7 +66,7 @@ export function DemoSignupCard({ kind }: { kind: DemoKind }) {
   return (
     <section className="mt-4 rounded-2xl bg-ink p-5 text-white">
       <p className="text-[11px] font-extrabold text-white/60">지금은 시연 화면이에요</p>
-      <p className="mt-1 text-[17px] font-extrabold leading-snug">마음에 드셨다면 내 계정으로 시작하세요</p>
+      <p className="mt-1 text-[17px] font-extrabold leading-snug">마음에 드셨다면 내 계정으로 시작해 보세요</p>
       <p className="mt-1.5 text-[12px] leading-5 text-white/70">카카오로 가입하고 직군·지역만 고르면 근처 새 공고를 알림으로 받아요. 시연 계정은 여러 분이 같이 써서 알림 동의 변경·탈퇴는 할 수 없어요.</p>
       <div className="mt-4"><SignupButton /></div>
       <BackToStartButton tone="dark" />

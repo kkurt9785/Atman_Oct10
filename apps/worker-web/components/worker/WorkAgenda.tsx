@@ -66,7 +66,6 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   }, [compact, month, retry, revision]);
   if (loading) return <p role="status" className="py-8 text-sm text-sub">내 근무를 확인하고 있어요…</p>;
   if (error) return <div role="alert" className="rounded-2xl bg-amber-50 p-4"><p>{error}</p><button onClick={() => setRetry(x => x + 1)} className="min-h-11 font-bold text-primary">다시 불러오기</button></div>;
-  const pending = items.filter(item => isPendingKind(item.kind));
   const today = dateKST();
   const activeItem = items.find(item => item.kind === 'active');
   const todayConfirmed = items.find(item => item.kind === 'confirmed' && item.date === today);
@@ -123,6 +122,21 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
       ? <p className="mt-2 text-sm leading-6 text-sub">계약 기간·근무 요일에 해당하는 날이 없어요. 일정이 다르면 사업장에 알려 주세요.</p>
       : <Link href="/shifts" className="mt-2 flex min-h-11 items-center font-bold text-primary">가능한 날짜로 근무 찾기 →</Link>}</div>}
     {staffCount > 0 && <p className="text-xs leading-5 text-sub">직원 일정은 계약 기간·요일로 잡은 예정이에요. 휴가·변경 사항과 실제 출퇴근은 내 사업장에서 확인해 주세요.</p>}
-    {compact && pending.length > 0 && <Link href="/applications" className="flex min-h-14 items-center justify-between rounded-2xl bg-amber-50 p-4 text-sm font-bold">{AGENDA_STATUS.pending}·{AGENDA_STATUS.invited} {pending.length}건 <span>확인 →</span></Link>}
+    {compact && <PendingAgendaLink items={items} />}
   </section>;
+}
+
+export function PendingAgendaLink({ items }: { items: Pick<AgendaItem, 'kind' | 'href'>[] }) {
+  const pending = items.filter(item => isPendingKind(item.kind));
+  if (!pending.length) return null;
+  const invited = pending.filter(item => item.kind === 'invited').length;
+  const waiting = pending.length - invited;
+  const href = pending.length === 1 && invited === 1 ? pending[0].href : '/applications';
+  const label = [
+    waiting && `${AGENDA_STATUS.pending} ${waiting}건`,
+    invited && `${AGENDA_STATUS.invited} ${invited}건`,
+  ].filter(Boolean).join(' · ');
+  return <Link href={href} className="flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-amber-50 p-4 text-sm font-bold">
+    {label}<span className="shrink-0">확인 →</span>
+  </Link>;
 }

@@ -18,7 +18,7 @@ type StaffRow = {
 type Card = { staffId: string; facility: string; estimate: Estimate };
 type State = { status: 'loading' } | { status: 'none' } | { status: 'error' } | { status: 'ready'; cards: Card[] };
 
-const won = (value: number) => `₩${Math.round(value).toLocaleString('ko-KR')}`;
+const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`;
 
 /** 직원 연결이 없으면 아무것도 그리지 않는다 — 공고 근무만 하는 사람의 급여 화면은 지금까지와 같다 */
 export function StaffPayEstimate() {

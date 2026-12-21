@@ -47,7 +47,7 @@ const WORKER_ORIGIN = process.env.NEXT_PUBLIC_WORKER_WEB_URL ?? 'https://itdot.c
 const ADMIN_ORIGIN = process.env.ADMIN_BASE_URL ?? 'https://admin.itdot.co.kr';
 const PAGES: Array<[label: string, url: string]> = [
   ['워커 앱 첫 화면', `${WORKER_ORIGIN}/`],
-  ['소개 페이지', `${WORKER_ORIGIN}/intro`],
+  ['서비스 안내', `${WORKER_ORIGIN}/intro`],
   ['이용약관', `${WORKER_ORIGIN}/legal/terms`],
   ['관리자 로그인', `${ADMIN_ORIGIN}/login`],
 ];

@@ -97,7 +97,8 @@ export async function addClinicStaffAction(form: FormData) {
   const phone = text(form, 'phone') || null;
   const normalizedPhone = phone?.replace(/\D/g,'') ?? '';
   const payBasis = text(form,'pay_basis');
-  const payRate = Number(text(form,'pay_rate'));
+  const rateText = text(form,'pay_rate');
+  const payRate = Number(rateText);
   const breakMinutes = Number(text(form,'default_break_minutes') || '60');
   const bankName=text(form,'bank_name')||null;
   const accountLast4=text(form,'account_last4')||null;
@@ -109,7 +110,10 @@ export async function addClinicStaffAction(form: FormData) {
     throw new Error('약국 직원은 약사·약국 전산/사무직·관리 직종으로 등록해 주세요.');
   }
   if (!['regular','fixed_term','temporary','daily'].includes(engagementType)) throw new Error('근무 형태를 확인해 주세요.');
-  if ((!isGigworker||payBasis||payRate) && (!['monthly','hourly','daily'].includes(payBasis) || !Number.isInteger(payRate) || payRate <= 0)) throw new Error('급여 계산 방식과 금액을 확인해 주세요.');
+  // 초대할 때는 급여를 비워 둘 수 있다. 금액만 넣거나 0·잘못된 값을 보낸 요청은 거절한다.
+  const hasPay = Boolean(payBasis || rateText);
+  if ((hasPay || bankName || accountLast4) && !context.canViewPayroll) throw new Error('급여 관리 권한이 없어요.');
+  if (hasPay && (!['monthly','hourly','daily'].includes(payBasis) || !Number.isInteger(payRate) || payRate <= 0)) throw new Error('급여 계산 방식과 금액을 확인해 주세요.');
   if (payBasis === 'hourly') {
     const period = staffPayPeriod(contractStart, contractEnd);
     const wageError = hourlyWageError(payRate, period.start, period.end);
@@ -127,7 +131,7 @@ export async function addClinicStaffAction(form: FormData) {
     workWeekdays=[new Date(`${contractStart}T00:00:00Z`).getUTCDay()||7];
   }
   if(isGigworker&&contractStart!==contractEnd&&workWeekdays.length===0)throw new Error('반복 근무 요일을 하나 이상 선택해 주세요.');
-  // 직원은 등록할 때 요일별 시간(토요일 단축 등)까지 한 번에 받는다. 긱 근무자는 근무 일정이 따로 있어 받지 않는다.
+  // 직원 카드에서 바꾸기 전에는 기본 근무시간과 요일을 쓴다. 기존 폼에서 보낸 일정도 검사한다.
   const staffWeekdays = workWeekdays.length ? workWeekdays : [1,2,3,4,5];
   const weekdayHours = isGigworker ? null : parseWeekdayHours(form, staffWeekdays);
   await requireStaffCapacity(sb, context.facilityId);
@@ -153,7 +157,7 @@ export async function addClinicStaffAction(form: FormData) {
   if (inviteError) throw new Error('직원은 등록됐지만 초대 링크를 만들지 못했어요. 직원 목록에서 다시 발급해 주세요.');
   const inviteToken=invite?.token??null;
   revalidatePath('/staff'); revalidatePath('/timesheet');
-  return {staffId:created.id,inviteToken};
+  return {staffId:created.id,name,inviteToken};
 }
 
 export async function recordStaffAttendanceAction(form: FormData) {

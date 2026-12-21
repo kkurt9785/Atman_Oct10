@@ -147,7 +147,9 @@ it.each([
     expect(result).toContain('site-B');
     if (page === 'earnings') {
       expect(result.match(/site-B/g)).toHaveLength(10);
-      expect(result).toContain('지급 완료₩1,200,000');
+      // 지급 완료는 '사업장 지급 통보'·'내 입금 확인' 두 칸(구조 S3) — B 의 paid 10건이 통보 칸에만 든다(릴리스5: W2-04 '…원' 표기로 합침)
+      expect(result).toContain('사업장 지급 통보1,200,000원');
+      expect(result).toContain('내 입금 확인0원');
     }
     if (page === 'home') {
       expect(result.match(/site-B/g)).toHaveLength(2);
@@ -198,7 +200,7 @@ it.each(['workers', 'wage_payment_instructions', 'silent'])('더 보기와 계�
     expect(screen.render().match(/site-B/g)).toHaveLength(10);
     expect(screen.render()).not.toContain('site-A');
     expect(screen.render()).not.toContain('98,765');
-    expect(screen.render()).toContain('지급 완료₩1,200,000');
+    expect(screen.render()).toContain('사업장 지급 통보1,200,000원'); // 구조 S3: 지급 완료 → 사업장 지급 통보·내 입금 확인 두 칸(릴리스5: '…원' 표기)
     expect(io.foreign).toEqual([]);
   } finally { io.release.open(); screen.stop(); }
 });

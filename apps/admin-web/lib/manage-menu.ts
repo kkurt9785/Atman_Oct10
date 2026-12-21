@@ -58,7 +58,7 @@ export const MANAGE_SECTIONS: ManageSection[] = [
     slug: 'settings',
     eyebrow: '사업장·서비스',
     title: '사업장 설정',
-    description: '사업장 정보, 운영 기준 총원, 관리자 권한과 잇닿 요금제를 설정해요.',
+    description: '사업장 정보, 상시 근로자 수, 관리자 권한과 잇닿 요금제를 설정해요.',
     icon: 'account',
     href: '/settings',
     items: [],

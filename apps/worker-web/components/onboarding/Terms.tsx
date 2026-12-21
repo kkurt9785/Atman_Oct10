@@ -22,9 +22,12 @@ const REQUIRED = [
 // 누르는 곳은 둘 — 생년월일 한 칸, 그리고 동의와 '계속'을 겸하는 버튼(2026-12-09, 전에는 전체 동의 1 + 연·월·일 3 + 계속 1).
 // 필수 넷은 하나라도 빠지면 가입할 수 없어 따로 체크하게 하지 않고, 항목과 '보기'를 그대로 보여 준 뒤 버튼 한 번으로 받는다.
 // 선택(마케팅)은 그 버튼에 묶지 않는다 — 직접 켠 사람만 동의로 남는다.
-export function Terms({ onNext }: { onNext: (value: TermsValue) => void }) {
+export function Terms({ birth, setBirth, onNext }: {
+  birth: string;
+  setBirth: (birth: string) => void;
+  onNext: (value: TermsValue) => void;
+}) {
   const [marketing, setMarketing] = useState(false);
-  const [birth, setBirth] = useState('');
   const birthDate = toBirthDate(birth);
 
   function agreeAndContinue() {
@@ -45,7 +48,7 @@ export function Terms({ onNext }: { onNext: (value: TermsValue) => void }) {
         <div className="px-6 pt-6 pb-2 flex-shrink-0">
           <div className="w-10 h-1 bg-line rounded mx-auto mb-4" />
           <h2 className="text-[22px] font-bold text-ink mb-1">이용 전 확인해 주세요</h2>
-          <p className="text-[15px] text-sub">생년월일을 적고 필수 항목을 확인해 주세요.</p>
+          <p className="text-[15px] text-sub">카카오에서 받은 이름·휴대폰 번호·생년월일은 미리 채워요. 내용을 확인하고 빈칸은 직접 입력해 주세요.</p>
         </div>
         <div className="overflow-y-auto flex-1 px-6 pt-3">
           <div className="bg-bg rounded-card p-4 mb-2">

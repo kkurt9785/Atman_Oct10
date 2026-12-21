@@ -31,10 +31,9 @@ export default function HomePage() {
         { text: '위치가 안 잡히면 접수대나 관리자 화면에 뜬 출퇴근 QR을 폰 카메라로 비추고, 열린 화면에서 [출근하기]를 한 번 더 길게 눌러요.' },
         { text: '연차는 앱에서 신청해요. 관리자가 승인하면 반영돼요.', href: '/workplace?tab=leave', cta: '연차 신청' },
       ]} />
-      <nav aria-label="내 직장 바로가기" className="mt-4 grid grid-cols-3 gap-3">
+      <nav aria-label="내 직장 바로가기" className="mt-4 grid grid-cols-2 gap-3">
         <Link href="/workplace?tab=leave" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">연차</b><span className="mt-1 text-[11px] text-sub">신청·잔여</span></Link>
         <Link href="/earnings" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">급여</b><span className="mt-1 text-[11px] text-sub">이번 달 예상</span></Link>
-        <Link href="/notifications" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">소식</b><span className="mt-1 text-[11px] text-sub">공지·알림</span></Link>
       </nav>
       <PushNudge staffFirst />
       <nav aria-label="다른 근무도 찾아보기" className="mt-6 grid grid-cols-2 gap-3">
@@ -45,7 +44,7 @@ export default function HomePage() {
     {staffFirst === false && <>
       <PushNudge />
       <HomeShiftPicks onApplied={() => setRevision(value => value + 1)} />
-      <div className="mt-4 grid grid-cols-2 gap-3"><Link href="/cover" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">대타 요청 보기</Link><Link href="/notifications" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">내 소식 확인</Link></div>
+      <div className="mt-4"><Link href="/cover" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">대타 요청 보기</Link></div>
     </>}
   </main>;
 }

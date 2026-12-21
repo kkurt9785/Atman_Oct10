@@ -94,6 +94,9 @@ export default async function WorkforcePage() {
                 >
                   {member.credentialStatus === 'unknown' ? '서류 확인 후 요청 가능' : member.credentialBlocked ? '자격 갱신 후 요청 가능' : '다시 요청하기'}
                 </Link>
+                {member.status === 'active' && !member.credentialBlocked && (
+                  <p className="mt-1.5 text-center text-[0.6875rem] text-sub">수락하면 한 번 더 확정해요</p>
+                )}
               </Card>
             );
           })}

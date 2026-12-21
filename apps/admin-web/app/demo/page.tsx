@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { DemoLanding, type DemoKind } from './DemoLanding';
 
-// 시연 링크(관리자 로그인 화면 '시연 링크 보내기'): 영상 → 관리자 앱 설치 → 설치 없이 시연. 로그인 없이 열린다(components/Shell 공개 경로).
+// 시연 링크(관리자 로그인 화면 '시연 링크 보내기'): 설치 없이 시연 → 영상 → 관리자 앱 설치. 로그인 없이 열린다(components/Shell 공개 경로).
 type DemoSearchParams = Promise<{ kind?: string | string[] }>;
 
 function parseKind(value: unknown): DemoKind {

@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 // 확인 결과는 사장님 지급 화면에 ✓/⚠ 로 보인다(confirm_my_gig_payout — 근태·지급 화면과 같은 RPC).
 type Payout = { id: string; staff_id: string; net_amount: number | null; amount: number | null; period_start: string; period_end: string; paid_at: string | null };
 
-function won(value: number) { return `₩${Math.round(value).toLocaleString('ko-KR')}`; }
+function won(value: number) { return `${Math.round(value).toLocaleString('ko-KR')}원`; }
 function md(value: string) { return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`; }
 
 export function GigPayConfirmCard({ read, staffIds, facilityNameOf }: { read: WorkerRead; staffIds: string[]; facilityNameOf: (staffId: string) => string }) {

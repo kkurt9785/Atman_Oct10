@@ -9,15 +9,15 @@ import { GIG_INVITE_BATCH_MAX, parseInviteLines, type GigInvitePerson } from '@/
 
 type Row = GigInvitePerson & { key: number };
 
-// 근무 건에 새 사람을 초대한다. 한 명이면 예전처럼 이름만 쓰고 누르면 되고, 여러 명이면 '+ 한 명 더'·엔터·명단 붙여넣기로 줄을 늘려 한 번에 등록한다.
+// 두 줄부터 시작한다. 한 명만 적어도 되고, 더 많으면 줄을 늘리거나 명단을 붙여 넣는다.
 // 초대 링크는 사람마다 따로(일회용·본인용)라 결과도 사람마다 보내기 버튼을 둔다. 등록하지 못한 사람은 이유와 함께 알려 주고 입력칸에 남긴다.
 export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: string; workerOrigin: string }) {
   const router = useRouter();
   const busy = useRef(false);
-  const nextKey = useRef(1);
+  const nextKey = useRef(2);
   const focusKey = useRef<number | null>(null);
   const inputs = useRef<Record<number, HTMLInputElement | null>>({});
-  const [rows, setRows] = useState<Row[]>([{ key: 0, name: '', phone: '' }]);
+  const [rows, setRows] = useState<Row[]>([{ key: 0, name: '', phone: '' }, { key: 1, name: '', phone: '' }]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -76,7 +76,7 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
       setOutcome(batch);
       // 등록하지 못한 사람은 입력칸에 그대로 남겨 다시 보낼 수 있게 한다
       const left = batch.results.flatMap((row, index) => (row.ok ? [] : [make(people[index] ?? { name: row.name, phone: '' })]));
-      setRows(left.length ? left : [make({ name: '', phone: '' })]);
+      setRows(left.length ? left : [make({ name: '', phone: '' }), make({ name: '', phone: '' })]);
       router.refresh();
     } catch {
       setError('등록하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
@@ -91,19 +91,19 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
   const total = outcome?.results.length ?? 0;
   const link = (token?: string) => `${workerOrigin}/gig/join?token=${token ?? ''}`;
 
-  return <form onSubmit={submit} aria-busy={pending} className="mt-3 rounded-xl border border-line p-3">
+  return <form onSubmit={submit} aria-busy={pending} className="mt-3 scroll-mb-24 rounded-xl border border-line p-3">
     <p className="text-[0.75rem] font-extrabold text-ink">새 사람 초대</p>
-    <p className="mt-1 text-[0.6875rem] leading-4 text-sub">이 근무의 일정·시급으로 등록되고 사람마다 초대 링크가 만들어져요. 초대는 자동으로 보내지지 않으니, 등록한 뒤 링크를 직접 보내 주세요. 전화번호는 적지 않아도 돼요.</p>
+    <p className="mt-1 text-[0.6875rem] leading-4 text-sub">한 줄에 한 명씩 이름을 적거나 명단을 붙여 넣어 주세요. 빈 줄은 건너뛰어요. 이 근무의 일정과 시급으로 등록한 뒤 초대 링크를 한 명씩 보내 주세요.</p>
     <fieldset disabled={pending} className="min-w-0 disabled:opacity-60">
       <ul className="mt-2 space-y-2">
         {rows.map((row, index) => <li key={row.key} className={`grid gap-2 ${many ? 'grid-cols-[minmax(0,5fr)_minmax(0,7fr)_2.5rem]' : 'grid-cols-2'}`}>
           <input value={row.name} onChange={(event) => update(row.key, { name: event.target.value })} onKeyDown={(event) => onKeyDown(event, index)} onPaste={(event) => onPaste(event, index)}
             ref={(element) => { inputs.current[row.key] = element; if (element && focusKey.current === row.key) { focusKey.current = null; element.focus(); } }}
             maxLength={80} enterKeyHint="next" autoComplete="off" aria-label={many ? `${index + 1}번째 사람 이름` : '이름'} placeholder={many ? `이름 ${index + 1}` : '이름'}
-            className="h-11 min-w-0 rounded-xl border border-line bg-white px-3 text-[0.8125rem]" />
+            className="h-11 min-w-0 scroll-mb-48 rounded-xl border border-line bg-white px-3 text-[0.8125rem]" />
           <input value={row.phone} onChange={(event) => update(row.key, { phone: event.target.value })} onKeyDown={(event) => onKeyDown(event, index)}
             inputMode="tel" enterKeyHint="next" autoComplete="off" aria-label={many ? `${index + 1}번째 사람 휴대전화 (선택)` : '휴대전화 (선택)'} placeholder="휴대전화 · 선택"
-            className={`h-11 min-w-0 rounded-xl border border-line bg-white text-[0.8125rem] ${many ? 'px-2.5' : 'px-3'}`} />
+            className={`h-11 min-w-0 scroll-mb-48 rounded-xl border border-line bg-white text-[0.8125rem] ${many ? 'px-2.5' : 'px-3'}`} />
           {many && <button type="button" onClick={() => removeRow(row.key)} aria-label={`${row.name.trim() || `${index + 1}번째 사람`} 줄 빼기`}
             className="flex h-11 w-10 items-center justify-center rounded-xl bg-bg text-[1rem] font-bold text-sub">×</button>}
         </li>)}
@@ -112,7 +112,6 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
         className="mt-2 flex h-10 w-full items-center justify-center rounded-xl border border-dashed border-primary/40 bg-white text-[0.75rem] font-extrabold text-primary disabled:border-line disabled:text-sub">
         {rows.length >= GIG_INVITE_BATCH_MAX ? `한 번에 ${GIG_INVITE_BATCH_MAX}명까지 넣을 수 있어요` : '+ 한 명 더'}
       </button>
-      {!many && <p className="mt-1 text-[0.6875rem] leading-4 text-sub">여러 명이면 &apos;+ 한 명 더&apos;를 누르거나, 카톡·엑셀 명단(한 줄에 한 명)을 이름 칸에 붙여 넣으세요.</p>}
       <button className="mt-2 h-10 w-full rounded-xl bg-primary text-[0.75rem] font-extrabold text-white">
         {pending ? '등록 중...' : filled >= 2 ? `${filled}명 등록하고 초대 만들기` : '등록하고 일회용 초대 만들기'}
       </button>

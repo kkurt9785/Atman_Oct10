@@ -98,7 +98,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
     <p className="mt-3 rounded-xl bg-amber-50 p-3 text-[0.75rem] leading-5 text-amber-800">지급액에서는 근태 내역에 적힌 휴게시간만 빼요. 근무를 만들 때 정한 휴게시간은 자동으로 빠지지 않아요. 지급 전에 실제로 쉰 시간을 확인하고, 다르면 <Link href="/attendance-history" className="font-bold underline">근태 내역에서 수정</Link>해 주세요.</p>
     {checkNotes.length > 0 && <div className="mt-3 rounded-xl bg-amber-50 p-3 text-[0.75rem] leading-5 text-amber-800"><p className="font-extrabold">지급 전에 확인할 근무 · 해당 근무자 카드에 건수를 달았어요</p><ul className="mt-1 list-disc space-y-1 pl-4">{checkNotes.map(note => <li key={note}>{note}</li>)}</ul><Link href="/attendance-history" className="inline-flex min-h-11 items-center font-bold underline">근태 내역에서 확인</Link></div>}
     <h2 className="mt-6 px-1 text-[0.9375rem] font-extrabold text-ink">근무자별 지급</h2>
-    {board.length === 0 && <div className="mt-3 rounded-2xl bg-white p-8 text-center text-label text-sub">{allWorkers.length ? '검색 조건에 맞는 근무자가 없어요. ' : '등록된 근무자가 없어요. '}<Link href="/staff?view=contract&entry=gigworker" className="font-bold text-primary">근무자 등록 →</Link></div>}
+    {board.length === 0 && <div className="mt-3 rounded-2xl bg-white p-8 text-center text-label text-sub">{allWorkers.length ? '검색 조건에 맞는 근무자가 없어요. ' : '등록된 근무자가 없어요. '}<Link href="/staff?view=contract&entry=gigworker#staff-register" className="font-bold text-primary">근무자 등록 →</Link></div>}
     <div className="mt-3 space-y-3">
       {board.map((row) => (
         <section key={row.staffId} className="rounded-2xl bg-white p-4 shadow-card">

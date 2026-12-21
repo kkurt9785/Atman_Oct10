@@ -25,6 +25,9 @@ const {json:OUT,shots:SHOTS}=resolveOut('worker');
 const REPO=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..','..');
 const RUNS=Math.max(1,Number(process.argv[3]||process.env.RUNS||2));
 const BASE=process.env.WORKER_BASE||'https://itdot.co.kr';
+// 로컬 가입 화면만 독립적으로 잴 때는 시연 입구와 외부 주소에 접속하지 않는다.
+const signupOnly=process.env.WORKER_SIGNUP_ONLY==='1';
+if(signupOnly && !['localhost','127.0.0.1','[::1]'].includes(new URL(BASE).hostname)) throw new Error('가입 단독 측정은 로컬 빌드에서만 실행해요.');
 const VIEW={width:375,height:667};
 const SLOW_MS=3000;
 const MEDICAL_ROLE=process.env.MEDICAL_ROLE||'간호조무사'; // 간호사(worker-demo-1)는 직원 연결 계정이라 '내 직장' 메뉴가 뜬다 → 근무 찾기 메뉴가 있는 조무사(worker-demo-5)가 기본
@@ -35,6 +38,10 @@ const result={measuredAt:new Date().toISOString(),base:BASE,viewport:VIEW,shotsD
 
 async function session(){
  const ctx=await browser.newContext({viewport:VIEW,deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'ko-KR',timezoneId:'Asia/Seoul'});
+ if(signupOnly)await ctx.route('**/*',route=>{
+  const req=route.request();
+  return new URL(req.url()).origin===new URL(BASE).origin && req.method()==='GET' ? route.continue() : route.abort();
+ });
  const page=await ctx.newPage();
  page.on('dialog',d=>d.dismiss());
  const errors=[];page.on('pageerror',e=>errors.push(e.message.slice(0,160)));
@@ -92,23 +99,30 @@ async function flowSignup(run){
  try{
   let ms=await timed(async()=>{await page.goto(BASE+'/');await page.getByRole('button',{name:'카카오로 시작하기'}).waitFor({timeout:30000});});
   await step('start',{page,taps:1,cta:'카카오로 시작하기',anchorMs:ms,note:'카카오로 시작하기 → kauth.kakao.com (누르지 않음). 직군 버튼·써보기는 시연 입구'});
-  // 카카오 동의 화면은 열지 않는다. scope=openid profile_nickname profile_image (lib/kakao-login.tsx)
-  run.flows.signup.push({step:'kakao',path:'kauth.kakao.com/oauth/authorize',taps:2,performed:0,basis:'코드 기준',inputs:0,note:'카카오 계정 로그인(카톡 앱 전환) 1 + 첫 동의 1. 이미 카카오 로그인·동의했으면 0~1. 받는 정보는 닉네임·프로필 사진뿐 → 이름·전화·생년월일은 다음 단계에서 직접 입력'});
+  // 카카오 동의 화면은 열지 않는다. 동의 여부에 따라 실제로 입력해야 하는 칸만 아래에서 센다.
+  run.flows.signup.push({step:'kakao',path:'kauth.kakao.com/oauth/authorize',taps:2,performed:0,basis:'코드 기준',inputs:0,note:'카카오 계정 로그인(카톡 앱 전환) 1 + 첫 동의 1. 이미 카카오 로그인·동의했으면 0~1. 카카오에서 받은 항목은 다음 단계에서 확인'});
   ms=await timed(async()=>{await page.goto(BASE+'/onboarding?step=terms');await page.getByText('이용 전 확인해 주세요').waitFor({timeout:30000});});
   // 2026-12-09 가입을 줄임(16 → 9): 약관 2 · 직군 1 · 본인 정보 3. 지역·알림·완료 안내 화면은 없어졌고, 칸 이름은 견주기 쉽게 0 으로 남긴다
   const TERMS_CTA='필수 항목에 모두 동의하고 계속하기';
   const termsShot=await stats(page,TERMS_CTA);
-  await page.locator('#birth-date').fill('19900101');
-  await step('terms',{page,taps:2,performed:2,cta:TERMS_CTA,anchorMs:ms,note:'생년월일 한 칸 1 + 필수 항목에 모두 동의하고 계속하기 1(필수 넷 동의와 넘어가기를 겸함). 마케팅 수신은 선택이라 세지 않음',extra:{ctaInViewBeforeInput:termsShot.ctaInView,birthInputs:await page.locator('input[inputmode=numeric]').count()}});
+  if(signupOnly)await page.waitForLoadState('networkidle');
+  const birth=page.locator('#birth-date');
+  const fillBirth=!(await birth.inputValue());
+  if(fillBirth)await birth.fill('19900101');
+  await step('terms',{page,taps:1+Number(fillBirth),performed:1+Number(fillBirth),cta:TERMS_CTA,anchorMs:ms,note:(fillBirth?'생년월일 입력 1 + ':'생년월일 미리 채움 + ')+'필수 동의·계속 1. 마케팅은 제외',extra:{manualInputs:Number(fillBirth),ctaInViewBeforeInput:termsShot.ctaInView,birthInputs:await page.locator('input[inputmode=numeric]').count()}});
   await page.getByRole('button',{name:TERMS_CTA}).click();
   ms=await timed(()=>page.getByText('어떤 자격이신가요?').waitFor({timeout:15000}));
   await step('role',{page,taps:1,performed:1,cta:'간호사 (RN)',anchorMs:ms,note:'직군 7개 중 1 — 누르면 바로 다음 화면(다음 단계 버튼 없음)',extra:{roleOptions:await page.locator('button:has(p.text-\\[18px\\])').count(),nextButton:await page.getByRole('button',{name:'다음 단계'}).count()}});
   await page.getByRole('button',{name:/간호사 \(RN\)/}).click();
-  ms=await timed(()=>page.getByText('본인 정보를 입력해 주세요').waitFor({timeout:15000}));
+  ms=await timed(()=>page.getByText(/^본인 정보를 (입력|확인)해 주세요$/).waitFor({timeout:15000}));
   const licenseStepShown=await has(page,'면허증');
-  await page.getByPlaceholder('홍길동').fill('시연');
-  await page.getByPlaceholder('010-0000-0000').fill('01000000000');
-  await step('info',{page,taps:3,performed:2,cta:'가입 완료',anchorMs:ms,note:'이름 1 + 휴대폰 1 + 가입 완료 1 → 바로 /home. 가입 완료는 누르지 않음(쓰기). 휴대폰은 형식만 검사(문자 인증 없음)',extra:{licenseStepShown,defaultAreaNote:await has(page,'활동 지역은 수원 팔달구')}});
+  const name=page.getByPlaceholder('홍길동'),phone=page.getByPlaceholder('010-0000-0000');
+  const fillName=!(await name.inputValue()),fillPhone=!(await phone.inputValue());
+  if(fillName)await name.fill('시연');
+  if(fillPhone)await phone.fill('01000000000');
+  const manualInputs=Number(fillName)+Number(fillPhone);
+  if(await page.getByRole('button',{name:'가입 완료'}).isDisabled())throw new Error('본인 정보 확인 뒤에도 가입 완료가 비활성 상태예요.');
+  await step('info',{page,taps:1+manualInputs,performed:manualInputs,cta:'가입 완료',anchorMs:ms,note:'직접 입력 '+manualInputs+' + 가입 완료 1 → 바로 /home. 가입 완료는 누르지 않음(쓰기)',extra:{manualInputs,fillName,fillPhone,licenseStepShown,defaultAreaNote:await has(page,'활동 지역은 수원 팔달구')}});
   run.flows.signup.push({step:'area',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'지역 화면 없음 — 기본 지역(수원 팔달구·5km)으로 시작하고 근무 찾기 > 지역·7일 근무표 > 지역 설정에서 바꾼다(lib/default-area.ts)'});
   run.flows.signup.push({step:'notification',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입에서 묻지 않음 — 홈의 알림 줄과 첫 지원 완료 화면에서 권한다(components/worker/PushNudge.tsx)'});
   run.flows.signup.push({step:'approval',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입 완료 안내 화면 없음 — 가입 완료를 누르면 바로 /home(app/onboarding/page.tsx finishOnboarding)'});
@@ -266,7 +280,8 @@ async function flowGig(run){
 try{
  for(let i=0;i<RUNS;i++){
   const run={index:i,startedAt:new Date().toISOString(),flows:{},errors:[],pageErrors:[]};
-  await flowSignup(run);await flowMedical(run);await flowGig(run);
+  await flowSignup(run);
+  if(!signupOnly){await flowMedical(run);await flowGig(run);}
   result.runs.push(run);
  }
 }catch(e){console.error('측정 중 오류:',e.message.split('\n')[0]);process.exitCode=1;}
@@ -298,6 +313,10 @@ result.summary.firstWorkMedical.total=Object.values(result.summary.firstWorkMedi
 const bankFromHome=Boolean(result.runs[0].flows.medical?.find(s=>s.step==='bank')?.fromHome);
 const firstWorkWithBank=sum('signup')+sum('medical',['find','apply','my_work','check_in','check_out','pay','bank']);
 result.summary.firstWork={withBank:firstWorkWithBank,withBankAndLicense:firstWorkWithBank+sum('medical',['license'])+(bankFromHome?sum('medical',['settings']):0)};
+if(signupOnly){
+ result.summary={runs:RUNS,signupToHome:sum('signup'),manualInputs:result.runs[0].flows.signup.reduce((n,s)=>n+(s.manualInputs??0),0),signals:result.summary.signals};
+ if(result.runs.some(run=>run.errors.length||run.pageErrors.length))process.exitCode=1;
+}
 await writeFile(OUT,JSON.stringify(result,null,1));
 console.log(JSON.stringify(result.summary,null,1));
 console.log(`결과 ${OUT} · 스크린샷 ${SHOTS}`);

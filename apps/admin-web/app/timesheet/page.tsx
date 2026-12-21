@@ -43,7 +43,12 @@ export default async function TimesheetPage({searchParams}:{searchParams:Promise
     <AttendanceTabs active="today"/>
     <div className="mt-1 px-1">
       <p className="text-label font-bold text-primary">{isGigworker||!hasShortTerm?'오늘 출퇴근을 한눈에':`${facilityWord} 인력을 한 흐름으로`}</p>
-      <h1 className="text-display font-extrabold">오늘 근태</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h1 className="text-display font-extrabold">오늘 근태</h1>
+        {!isGigworker && <Link href="/attendance-history" className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-white px-3 text-label font-bold text-primary">
+          전체 내역·기록 수정 <span aria-hidden="true">→</span>
+        </Link>}
+      </div>
       <p className="mt-1 text-label text-sub">{today} · {isGigworker?'오늘 일정이 있는 근무자만 보여드려요.':hasShortTerm?'기존 직원과 오늘 확정된 단기 인력을 함께 관리해요.':'숫자를 누르면 그 상태의 직원만 보여요.'}</p>
     </div>
     {/* 직원·인증·휴가 바로가기는 하단 탭(직원)과 위 탭 띠에 있다 — 초대 근무(긱) 사업장만 그대로 둔다 */}

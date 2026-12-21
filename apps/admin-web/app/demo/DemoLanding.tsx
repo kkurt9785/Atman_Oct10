@@ -99,7 +99,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
   function panel() {
     if (!info) return <div className="h-40 animate-pulse rounded-2xl bg-bg" aria-label="설치 방법을 확인하고 있어요" />;
 
-    if (standalone) return <Done title="관리자 앱으로 보고 있어요" text="이미 설치돼 있어요. 아래 버튼으로 바로 시연해 보세요." />;
+    if (standalone) return <Done title="관리자 앱으로 보고 있어요" text="이미 설치돼 있어요. ‘바로 눌러 보기’를 누르면 시연이 열려요." />;
 
     if (info.kakao) return <>
       <p className="text-[1.0625rem] font-extrabold leading-7 text-ink">{info.ios ? '사파리에서 이어서 설치해요' : '브라우저에서 이어서 설치해요'}</p>
@@ -145,7 +145,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
       return <>
         <p className="text-[1.0625rem] font-extrabold leading-7 text-ink">홈 화면에 추가하면 앱처럼 써요</p>
         <p className="mt-1 text-[0.875rem] leading-6 text-sub">{info.chromeIos ? '크롬' : '사파리'} 버튼을 순서대로 눌러 주세요.</p>
-        {/* 영상이 첫 화면의 절반을 차지하므로 단계 목록을 먼저, 그림 띠는 그 아래(1단계가 첫 화면 안에 남게) */}
+        {/* 설치 단계를 먼저 보여 주고 그림은 그 아래 둔다. */}
         <InstallSteps steps={steps} className="mt-3" />
         <InstallGallery steps={steps} className="mt-3" />
         {afterInstall}
@@ -161,6 +161,11 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
     </div>;
   }
 
+  const demoEntry = <>
+    <a href={tryHref} className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl border border-line text-[0.875rem] font-bold text-primary active:bg-bg">{info && (standalone || install.installed) ? '바로 눌러 보기 →' : '설치 없이 바로 눌러 보기 →'}</a>
+    <p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">{dental ? '이 치과 전용 시연이에요. 직원·근태·대화는 모두 예시 데이터예요.' : '공용 시연 계정이에요. 실제 개인정보는 입력하지 마세요.'}</p>
+  </>;
+
   return (
     <main className="min-h-screen bg-white px-5 pb-[calc(88px+env(safe-area-inset-bottom))] pt-[max(20px,env(safe-area-inset-top))]">
       <div className="mx-auto max-w-md">
@@ -172,10 +177,12 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
           </div>
         </header>
 
+        {!dental && demoEntry}
+
         <section className="mt-5" aria-labelledby="demo-video-title">
           <h2 id="demo-video-title" className="flex items-center gap-2 text-[0.9375rem] font-extrabold text-ink"><Num n={1} />영상으로 먼저 보기</h2>
           <div className="mt-2 flex justify-center overflow-hidden rounded-2xl bg-black">
-            {/* 세로 영상이 화면을 다 덮으면 설치 단계가 아래로 밀린다 — 높이를 화면의 절반으로 묶는다(375×667 에서 설치 1단계까지 첫 화면) */}
+            {/* 세로 영상이 화면을 다 덮지 않게 높이를 화면의 절반으로 묶는다. */}
             <video className="block aspect-[9/16] h-[min(50vh,520px)] max-w-full bg-black" controls playsInline preload="metadata" poster={content.poster} aria-label={content.videoAria}>
               <source src={content.video} type="video/mp4" />
               이 브라우저에서는 영상을 재생할 수 없어요.
@@ -190,8 +197,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
           <div className="mt-3">{panel()}</div>
         </section>
 
-        <a href={tryHref} className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl border border-line text-[0.875rem] font-bold text-primary active:bg-bg">{info && (standalone || install.installed) ? '바로 눌러 보기 →' : '설치 없이 바로 눌러 보기 →'}</a>
-        <p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">{dental ? '이 치과 전용 시연이에요. 직원·근태·대화는 모두 예시 데이터예요.' : '공용 시연 계정이에요. 실제 개인정보는 입력하지 마세요.'}</p>
+        {dental && demoEntry}
         <a href={content.intro} className="mb-10 mt-3 flex min-h-11 items-center justify-center text-[0.8125rem] font-bold text-sub">자세히 보기</a>
       </div>
       {info && !info.kakao && !standalone && !install.installed && <SafariToolbarPointer info={info} />}

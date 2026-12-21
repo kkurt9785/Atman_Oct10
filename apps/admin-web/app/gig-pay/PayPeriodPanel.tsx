@@ -130,7 +130,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
           <input type="checkbox" checked={withhold} disabled={!bulkReady} onChange={(event) => { setMode('idle'); setWithhold(event.target.checked); }} className="h-4 w-4 accent-primary" />
           선택한 근무자에게만 3.3% 적용
         </label>
-        <p className="mt-1 text-[0.6875rem] leading-4 text-sub">선택한 근무자가 모두 프리랜서 계약일 때만 켜세요.</p>
+        <p className="mt-1 text-[0.6875rem] leading-4 text-sub">선택한 근무자가 모두 프리랜서 계약일 때만 켜 주세요.</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div><p className="text-[0.6875rem] text-sub">세전 합계</p><p className="text-[0.8125rem] font-bold text-ink">{won(gross)}</p></div>
           <div><p className="text-[0.6875rem] text-sub">공제</p><p className="text-[0.8125rem] font-bold text-red-600">−{won(deducted)}</p></div>

@@ -1,24 +1,21 @@
 'use client';
 
-import { isGigworkerFacility } from '@/lib/facility-mode';
+import { isGigworkerFacility, workerShellPathsForKind } from '@/lib/facility-mode';
 import { useState } from 'react';
 import { WorkforceActionForm } from '@/components/WorkforceActionForm';
 import { ContractRangePicker } from '@/components/ContractRangePicker';
 import { CopyInviteButton } from './CopyInviteButton';
-import { WEEKDAY_LABELS, breakMinuteOptions, breakMinutesLabel } from '@/lib/staff-schedule';
+import { STAFF_ROLE_LABEL } from '@/lib/constants';
 
 const inputClass='mt-2 w-full h-12 rounded-xl border border-line bg-white px-3 text-body text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/10';
-type CreatedStaff={inviteToken?:string|null};
+type CreatedStaff={staffId:string;name:string;inviteToken?:string|null};
 
-export function StaffRegistrationForm({facilityType='clinic',initialEngagementType,workerOrigin,workerKind='staff',today}:{facilityType?:string;initialEngagementType?:string;workerOrigin?:string;workerKind?:'staff'|'gig';today?:string}){
+export function StaffRegistrationForm({facilityType='clinic',initialEngagementType,workerOrigin,workerKind='staff',canViewPayroll}:{facilityType?:string;initialEngagementType?:string;workerOrigin?:string;workerKind?:'staff'|'gig';canViewPayroll:boolean}){
   const [engagementType,setEngagementType]=useState(initialEngagementType??'');
-  const [payBasis,setPayBasis]=useState(initialEngagementType?'hourly':'monthly');
+  const [created,setCreated]=useState<CreatedStaff|null>(null);
   const [scheduleMode,setScheduleMode]=useState<'single'|'range'|'repeat'>('single');
   const [singleDate,setSingleDate]=useState('');
   const [inviteUrl,setInviteUrl]=useState('');
-  // 직원 등록의 근무요일 — 요일별 시간 칸이 고른 요일만 따라오게 상태로 둔다
-  const [days,setDays]=useState<number[]>([1,2,3,4,5]);
-  const toggleDay=(day:number)=>setDays((current)=>current.includes(day)?current.filter((value)=>value!==day):[...current,day].sort());
   const needsContract=engagementType&&engagementType!=='regular';
   const isPharmacy=facilityType==='pharmacy';
   const isGigworker=isGigworkerFacility({facility_type:facilityType});
@@ -63,13 +60,13 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
         <label className="mt-4 block text-label font-medium text-sub">휴게시간<select name="default_break_minutes" defaultValue="60" className={inputClass}><option value="0">없음</option><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option></select></label>
       </section>
 
-      <details className="mt-5 rounded-2xl border border-line bg-white p-4">
+      {canViewPayroll&&<details className="mt-5 rounded-2xl border border-line bg-white p-4">
         <summary className="cursor-pointer text-[0.8125rem] font-extrabold text-sub">급여 기준도 함께 기록하기 · 선택</summary>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label className="text-label font-medium text-sub">계산 방식<select name="pay_basis" className={inputClass} defaultValue=""><option value="">선택 안 함</option><option value="hourly">시급</option><option value="daily">일급</option></select></label>
           <label className="text-label font-medium text-sub">금액<input name="pay_rate" type="number" min="0" step="1" className={inputClass} placeholder="예: 15000"/></label>
         </div>
-      </details>
+      </details>}
 
       {inviteUrl&&<section className="mt-5 rounded-2xl border border-success/30 bg-success/5 p-4">
         <p className="text-[0.875rem] font-extrabold text-ink">등록 완료 · 근무자의 직접 수락이 필요해요</p>
@@ -80,63 +77,54 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
     </WorkforceActionForm>;
   }
 
-  return <WorkforceActionForm kind="add_staff" resetOnSuccess successMessage="직원을 등록했어요. 아래 직원 카드에서 [초대 보내기]를 눌러 링크를 보내 주세요." onSuccess={()=>setDays([1,2,3,4,5])} className="px-5 pb-6">
-    <section className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-line pt-5">
-      <h3 className="col-span-2 text-[0.8125rem] font-extrabold text-ink">기본 정보</h3>
-      <label className="col-span-2 text-label font-medium text-sub">이름<input name="name" required maxLength={80} className={inputClass} placeholder="예: 김지영"/></label>
-      <label className="text-label font-medium text-sub">{isGigworker?'업무 유형':'직종'}<select name="role" className={inputClass}>{isGigworker?<><option value="other">일반 업무</option><option value="admin">매장·사무</option><option value="coordinator">현장 운영</option></>:isPharmacy?<><option value="pharmacist">약사</option><option value="pharmacy_staff">약국 전산·사무직</option><option value="admin">관리·행정</option><option value="other">기타</option></>:<><option value="rn">간호사</option><option value="na">간호조무사</option><option value="dental_hygienist">치과위생사</option><option value="pharmacist">약사</option><option value="coordinator">코디네이터</option><option value="admin">행정</option><option value="other">기타</option></>}</select></label>
-      <label className="text-label font-medium text-sub">{isPharmacy?'담당 업무':isGigworker?'근무 내용':'부서'}<input name="department" className={inputClass} placeholder={isPharmacy?'예: 조제실, 전산·접수':isGigworker?'예: 행사 안내, 포장':'예: 진료실, 데스크'}/></label>
-      <label className="col-span-2 text-label font-medium text-sub">연락처 <span className="font-normal text-tertiary">· 선택 · 초대는 등록 뒤 직접 보내요</span><input name="phone" inputMode="tel" className={inputClass} placeholder="010-0000-0000"/></label>
-    </section>
+  if(created){
+    const url=created.inviteToken&&workerOrigin
+      ? `${workerOrigin}${workerShellPathsForKind('staff').join}?token=${created.inviteToken}`
+      : null;
+    return <section className="px-5 pb-6">
+      <p role="status" className="mb-3 text-label font-bold text-ink">{created.name}님을 등록했어요. 초대 링크를 직접 보내 주세요.</p>
+      {url&&<CopyInviteButton url={url} primary/>}
+      <a className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-bg text-label font-bold text-primary"
+        href={`/staff?view=all#staff-${created.staffId}`}>직원 카드에서 이어서 채우기 →</a>
+      <button type="button" className="mt-2 min-h-11 w-full text-label font-bold text-sub" onClick={()=>setCreated(null)}>한 명 더 등록하기</button>
+    </section>;
+  }
 
-    <section className="mt-7 rounded-2xl bg-bg p-4">
-      <h3 className="text-[0.8125rem] font-extrabold text-ink">근무 계약</h3>
-      <p className="mt-1 text-[0.75rem] leading-5 text-sub">근무 형태를 먼저 선택하면 필요한 계약기간만 보여드려요.</p>
-      <label className="mt-4 block text-label font-medium text-sub">근무 형태
+  const roles=isPharmacy
+    ? ['pharmacist','pharmacy_staff','admin','other']
+    : ['rn','na','dental_hygienist','pharmacist','care_worker','coordinator','admin','other'];
+  return <WorkforceActionForm kind="add_staff" className="px-5 pb-6" onSuccess={(raw)=>{
+    setEngagementType('');
+    setCreated(raw as CreatedStaff);
+  }}>
+    <input type="hidden" name="worker_kind" value="staff"/>
+    <section className="grid gap-3 border-t border-line pt-4">
+      <label className="text-label font-medium text-sub">이름
+        <input name="name" required maxLength={40} className={inputClass} placeholder="예: 김지영"/>
+      </label>
+      <label className="text-label font-medium text-sub">직군
+        <select name="role" required defaultValue="" className={inputClass}>
+          <option value="" disabled>직군을 골라 주세요</option>
+          {roles.map(role=><option key={role} value={role}>{STAFF_ROLE_LABEL[role]}</option>)}
+        </select>
+      </label>
+      <label className="text-label font-medium text-sub">고용 형태
         <select name="engagement_type" required value={engagementType} onChange={event=>setEngagementType(event.target.value)} className={inputClass}>
-          <option value="" disabled>선택해 주세요</option>
+          <option value="" disabled>고용 형태를 골라 주세요</option>
           <option value="regular">상시 직원 · 종료일 없음</option>
           <option value="fixed_term">기간제 계약</option>
           <option value="temporary">임시 계약</option>
           <option value="daily">단기 근무</option>
         </select>
       </label>
-      {engagementType==='regular'&&<label className="mt-4 block text-label font-medium text-sub">입사일 <span className="font-normal text-tertiary">· 연차 계산 기준이에요. 몰라도 나중에 넣을 수 있어요</span><input name="contract_start" type="date" max={today} className={inputClass}/></label>}
-      {engagementType==='regular'&&<p className="mt-2 text-[0.75rem] leading-5 text-sub">상시 직원은 계약 종료일을 입력하지 않아도 돼요.</p>}
-      {needsContract&&<ContractRangePicker/>}
     </section>
-
-    <section className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 border-t border-line pt-6">
-      <div className="col-span-2"><h3 className="text-[0.8125rem] font-extrabold text-ink">기본 근무시간</h3><p className="mt-1 text-[0.75rem] leading-5 text-sub">야간근무는 퇴근시간을 다음 날 시간으로 선택해 주세요. 토요일처럼 시간이 다른 요일은 아래에서 바로 넣을 수 있어요.</p></div>
-      <label className="text-label font-medium text-sub">기본 출근<input name="default_start_time" type="time" defaultValue="09:00" className={inputClass}/></label>
-      <label className="text-label font-medium text-sub">기본 퇴근<input name="default_end_time" type="time" defaultValue="18:00" className={inputClass}/></label>
-      <label className="col-span-2 text-label font-medium text-sub">휴게시간 <span className="font-normal text-tertiary">· 점심처럼 근무시간에서 빼는 시간이에요</span><select name="default_break_minutes" defaultValue="60" className={inputClass}>{breakMinuteOptions().map((minutes)=><option key={minutes} value={minutes}>{breakMinutesLabel(minutes)}</option>)}</select></label>
-      <fieldset className="col-span-2"><legend className="text-label font-medium text-sub mb-3">기본 근무요일</legend><div className="grid grid-cols-7 gap-1.5">{WEEKDAY_LABELS.map((label,index)=>{const day=index+1;return <label key={day} className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-line bg-white text-[0.75rem] font-bold has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary"><input name="work_weekdays" type="checkbox" value={day} checked={days.includes(day)} onChange={()=>toggleDay(day)} className="sr-only"/>{label}</label>;})}</div></fieldset>
-      <details className="col-span-2 rounded-xl border border-line bg-white">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-[0.75rem] font-bold text-ink"><span>요일마다 시간이 다르면</span><span className="text-sub">예: 토요일 9~13시 ›</span></summary>
-        <div className="px-3 pb-3">
-          <p className="text-[0.6875rem] leading-4 text-sub">시간이 다른 요일만 적어 주세요. 비워 두면 기본 출근·퇴근 시간을 써요. 출퇴근 지각·조퇴 판정도 이 시간으로 해요.</p>
-          {days.length===0&&<p className="mt-2 text-[0.6875rem] font-bold text-warn">근무요일을 먼저 골라 주세요.</p>}
-          {days.map((day)=><div key={day} className="mt-2 grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
-            <span className="text-[0.75rem] font-bold text-ink">{WEEKDAY_LABELS[day-1]}</span>
-            <input name={`wh_start_${day}`} type="time" aria-label={`${WEEKDAY_LABELS[day-1]}요일 출근`} className="h-11 w-full min-w-0 rounded-xl border border-line bg-white px-2 text-[0.8125rem]"/>
-            <input name={`wh_end_${day}`} type="time" aria-label={`${WEEKDAY_LABELS[day-1]}요일 퇴근`} className="h-11 w-full min-w-0 rounded-xl border border-line bg-white px-2 text-[0.8125rem]"/>
-          </div>)}
-        </div>
-      </details>
+    {needsContract&&<ContractRangePicker/>}
+    <p className="mt-3 text-[0.75rem] leading-5 text-sub">기본 근무는 월~금 09:00~18:00, 휴게 1시간이에요. 등록한 뒤 초대 링크를 직접 보내 주세요.</p>
+    <button className="mt-3 h-12 w-full rounded-xl bg-ink text-white font-bold disabled:opacity-40">직원 등록하기</button>
+    <section className="mt-4 rounded-xl bg-bg p-3 text-[0.75rem] leading-5 text-sub">
+      <h3 className="font-bold text-ink">나중에 채우기</h3>
+      <p>직원 카드의 [정보 수정]에서 휴대전화{!needsContract&&'·입사일'}·{isPharmacy?'담당 업무':'부서'}와 근무시간을 입력해요.</p>
+      <p className="mt-1">{canViewPayroll?'급여와 계좌는 [급여 기준 넣기]에서 채워 주세요.':'급여와 계좌는 급여 관리 권한이 있는 분이 입력할 수 있어요.'}</p>
     </section>
-    <section className="mt-8 border-t border-line pt-6">
-      <h3 className="text-[0.8125rem] font-extrabold text-ink">급여 기준</h3>
-      <p className="mt-1 text-[0.75rem] leading-5 text-sub">근태 기록과 연결해 급여 지급관리에서 세전 예상액을 계산해요.</p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <label className="text-label font-medium text-sub">계산 방식<select name="pay_basis" value={payBasis} onChange={event=>setPayBasis(event.target.value)} className={inputClass}><option value="monthly">월급</option><option value="hourly">시급</option><option value="daily">일급</option></select></label>
-        <label className="text-label font-medium text-sub">{payBasis==='monthly'?'세전 월급':payBasis==='hourly'?'시급':'일급'}<input name="pay_rate" type="number" min="1" step="1" required className={inputClass} placeholder={payBasis==='monthly'?'예: 3000000':payBasis==='hourly'?'예: 15000':'예: 150000'}/></label>
-      </div>
-      <p className="mt-3 text-[0.6875rem] leading-5 text-sub">지급 계좌는 직원이 앱에서 직접 등록해요. 앱을 쓰지 않는 직원은 등록한 뒤 직원 카드 › 급여 기준에서 확인용 계좌 끝 4자리를 넣을 수 있어요.</p>
-      <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[0.6875rem] leading-5 text-amber-700">세금·4대보험·수당은 자동으로 공제하지 않아요. 최종 지급액은 사업장이 노무·세무 기준에 따라 확인해 주세요.</p>
-    </section>
-    {/* 병원·약국의 '외부 단기근로자 초대'(entry=gigworker)는 직원이 아니라 긱 근무자로 저장한다 — 지급·계좌·비공개 대화가 열린다 */}
-    <input type="hidden" name="worker_kind" value={workerKind}/>
-    <button className="mt-7 h-12 w-full rounded-xl bg-ink text-white font-bold disabled:opacity-40">직원 등록하기</button>
   </WorkforceActionForm>;
 }

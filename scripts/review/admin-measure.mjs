@@ -81,24 +81,36 @@ try{
   await m.select(form.locator('select[name="role"]'),'na','직종');
   await m.select(form.locator('select[name="engagement_type"]'),'regular','근무 형태');
   const pay=form.locator('input[name="pay_rate"]');
-  await m.fill(pay,'2800000','세전 월급');
-  m.set('roundSalaryValid',await pay.evaluate(e=>e.checkValidity()));
-  m.set('roundSalaryMessage',await pay.evaluate(e=>e.validationMessage));
-  for(const v of ['3000000','2500000'])m.set(`salary${v}Valid`,await pay.evaluate((e,x)=>{e.value=x;return e.checkValidity();},v));
-  await pay.scrollIntoViewIfNeeded();await m.shot('salary-validation');
-  m.planned('직원 등록하기');m.planned('새 직원 카드의 초대 보내기');
+  const deferred=!(await pay.count());
+  m.set('payDeferred',deferred);
+  if(deferred){
+   await form.getByText('나중에 채우기',{exact:true}).waitFor({state:'visible'});
+   await form.scrollIntoViewIfNeeded();await m.shot('staff-registration');
+  }else{
+   await m.fill(pay,'2800000','세전 월급');
+   m.set('roundSalaryValid',await pay.evaluate(e=>e.checkValidity()));
+   m.set('roundSalaryMessage',await pay.evaluate(e=>e.validationMessage));
+   for(const v of ['3000000','2500000'])m.set(`salary${v}Valid`,await pay.evaluate((e,x)=>{e.value=x;return e.checkValidity();},v));
+   await pay.scrollIntoViewIfNeeded();await m.shot('salary-validation');
+  }
+  if(!(await form.evaluate(f=>f.checkValidity())))throw new Error('직원 등록에 필요한 입력이 남았어요.');
+  m.planned('직원 등록하기');m.planned(deferred?'등록 직후 카카오·메시지로 초대':'새 직원 카드의 초대 보내기');
   m.set('existingInviteCards',await page.getByRole('button',{name:'초대 보내기'}).count());
  });
  await run('T2B','gigworker',async(page,m)=>{
   await m.click(page.locator('nav a[href="/gig-work"]'),'하단 탭 근무');
   await m.click(page.locator('a[href^="/gig-work/2"]').first(),'근무 건');
   const batch=page.locator('form').filter({hasText:'새 사람 초대'});
-  await m.fill(batch.locator('input[placeholder="이름"]'),'측정A','1번째 이름');
-  await m.click(batch.getByRole('button',{name:'+ 한 명 더'}),'+ 한 명 더',{nav:false});
-  await m.fill(batch.locator('input[aria-label="2번째 사람 이름"]'),'측정B','2번째 이름');
+  const names=batch.getByRole('textbox',{name:/^(?:\d+번째 사람 )?이름$/});
+  await names.first().waitFor({state:'visible'});
+  m.set('initialRows',await names.count());
+  await m.fill(names.nth(0),'측정A','1번째 이름');
+  if(await names.count()===1)await m.click(batch.getByRole('button',{name:'+ 한 명 더'}),'+ 한 명 더',{nav:false});
+  await m.fill(names.nth(1),'측정B','2번째 이름');
+  await batch.getByRole('button',{name:'2명 등록하고 초대 만들기'}).waitFor({state:'visible'});
   m.set('submitLabel',(await batch.locator('button').last().innerText()).trim());
   await batch.scrollIntoViewIfNeeded();await m.shot('batch-form');
-  m.planned('2명 등록하고 초대 만들기');m.planned('사람별 초대 보내기 ×2');
+  m.planned('2명 등록하고 초대 만들기');m.planned('첫 번째 초대 보내기');m.planned('두 번째 초대 보내기');
   m.set('capacity',(await page.goto(`${BASE}/staff`,{waitUntil:'networkidle'}).then(()=>page.getByText(/현장별 등록 한도/).first().innerText()).catch(()=>'')).trim());
  });
  await run('T3','care',async(page,m)=>{
