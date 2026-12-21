@@ -1,7 +1,9 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { isLocationAllowed } from '@/lib/consents';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { recordAttendance, supabase } from '@/lib/supabase';
+import { AttendanceQr } from './AttendanceQr';
+import { attendanceLocationPlan } from '@/lib/attendance-qr';
+import { getMyConsents } from '@/lib/consents';
 import { BrandMark } from '@/components/brand/BrandMark';
 import Link from 'next/link';
 import { attendanceFailureText, attendanceLocationHelp, canOfferAttendanceQr } from '@/lib/attendance-feedback';
@@ -38,53 +40,83 @@ export type AttendanceActionProps={
 const isGigButton=({prefillHelpDraft,helpHref}:Pick<AttendanceActionProps,'prefillHelpDraft'|'helpHref'>)=>Boolean(prefillHelpDraft||helpHref?.startsWith('/gig'));
 
 // 출퇴근 기록 한 번: 위치(필요하면) → record_unified_attendance → 결과. 버튼 모양과 무관하게 같은 절차를 쓴다.
-function useAttendanceAction({targetType,targetId,action,qrToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref,assignmentId,workDate,expectedPayRate,expectedPayBasis}:AttendanceActionProps){
+function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref,assignmentId,workDate,expectedPayRate,expectedPayBasis}:AttendanceActionProps){
   const [loading,setLoading]=useState(false);
   const [result,setResult]=useState<AttendanceResult|null>(null);
   const [locationIssue,setLocationIssue]=useState<string|null>(null);
   const [effectiveMode,setEffectiveMode]=useState(mode);
   const [qrFallback,setQrFallback]=useState(false);
   const inFlight=useRef(false);
+  const [scanned,setScanned]=useState<{token:string;facility:string}|null>(null);
+  const [entry,setEntry]=useState<'scan'|'noConsent'|'optional'|null>(null);
+  const [noFix,setNoFix]=useState(false);
+  const [discardedLink,setDiscardedLink]=useState<string|null>(null);
+  const qrToken=scanned?.token??(discardedLink===linkToken?null:linkToken);
+  const onScan=useCallback((qr:{token:string;facility:string})=>{
+    setScanned(qr);setResult(null);setLocationIssue(null);
+  },[]);
+  // 처음에는 정책과 동의 상태만 읽는다. 기록할 때는 둘 다 다시 확인한다.
+  useEffect(()=>{
+    let active=true;
+    setEntry(null);
+    if(linkToken)return;
+    void (async()=>{
+      const {data,error}=await supabase.rpc('get_my_attendance_policy',{p_target_type:targetType,p_target_id:targetId});
+      if(error||!data||!Object.hasOwn(MODE_LABEL,data.mode))return;
+      if (data.mode==='admin'||data.mode==='network') return;
+      const consent=data.mode==='qr'?null:await getMyConsents().catch(()=>null);
+      if(!active)return;
+      if(consent?.location===false)setEntry('noConsent');
+      else if(data.mode==='qr'||data.mode==='gps_qr')setEntry('scan');
+      else if(data.mode==='gps_or_qr'&&data.qrFallback===true)setEntry('optional');
+    })().catch(()=>undefined);
+    return ()=>{active=false;};
+  },[targetType,targetId,linkToken]);
   async function run(options?:{withoutLocation?:boolean}){
     if(inFlight.current)return;
     inFlight.current=true;
-    setLoading(true);setResult(null);setLocationIssue(null);
+    setLoading(true);setResult(null);setLocationIssue(null);setNoFix(false);
     try {
     const {data:policy,error:policyError}=await supabase.rpc('get_my_attendance_policy',{p_target_type:targetType,p_target_id:targetId});
     if(policyError||!policy||!Object.hasOwn(MODE_LABEL,policy.mode))throw new Error('policy');
     const mode=policy.mode as AttendanceMode;
     setEffectiveMode(mode);setQrFallback(policy.qrFallback===true);
-    const qrFacility=new URLSearchParams(window.location.search).get('facility');
-    if(qrToken&&qrFacility&&qrFacility!==policy.facilityId){setResult({ok:false,reason:'HOSPITAL_MISMATCH',message:'찍은 QR이 지금 고른 근무지의 것이 아니에요. 근무지를 바꾸거나, 이 근무지의 QR을 다시 찍어 주세요.'});return;}
+    const qrFacility=scanned?.facility??new URLSearchParams(window.location.search).get('facility');
+    if(qrToken&&qrFacility&&qrFacility!==policy.facilityId){setScanned(null);setDiscardedLink(linkToken??null);setNoFix(true);setResult({ok:false,reason:'HOSPITAL_MISMATCH',message:'찍은 QR이 지금 고른 근무지의 것이 아니에요. 근무지를 바꾸거나, 이 근무지의 QR을 다시 찍어 주세요.'});return;}
     if(mode==='admin') {setResult({ok:false,reason:'ADMIN_REQUIRED',message:`관리자 처리 방식이에요. ${isGigButton({prefillHelpDraft,helpHref})?'사장님에게':'사업장에'} 실제 근무 확인과 기록을 요청해 주세요.`});return;}
     let coords:{latitude:number;longitude:number;accuracy:number}|null=null;
-    const wantsGps=mode==='gps'||mode==='gps_qr'||mode==='gps_or_qr';
-    // 위치정보 이용 동의를 철회했으면 위치를 측정하지 않는다 — QR·와이파이 인증만 쓴다
-    const locationOk=wantsGps?await isLocationAllowed():true;
-    const needsGps=wantsGps&&locationOk;
-    // 동의 없이 바로 서버를 부르면 실패만 나고 관리자에게 인증 실패 알림이 쌓인다(2026-11-05 QA) — 다음 할 일을 먼저 안내한다.
-    // 강화 인증(위치+QR)은 위치가 꼭 필요하다. 위치 우선·간편 인증은 근무지 Wi-Fi로도 될 수 있어 근무자가 고를 때만 서버에 묻는다.
-    if(wantsGps&&!locationOk&&(mode==='gps_qr'||(!qrToken&&!options?.withoutLocation))){
-      setResult({ok:false,reason:'LOCATION_CONSENT_REQUIRED',message:mode==='gps_qr'?'이 근무지는 위치와 QR을 함께 확인해요. 위치정보 이용에 동의해야 출퇴근할 수 있어요.':'위치정보 이용 동의가 꺼져 있어 위치로 확인할 수 없어요.'});
+    const plan=await attendanceLocationPlan(mode,policy.qrFallback===true,!!qrToken,!!options?.withoutLocation,getMyConsents);
+    if(plan==='unavailable'){
+      setResult({ok:false,reason:'CONSENT_UNAVAILABLE',message:'위치 동의 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'});
       return;
     }
-    if(wantsGps&&!locationOk)setLocationIssue(attendanceLocationHelp(mode,true,isGigButton({prefillHelpDraft,helpHref})));
-    // QR을 방금 찍고 들어온 경우(실내라 GPS가 안 잡히는 상황)는 위치를 오래 기다리지 않는다 — gps_qr(둘 다 필수)만 예외
+    if(plan==='offerQr'){
+      setResult({ok:false,reason:'LOCATION_CONSENT_REQUIRED',message:'위치정보 이용 동의가 꺼져 있어 위치로 확인할 수 없어요.'});
+      return;
+    }
     const gpsTimeout=mode==='gps_qr'?12_000:4_000;
-    if(needsGps){try{coords=(await position(gpsTimeout)).coords;}catch(error){
+    if(plan==='measure'){try{coords=(await position(gpsTimeout)).coords;}catch(error){
       const code=(error as GeolocationPositionError)?.code;
       setLocationIssue(attendanceLocationHelp(mode,code===1,isGigButton({prefillHelpDraft,helpHref})));
     }}
-    const {data,error}=await supabase.rpc(assignmentId || workDate ? 'record_unified_attendance_v2' : 'record_unified_attendance',{
+    setNoFix(coords===null);
+    if(mode==='gps_qr'&&!coords&&!qrToken){
+      setResult({ok:false,reason:'GPS_ERROR',message:'위치가 잡히지 않아 현장 동적 QR이 필요해요.'});
+      return;
+    }
+    const {data,error}=await recordAttendance(assignmentId || workDate ? 'record_unified_attendance_v2' : 'record_unified_attendance',{
       p_target_type:targetType,p_target_id:targetId,p_action:action,
       p_lat:coords?.latitude??null,p_lng:coords?.longitude??null,
       p_accuracy:coords?.accuracy??null,p_qr_token:qrToken??null,
       ...(assignmentId || workDate ? {p_assignment_id:assignmentId??null,p_work_date:workDate??null,p_expected_pay_rate:expectedPayRate??null,p_expected_pay_basis:expectedPayBasis??null} : {}),
     });
-    const next=(data??{ok:false,message:error?.message?.replace(/^.*?: /,'')??'출퇴근 인증에 실패했어요.'}) as AttendanceResult;
+    const next=(data??{ok:false,message:error?.code==='P0001'?error.message:'출퇴근 기록을 확인하지 못했어요. 잠시 후 다시 확인해 주세요.'}) as AttendanceResult;
     // 인증 실패도 DB에서 관리자 알림을 만들 수 있으므로 발송을 깨운다.
     // 통신 오류로 RPC 결과가 없는 경우에는 새 이벤트를 가정하지 않는다.
     if(data)void nudgeAdminNotifications().catch(()=>undefined);
+    if(!next.ok && qrToken && ['QR_INVALID','QR_EXPIRED','HOSPITAL_MISMATCH','GPS_ERROR'].includes(next.reason??'')){
+      setScanned(null);setDiscardedLink(linkToken??null);
+    }
     setResult(next);
     if(next.ok)onSuccess?.(next);
     } catch {
@@ -93,23 +125,31 @@ function useAttendanceAction({targetType,targetId,action,qrToken,mode='gps_or_qr
       inFlight.current=false;setLoading(false);
     }
   }
-  return {run,loading,result,locationIssue,mode:effectiveMode,qrFallback};
+  const qrAvailable=result
+    ? !result.ok&&canOfferAttendanceQr(result.reason,effectiveMode,qrFallback,noFix)
+    : entry!==null&&!qrToken;
+  const qrAction=loading?null:qrAvailable
+    ? <AttendanceQr action={action} gig={isGigButton({prefillHelpDraft,helpHref})} onScan={onScan}/>
+    : qrToken&&!result?<p role="status" className="mt-2 text-center text-[13px] font-bold text-primary">QR을 읽었어요. 위 {action==='check_in'?'출근':'퇴근'} 버튼을 눌러 기록해 주세요.</p>:null;
+  const first=!result&&qrAvailable;
+  const qrStart=first&&qrAction?<div className="mb-4 w-full rounded-xl bg-blue-50 p-3 text-center text-[13px] font-bold leading-5 text-ink">
+    {entry==='noConsent'?'위치 동의가 꺼져 있어요. 현장 동적 QR을 찍어 주세요.':entry==='optional'?'현장 QR을 찍거나 아래 버튼으로 위치를 확인해 주세요.':'현장 동적 QR을 먼저 찍어 주세요.'}
+    {qrAction}
+  </div>:null;
+  return {run,loading,result,locationIssue,mode:effectiveMode,qrAction:first?null:qrAction,qrStart};
 }
 
-function AttendanceFeedback({action,result,locationIssue,qrToken,mode,onRetry,onTryWithoutLocation,dark=false,helpHref,qrFallback,prefillHelpDraft=false,hideModeHint=false}:{action:'check_in'|'check_out';result:AttendanceResult|null;locationIssue:string|null;qrToken?:string|null;mode:AttendanceMode;onRetry:()=>void;onTryWithoutLocation:()=>void;dark?:boolean;helpHref?:string;qrFallback:boolean;prefillHelpDraft?:boolean;hideModeHint?:boolean}){
-  const [qrHelp,setQrHelp]=useState(false);
+function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,onTryWithoutLocation,dark=false,helpHref,prefillHelpDraft=false,hideModeHint=false}:{action:'check_in'|'check_out';result:AttendanceResult|null;locationIssue:string|null;qrAction:React.ReactNode;mode:AttendanceMode;onRetry:()=>void;onTryWithoutLocation:()=>void;dark?:boolean;helpHref?:string;prefillHelpDraft?:boolean;hideModeHint?:boolean}){
   const gig=isGigButton({prefillHelpDraft,helpHref});
   // 시연 계정은 위치 동의를 바꿀 수 없다(여럿이 같이 써서 DB에서 막혀 있다) — '위치 동의 켜기'로 보내면 막다른 길이라 QR로 찍는 법을 바로 알려 준다(2026-11-11 단기 근로 QA)
   const demo=Boolean(useDemoSession());
   const noConsent=result?.reason==='LOCATION_CONSENT_REQUIRED';
-  // 위치 동의가 없을 때 QR 안내는 위치를 못 잡은 경우(GPS_ERROR)와 같은 기준 — 강화 인증은 QR만으로 안 된다
-  const offerQr=!qrToken&&!!result&&!result.ok&&canOfferAttendanceQr(noConsent?'GPS_ERROR':result.reason,mode,qrFallback);
   // 실패하면 먼저 해 볼 것 하나만 크게 보여 주고 나머지는 '다른 방법 보기' 안에 둔다 — 버튼 네 개가 한 줄에 나와 뭘 눌러야 할지 몰랐다(2026-11-10 근태 화면 정리).
   // 시간·배정·관리자 처리처럼 다시 눌러도 안 풀리는 실패는 확인 요청이 먼저다.
   const who=gig?'사장님께':'사업장에';
   const askFirst=!noConsent&&(mode==='admin'||['TIME_NOT_ALLOWED','ADMIN_REQUIRED','NOT_ASSIGNED','INVALID_STATE'].includes(result?.reason??''));
   const wifiOther=noConsent&&mode!=='gps_qr';
-  const retryOther=askFirst&&mode!=='admin';
+  const retryOther=(askFirst||!!qrAction)&&!noConsent&&mode!=='admin';
   const mainAction='flex h-12 w-full items-center justify-center rounded-xl bg-ink text-[14px] font-extrabold text-white';
   const otherRow='flex items-center justify-between gap-3 rounded-lg bg-white px-3';
   const otherWhen='min-w-0 text-[11px] font-medium leading-4 text-sub';
@@ -121,6 +161,7 @@ function AttendanceFeedback({action,result,locationIssue,qrToken,mode,onRetry,on
     return `${base}${base.includes('?')?'&':'?'}draft=${encodeURIComponent(attendanceHelpDraft(action,new Date()))}`;
   },[helpHref,prefillHelpDraft,result,action]);
   return <>
+    {qrAction}
     {result&&<div role="status" className={`mt-3 rounded-xl p-3 text-[12px] font-bold ${result.ok?(result.status==='pending'?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'):'bg-red-50 text-red-600'}`}>
       <p>{result.ok?(action==='check_out'&&result.status==='pending'?'조기 퇴근 승인을 요청했어요.':action==='check_in'?'출근했어요.':'퇴근했어요. 오늘도 수고 많으셨어요.'):attendanceFailureText(result.message,gig)}</p>
       {/* 지각은 출근할 때만 알린다 — 서버가 퇴근 응답에도 '지금 − 예정 출근'을 실어 보내 퇴근 때 "지각 520분"이 떴다(2026-11-11 단기 근로 QA) */}
@@ -130,39 +171,39 @@ function AttendanceFeedback({action,result,locationIssue,qrToken,mode,onRetry,on
       {result.ok&&result.status==='pending'&&<p className="mt-1 font-medium">{gig?'사장님이':'관리자가'} 승인하면 퇴근 시간과 근무시간이 확정돼요.</p>}
       {result.ok&&<p className="mt-1 font-medium">{new Date(result.checkOutAt??result.checkInAt??Date.now()).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'})} · {METHOD[result.method??'']??result.method}{typeof result.distanceM==='number'?` · ${gig?'근무지':'사업장'}에서 ${result.distanceM}m`:''}{typeof result.accuracyM==='number'?` · 위치 오차 ±${Math.round(result.accuracyM)}m`:''}</p>}
       {!result.ok&&locationIssue&&<p className="mt-1 font-medium leading-5">{locationIssue}</p>}
-      {!result.ok&&noConsent&&<p className="mt-1 font-medium leading-5">{demo?`시연 계정은 위치 동의를 바꿀 수 없어요. ${gig?'사장님':'관리자'} 화면(관리자 앱 시연 › 출퇴근 인증)의 QR을 휴대폰 카메라로 찍으면 기록돼요.`:`${gig?'⚙ 앱 설정':'내 정보'} › 개인정보·동의에서 위치정보 이용을 켜고 돌아와 다시 눌러 주세요.`}</p>}
+      {!result.ok&&noConsent&&demo&&<p className="mt-1 leading-5">시연 계정은 위치 동의를 바꿀 수 없어요. {qrAction?'관리자 앱 시연의 출퇴근 인증 화면에서 QR을 확인해 주세요.':''}</p>}
       {!result.ok&&<>
-        <div className="mt-2.5">{noConsent&&demo
-          ?<button type="button" onClick={()=>setQrHelp(true)} className={mainAction}>QR로 찍는 방법 보기</button>
+        {!qrAction&&<div className="mt-2.5">{noConsent&&demo
+          ?<Link href={helpLink} className={mainAction}>{who} 확인 요청</Link>
           :noConsent
           ?<Link href={`${gig?'/gig/settings':'/settings'}#privacy-title`} className={mainAction}>위치 동의 켜기</Link>
           :askFirst?<Link href={helpLink} className={mainAction}>{who} 확인 요청</Link>
-          :<button type="button" onClick={onRetry} className={mainAction}>다시 확인</button>}</div>
-        {(wifiOther||retryOther||offerQr||!askFirst)&&<details className="mt-1">
+          :<button type="button" onClick={onRetry} className={mainAction}>다시 확인</button>}</div>}
+        {(wifiOther||retryOther||!askFirst)&&<details className="mt-1">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-[12px] font-bold underline underline-offset-4 [&::-webkit-details-marker]:hidden">다른 방법 보기</summary>
           <div className="space-y-1.5">
             {wifiOther&&<div className={otherRow}><span className={otherWhen}>근무지 Wi-Fi에 연결돼 있다면</span><button type="button" onClick={onTryWithoutLocation} className={otherAction}>Wi-Fi로 확인</button></div>}
             {retryOther&&<div className={otherRow}><span className={otherWhen}>시간이 됐거나 상황이 바뀌었다면</span><button type="button" onClick={onRetry} className={otherAction}>다시 확인</button></div>}
-            {offerQr&&<div className={otherRow}><span className={otherWhen}>근무지에 출퇴근 QR이 있다면</span><button type="button" onClick={()=>setQrHelp(true)} className={otherAction}>QR로 찍는 방법 보기</button></div>}
+            {noConsent&&!demo&&qrAction&&<div className={otherRow}><span className={otherWhen}>위치로 인증하려면</span><Link href={`${gig?'/gig/settings':'/settings'}#privacy-title`} className={otherAction}>위치 동의 켜기</Link></div>}
             {!askFirst&&<div className={otherRow}><span className={otherWhen}>그래도 안 되면</span><Link href={helpLink} className={otherAction}>{who} 확인 요청</Link></div>}
           </div>
         </details>}
       </>}
     </div>}
     {locationIssue&&!result&&<p role="alert" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-700">{locationIssue}</p>}
-    {qrHelp&&<div className="mt-2 rounded-xl border border-primary/20 bg-white p-3 text-[12px] leading-5 text-sub"><b className="text-ink">QR로 인증하는 방법</b><ol className="mt-1 list-decimal pl-4"><li>{gig?'사장님 휴대폰(관리자 앱)에 뜬 출퇴근 QR을 보여 달라고 해요.':'사업장 접수대나 관리자 화면에 뜬 출퇴근 QR을 확인해요.'}</li><li>아이폰은 기본 카메라, 갤럭시는 카메라의 QR 스캔으로 비춰요.</li><li>카메라 허용을 물으면 허용하고, 열린 잇닿 화면에서 출퇴근 버튼을 길게 눌러요.</li></ol><button onClick={()=>setQrHelp(false)} className="mt-2 font-bold text-primary">확인</button></div>}
     {!hideModeHint&&<p className={`mt-2 text-center text-[11px] ${dark?'text-white/55':'text-sub'}`}>{mode==='gps_or_qr'?'누르면 사용 가능한 방법을 자동으로 확인해요.':`현재 인증: ${MODE_LABEL[mode]}`}{(mode==='gps'||mode==='gps_qr'||mode==='gps_or_qr')?' 위치는 누른 순간에만 확인해요.':''}</p>}
   </>;
 }
 
 // 기본 가로 버튼 (휴가·이력 등 보조 화면용)
 export function AttendanceActionButton(props:AttendanceActionProps){
-  const {run,loading,result,locationIssue,mode,qrFallback}=useAttendanceAction(props);
+  const {run,loading,result,locationIssue,mode,qrAction,qrStart}=useAttendanceAction(props);
   return <div className="mt-3">
+    {qrStart}
     <button onClick={()=>void run()} disabled={loading} className={`h-12 w-full rounded-xl text-[15px] font-extrabold text-white disabled:opacity-50 ${props.action==='check_in'?'bg-primary':'bg-ink'}`}>
       {loading?`${MODE_LABEL[mode]} 확인 중...`:props.action==='check_in'?'출근하기':'퇴근하기'}
     </button>
-    <AttendanceFeedback action={props.action} result={result} locationIssue={locationIssue} qrToken={props.qrToken} mode={mode} qrFallback={qrFallback} onRetry={()=>void run()} onTryWithoutLocation={()=>void run({withoutLocation:true})} helpHref={props.helpHref} prefillHelpDraft={props.prefillHelpDraft} hideModeHint={props.hideModeHint}/>
+    <AttendanceFeedback action={props.action} result={result} locationIssue={locationIssue} qrAction={qrAction} mode={mode} onRetry={()=>void run()} onTryWithoutLocation={()=>void run({withoutLocation:true})} helpHref={props.helpHref} prefillHelpDraft={props.prefillHelpDraft} hideModeHint={props.hideModeHint||!!qrStart||!!qrAction}/>
   </div>;
 }
 
@@ -171,7 +212,7 @@ const HOLD_MS=1000;
 // '닿기' — 잇닿의 시그니처 출퇴근 동작. 큰 원을 1초 길게 누르면 기록된다.
 // 실수로 스치는 탭은 무시되고, 누르는 동안 테두리가 차오른다. 로고(맞닿음)와 같은 도형을 가운데에 둔다.
 export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
-  const {run,loading,result,locationIssue,mode,qrFallback}=useAttendanceAction(props);
+  const {run,loading,result,locationIssue,mode,qrAction,qrStart}=useAttendanceAction(props);
   const [progress,setProgress]=useState(0);
   const holdStart=useRef<number|null>(null);
   const frame=useRef<number>(0);
@@ -212,6 +253,7 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
   const fill=checkingIn?'bg-primary':'bg-white';
   const text=checkingIn?'text-white':'text-ink';
   return <div className="mt-2 flex flex-col items-center">
+    {qrStart}
     <button
       type="button"
       aria-label={checkingIn?'길게 눌러 출근 기록':'길게 눌러 퇴근 기록'}
@@ -230,7 +272,7 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
     </button>
     {tapHint&&!loading&&<p role="status" className={`mt-3 rounded-xl px-3 py-2 text-center text-[13px] font-bold leading-5 ${props.dark?'bg-white/10 text-white':'bg-amber-50 text-amber-800'}`}>아직 기록되지 않았어요. 테두리가 다 찰 때까지 1초 동안 꾹 눌러 주세요.</p>}
     <div className="w-full">
-      <AttendanceFeedback action={props.action} result={result} locationIssue={locationIssue} qrToken={props.qrToken} mode={mode} qrFallback={qrFallback} onRetry={()=>void run()} onTryWithoutLocation={()=>void run({withoutLocation:true})} dark={props.dark} helpHref={props.helpHref} prefillHelpDraft={props.prefillHelpDraft} hideModeHint={props.hideModeHint}/>
+      <AttendanceFeedback action={props.action} result={result} locationIssue={locationIssue} qrAction={qrAction} mode={mode} onRetry={()=>void run()} onTryWithoutLocation={()=>void run({withoutLocation:true})} dark={props.dark} helpHref={props.helpHref} prefillHelpDraft={props.prefillHelpDraft} hideModeHint={props.hideModeHint||!!qrStart||!!qrAction}/>
     </div>
   </div>;
 }

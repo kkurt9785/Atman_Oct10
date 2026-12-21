@@ -5,7 +5,8 @@ const state = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>, writes: [] as Array<{ table: string; operation: string; values: Row }>,
   rpc: vi.fn(), authorize: vi.fn(), revalidate: vi.fn(), attendanceError: null as Row | null,
 }));
-vi.mock('../../../admin-web/lib/admin-auth', () => ({ requireAdminContext: state.authorize }));
+// getClinicStaff 는 급여 열람 권한이 있을 때만 시급을 보여 준다(SEC2 #2) — 여기서는 소유자 문맥
+vi.mock('../../../admin-web/lib/admin-auth', () => ({ requireAdminContext: state.authorize, getAdminContext: async () => ({ facilityId: 'facility', accessRole: 'owner', canViewPayroll: true }) }));
 vi.mock('../../../admin-web/lib/supabase', () => ({ adminClient: () => ({ from: query, rpc: state.rpc }), userClient: vi.fn() }));
 vi.mock('../../../admin-web/lib/facility', () => ({ getCurrentFacilityId: async () => 'facility' }));
 vi.mock('../../../admin-web/lib/demo-guard', () => ({ assertNotDemoFacility: vi.fn() }));

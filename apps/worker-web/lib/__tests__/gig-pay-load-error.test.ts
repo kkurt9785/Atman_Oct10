@@ -23,7 +23,21 @@ it('조회가 실패하면 던지지 않고 실패로 돌려주며 서버 기록
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const result = await loadPayoutBoard(async () => { throw new Error('단기 근무 지급 정보를 모두 불러오지 못했어요.'); });
   expect(result).toEqual({ ok: false });
-  expect(log).toHaveBeenCalledWith('[gig-pay] 지급 목록 조회 실패', '단기 근무 지급 정보를 모두 불러오지 못했어요.');
+  expect(log).toHaveBeenCalledWith('[gig-pay] 지급 목록 조회 실패', 'Error');
+});
+
+it('SEC #1: 서버 기록에는 오류 원문·객체를 남기지 않고 분류만 남긴다', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const secret = 'upstream detail 000-TEST-1234 facility=abc';
+  await loadPayoutBoard(async () => { throw new TypeError(secret); });
+  await loadPayoutBoard(async () => { throw { message: secret, details: secret }; });
+  await loadPayoutBoard(async () => { throw secret; });
+  expect(log.mock.calls).toEqual([
+    ['[gig-pay] 지급 목록 조회 실패', 'TypeError'],
+    ['[gig-pay] 지급 목록 조회 실패', 'object'],
+    ['[gig-pay] 지급 목록 조회 실패', 'string'],
+  ]);
+  expect(JSON.stringify(log.mock.calls)).not.toContain('000-TEST-1234');
 });
 
 it('로그인 이동 같은 Next 제어 흐름은 삼키지 않고 다시 던진다', async () => {

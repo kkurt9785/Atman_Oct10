@@ -29,7 +29,7 @@ export function staffAttendanceLabel(row?: { check_in_at: string | null; check_o
 }
 export function attendancePolicyHelp(mode: string) {
   if (mode === 'admin') return '관리자가 실제 근무를 확인하고 출퇴근을 기록하는 현장이에요.';
-  if (mode === 'gps_qr') return '위치와 현장 동적 QR을 모두 확인해요. 위치 확인이 어렵다면 관리자에게 문의해 주세요.';
+  if (mode === 'gps_qr') return '위치가 잡히면 위치와 현장 동적 QR을 모두 확인해요. 위치 동의를 철회했거나 위치가 안 잡히면 현장 QR을 찍어 주세요.';
   if (mode === 'network') return '현장에 등록된 네트워크에서 인증해요. 연결이 어렵다면 관리자에게 문의해 주세요.';
   if (mode === 'qr') return '현장의 동적 QR을 스캔하고 출퇴근 버튼을 눌러 주세요.';
   return '출퇴근할 때 현장 인증 정책을 확인해요. 인증이 어렵다면 화면의 안내를 따라 주세요.';

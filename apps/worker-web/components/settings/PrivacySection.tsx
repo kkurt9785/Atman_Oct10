@@ -27,7 +27,7 @@ export function PrivacySection({ dark = false }: { dark?: boolean }) {
   async function toggle(type: 'marketing' | 'location_data') {
     if (!consents || busy) return;
     const current = type === 'marketing' ? consents.marketing : consents.location;
-    if (type === 'location_data' && current && !window.confirm('위치정보 이용 동의를 철회할까요?\n현재 위치로 공고를 볼 수 없어요. 사업장이 허용한 경우에만 동적 QR이나 사업장 와이파이로 출퇴근할 수 있어요.\n강화 인증(위치와 QR)에는 위치정보 이용 동의가 필요해요. 인증이 어려우면 사업장에 근태 확인을 요청해 주세요.')) return;
+    if (type === 'location_data' && current && !window.confirm('위치정보 이용 동의를 철회할까요?\n현재 위치로 공고를 찾을 수 없어요. 출근과 퇴근 때도 기기 위치를 가져오지 않아요.\n위치 인증을 쓰는 근무지에서는 강화 인증도 현장 동적 QR로 대신할 수 있어요. 와이파이 전용 근무지는 등록된 와이파이를 이용하고, 관리자 처리 근무지는 관리자에게 요청해 주세요.')) return;
     setBusy(type);
     setNotice('');
     try {
@@ -54,7 +54,7 @@ export function PrivacySection({ dark = false }: { dark?: boolean }) {
           {consents ? <Toggle on={consents.marketing} /> : <span className="shrink-0 text-[12px]">확인 필요</span>}
         </button>
         <button type="button" onClick={() => toggle('location_data')} disabled={!consents || busy !== null} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left disabled:opacity-60">
-          <span><span className={`block text-[15px] font-bold ${title}`}>위치정보 이용</span><span className={`mt-0.5 block text-[12px] ${sub}`}>현재 위치를 누르거나 출퇴근할 때 근무지의 인증 방식에 따라 위치를 확인해요.</span></span>
+          <span><span className={`block text-[15px] font-bold ${title}`}>위치정보 이용</span><span className={`mt-0.5 block text-[12px] ${sub}`}>‘현재 위치’를 누를 때, 그리고 근무지 인증 방식에 따라 출근할 때와 퇴근할 때 위치를 확인해요.</span></span>
           {consents ? <Toggle on={consents.location} /> : <span className="shrink-0 text-[12px]">확인 필요</span>}
         </button>
         <div className={`flex flex-wrap gap-x-4 gap-y-1 px-5 py-3.5 text-[13px] font-semibold ${dark ? 'text-white/80' : 'text-sub'}`}>

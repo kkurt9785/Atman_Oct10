@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AttendanceReview } from '@/components/AttendanceReview';
 import { Card } from '@/components/ui';
 import { WorkforceActionForm } from '@/components/WorkforceActionForm';
 import type { ClinicStaff } from '@/lib/db/clinic-workforce';
@@ -13,6 +14,7 @@ import { STAFF_ROLE_LABEL } from '@/lib/constants';
 
 type Filter=keyof ReturnType<typeof attendanceRowsByFilter>;
 type Failure={
+  reviews?:string[];
   id:string; target_type:string; action:string; authentication_method:string|null;
   distance_meters:number|null; gps_accuracy_meters:number|null; failure_reason:string|null;
   created_at:string; worker_name?:string|null;
@@ -36,7 +38,7 @@ const STATUS:Record<string,{label:string;style:string}>={
   off:{label:'근무 없음',style:'bg-bg text-sub'},
 };
 const AUTH:Record<string,string>={GPS:'위치 인증',GPS_QR:'위치 + 동적 QR',QR:'동적 QR',QR_FALLBACK:'QR 보완 인증',WORKPLACE_NET:'사업장 네트워크',ADMIN:'관리자 처리',qr:'기존 QR',button:'원터치'};
-const FAIL:Record<string,string>={OUT_OF_RANGE:'근무지에서 떨어진 곳',GPS_ERROR:'위치 확인 실패',GPS_ACCURACY_LOW:'위치가 부정확함',QR_EXPIRED:'QR 시간이 지남',QR_INVALID:'맞지 않는 QR',HOSPITAL_MISMATCH:'다른 근무지의 QR',TIME_NOT_ALLOWED:'출퇴근 가능 시간이 아님',DUPLICATE_ATTENDANCE:'이미 기록됨',NOT_ASSIGNED:'연결된 사람이 아님',NOT_SCHEDULED:'오늘 근무 일정 없음',INVALID_STATE:'출근·퇴근 순서가 맞지 않음',ADMIN_REQUIRED:'직접 처리 필요'};
+const FAIL:Record<string,string>={NETWORK_NOT_ALLOWED:'등록한 네트워크와 달라요',OUT_OF_RANGE:'근무지에서 떨어진 곳',GPS_ERROR:'위치 확인 실패',GPS_ACCURACY_LOW:'위치가 부정확함',QR_EXPIRED:'QR 시간이 지남',QR_INVALID:'맞지 않는 QR',HOSPITAL_MISMATCH:'다른 근무지의 QR',TIME_NOT_ALLOWED:'출퇴근 가능 시간이 아님',DUPLICATE_ATTENDANCE:'이미 기록됨',NOT_ASSIGNED:'연결된 사람이 아님',NOT_SCHEDULED:'오늘 근무 일정 없음',INVALID_STATE:'출근·퇴근 순서가 맞지 않음',ADMIN_REQUIRED:'직접 처리 필요'};
 const ENGAGEMENT:Record<string,string>={regular:'상시 직원',fixed_term:'기간제',temporary:'임시 계약',daily:'단기 근무'};
 const fmt=(iso:string|null|undefined)=>iso?new Date(iso).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}):'—';
 
@@ -59,7 +61,7 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
   const head=todayHeadcount(staff,matched);
   const rows=attendanceRowsByFilter(people);
   const visible=rows[filter];
-  const issuePeople=people.filter(person=>isIssue(person.status));
+  const issuePeople=people.filter(person=>isIssue(person.status)||(person.kind==='staff'?person.staff:person.shift).reviews?.length);
   const issueCount=issuePeople.length+failures.length+arrivalAlerts.length;
   const tiles:[Filter,string][]=[['all','전체'],['working','근무 중'],['waiting','미출근'],['completed','퇴근'],['leave','휴가']];
 
@@ -71,8 +73,8 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
       <div className="mt-2 space-y-3">{arrivalAlerts.map(alert=><Card key={`arrival-${alert.shiftId??alert.staffId}`} className="border border-red-200 bg-red-50/40 p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[0.75rem] font-extrabold text-red-600">시작 시간 지남 · 출근 확인 필요</p><p className="mt-1 text-body font-extrabold text-ink">{alert.personName}</p><p className="mt-1 text-[0.75rem] leading-5 text-sub">{alert.employment==='staff'?'기존 직원':'단기 근무'} · {alert.startTime.slice(0,5)} 시작{alert.department?` · ${alert.department}`:''}</p></div><span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[0.6875rem] font-extrabold text-red-600">미출근</span></div><p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-[0.75rem] leading-5 text-sub">출근 기록이 들어오면 이 항목은 자동으로 사라져요. 연락하거나 {isGigworker?'사장님이':'관리자가'} 직접 처리한 뒤 근태를 확정해 주세요.</p></Card>)}{issuePeople.map(person=>{
         const staffRow=person.kind==='staff'?person.staff:null;const shiftRow=person.kind==='shift'?person.shift:null;const state=STATUS[person.status]??STATUS.scheduled;
         const requestedAt=staffRow?.checkoutRequestedAt??shiftRow?.checkoutRequestedAt;
-        return <Card key={`issue-${person.key}`} className="border border-amber-200 p-4"><div className="flex justify-between"><div><b>{person.name}</b><p className="mt-1 text-[0.75rem] text-sub">{person.subtitle}</p>{person.status==='checkout_pending'&&<p className="mt-2 text-[0.75rem] font-bold text-warn">예정 시간 전 퇴근 요청 · {fmt(requestedAt)}</p>}</div><span className={`h-fit rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{state.label}</span></div>{staffRow?.attendanceStatus==='checkout_pending'&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}{shiftRow?.todayStatus==='승인대기'&&shiftRow.applicationId&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}</Card>;
-      })}{failures.length>0&&<details className="rounded-2xl border border-red-100 bg-white p-4"><summary className="cursor-pointer list-none font-extrabold">인증 실패 {failures.length}건 <span className="float-right text-[0.75rem] text-sub">확인 ›</span></summary><div className="mt-3 divide-y divide-line">{failures.map(row=><div key={row.id} className="py-3"><b className="text-[0.75rem]">{row.worker_name??'근무자'} · {FAIL[row.failure_reason??'']??row.failure_reason}</b><p className="mt-1 text-[0.6875rem] text-sub">{AUTH[row.authentication_method??'']??row.authentication_method} · {fmt(row.created_at)}</p></div>)}</div></details>}</div>
+        return <Card key={`issue-${person.key}`} className="border border-amber-200 p-4"><div className="flex justify-between"><div><b>{person.name}</b><p className="mt-1 text-[0.75rem] text-sub">{person.subtitle}</p>{person.status==='checkout_pending'&&<p className="mt-2 text-[0.75rem] font-bold text-warn">예정 시간 전 퇴근 요청 · {fmt(requestedAt)}</p>}</div><span className={`h-fit rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{state.label}</span></div><AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>{person.status==='checkout_pending'&&staffRow?.attendanceStatus==='checkout_pending'&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}{person.status==='checkout_pending'&&shiftRow?.todayStatus==='승인대기'&&shiftRow.applicationId&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}</Card>;
+      })}{failures.length>0&&<details className="rounded-2xl border border-red-100 bg-white p-4"><summary className="cursor-pointer list-none font-extrabold">인증 실패 {failures.length}건 <span className="float-right text-[0.75rem] text-sub">확인 ›</span></summary><div className="mt-3 divide-y divide-line">{failures.map(row=><div key={row.id} className="py-3"><b className="text-[0.75rem]">{row.worker_name??'근무자'} · {FAIL[row.failure_reason??'']??row.failure_reason}</b><p className="mt-1 text-[0.6875rem] text-sub">{AUTH[row.authentication_method??'']??row.authentication_method} · {fmt(row.created_at)}</p><AttendanceReview reasons={row.reviews}/></div>)}</div></details>}</div>
     </section>}</div>
 
     <h2 className="mt-5 px-1 text-[0.9375rem] font-extrabold text-ink">오늘 근무자 {head.working}명</h2>
@@ -93,6 +95,7 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
             {person.status==='completed'&&(isGigworker?<Link href="/gig-pay" className="mt-1 inline-flex min-h-8 items-center text-[0.6875rem] font-bold text-success">근태 확정 · 지급 관리에서 지급할 수 있어요 →</Link>:<div className="mt-1 text-[0.6875rem] font-bold text-success">근태 확정 · 급여 검토 가능</div>)}
             {staffRow&&(staffRow.lateMinutes>0||staffRow.earlyLeaveMinutes>0)&&<div className="mt-1 text-[0.6875rem] text-warn">{[staffRow.lateMinutes>0?`지각 ${staffRow.lateMinutes}분`:'',staffRow.earlyLeaveMinutes>0?`조퇴 ${staffRow.earlyLeaveMinutes}분`:''].filter(Boolean).join(' · ')}</div>}
           </div>
+          <AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>
           {/* 조기 퇴근 승인·반려 버튼은 위 '확인 필요' 카드 한 곳에만 둔다 — 같은 버튼이 두 군데 있었다 */}
           {person.status==='checkout_pending'&&<a href="#approvals" className="mt-2 flex min-h-11 items-center text-[0.75rem] font-bold text-warn">예정 시간 전 퇴근 요청 · 위 '확인 필요'에서 승인해요 ↑</a>}
           <details className="mt-3">

@@ -1,3 +1,5 @@
+import { attendanceReviews } from '../attendance-review';
+import { withAttendanceReview } from './with-attendance-review';
 import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { todayKST } from '../date';
@@ -15,6 +17,7 @@ export type StaffRow = {
   isDemo: boolean;
   checkInAt?: string | null;
   checkOutAt?: string | null;
+  reviews?:string[];
   checkInMethod?:string|null;
   checkOutMethod?:string|null;
   checkInDistanceM?:number|null;
@@ -82,9 +85,9 @@ export async function getStaff(): Promise<StaffRow[]> {
   // 병렬 조회
   const [workerResult,attendanceResult,wageResult,applicationResult] = await Promise.all([
     sb.from('workers').select('id, name, phone, role, is_demo').in('id', workerIds),
-    sb.from('shift_attendances')
-      .select('shift_id, worker_id, check_in_at, check_out_at,checkout_requested_at,early_leave_minutes,check_in_method,check_out_method,check_in_distance_m,check_out_distance_m')
-      .in('shift_id', shiftIds),
+    withAttendanceReview(extra => sb.from('shift_attendances')
+      .select(`shift_id, worker_id, check_in_at, check_out_at,checkout_requested_at,early_leave_minutes,check_in_method,check_out_method,check_in_distance_m,check_out_distance_m${extra}` as const)
+      .in('shift_id', shiftIds)),
     sb.from('wage_calculations')            // ← payroll_ledger 대신 wage_calculations
       .select('worker_id, worked_minutes')
       .eq('org_id', facilityId)
@@ -137,6 +140,7 @@ export async function getStaff(): Promise<StaffRow[]> {
         isDemo:        worker.is_demo === true,
         checkInAt:    att?.check_in_at  ?? null,
         checkOutAt:   att?.check_out_at ?? null,
+        reviews:attendanceReviews(att?.review_reasons),
         checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
         checkInDistanceM:att?.check_in_distance_m??null,checkOutDistanceM:att?.check_out_distance_m??null,
         checkoutRequestedAt:att?.checkout_requested_at??null,earlyLeaveMinutes:Number(att?.early_leave_minutes??0),

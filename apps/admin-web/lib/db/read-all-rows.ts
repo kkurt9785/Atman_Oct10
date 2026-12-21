@@ -12,7 +12,7 @@ export async function readAllRows<T extends { id: string }>(query: () => PageQue
     let request = query().order('id', { ascending: true }).limit(500);
     if (cursor !== null) request = request.gt('id', cursor);
     const result = await request;
-    if (result.error) throw new Error('전체 운영 데이터를 불러오지 못했어요. 다시 시도해 주세요.');
+    if (result.error) throw new Error('전체 운영 데이터를 불러오지 못했어요. 다시 시도해 주세요.', { cause: result.error });
     const rows = result.data ?? [];
     if (rows.length === 0) return { data, error: null };
     for (const row of rows) {

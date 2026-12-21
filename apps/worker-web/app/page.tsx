@@ -69,25 +69,25 @@ function RootInner() {
 
   if (!signedOut) return <WorkerEntrySkeleton />;
 
-  return <main className="min-h-screen bg-white px-5 pb-5 pt-[max(32px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
+  return <main className="min-h-screen bg-white px-5 pb-5 pt-[max(20px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
     <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-md flex-col">
-      <div className="flex flex-col items-center pt-3 text-center [@media(max-height:700px)]:pt-0">
-        <Wordmark size={34} />
-        <h1 className="mt-7 [@media(max-height:700px)]:mt-4 [@media(max-height:700px)]:text-[24px] text-[26px] font-extrabold leading-[1.3] tracking-[-0.8px] text-ink">일한 시간,<br />받을 금액까지<br />내 폰에서 바로</h1>
-        {/* 2026-12-07 사용자 결정: 공개 공고가 쌓이기 전까지는 첫날부터 맞는 말로. 옛 제목 '내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로'(10/05)는 공고가 쌓이면 되돌린다. */}
-        <p className="mt-3 text-[14px] leading-relaxed text-sub">출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요.<br /><b className="text-[15px] text-ink">근무자는 무료예요.</b></p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Wordmark size={25} />
+        <p className="text-sm font-bold text-primary">근무자는 무료예요.</p>
       </div>
+      {/* 2026-12-07 사용자 결정: 공개 공고가 쌓이기 전까지는 첫날부터 맞는 말로. 옛 제목 '내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로'(10/05)는 공고가 쌓이면 되돌린다. */}
+      <h1 className="mt-2 text-[25px] font-extrabold leading-[1.3] tracking-[-0.8px] text-ink">일한 시간, 받을 금액까지<br />내 폰에서 바로</h1>
 
       {/* 두 쓰임새는 같은 앱의 기능이다 — 고르게 하지 않고, 눌러서 써 보게 한다 */}
-      <ul className="mt-8 [@media(max-height:700px)]:mt-5 space-y-2" aria-label="잇닿 근무자 앱으로 할 수 있는 일">
+      <ul className="mt-3 space-y-2" aria-label="잇닿 근무자 앱으로 할 수 있는 일">
         <li className="rounded-2xl bg-bg">
-          <FeatureCard icon={SEARCH_ICON} title="공고 근무" tag="병원·의원·약국 직군" desc="한 번 등록, 병원·의원·약국 근무 알림" />
+          <FeatureCard icon={SEARCH_ICON} title="공고 근무" tag="병원·의원·약국 직군" desc="직군과 지역에 맞는 공고를 확인해요." />
           {/* 직군을 누르면 바로 그 시연 — 펼치기 없이 한 번에 */}
           {DEMO_LOGIN_ENABLED && <div className="-mt-1 px-4 pb-4">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5em),1fr))] gap-1.5">
               {MEDICAL_DEMOS.map((demo) => (
                 <button key={demo.email} type="button" disabled={Boolean(demoLoading)} onClick={() => void tryDemo({ email: demo.email })}
-                  className="min-h-11 min-w-0 whitespace-normal rounded-lg border border-line bg-white px-1 py-1 text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
+                  className="min-h-11 min-w-0 whitespace-normal rounded-lg border border-line bg-white px-1 py-1 text-[12px] font-extrabold leading-tight text-ink active:bg-bg disabled:opacity-60">
                   {demoLoading === demo.email ? '여는 중' : demo.role}
                 </button>
               ))}
@@ -95,18 +95,28 @@ function RootInner() {
           </div>}
         </li>
         <li className="rounded-2xl bg-bg">
-          <FeatureCard icon={INVITE_ICON} title="초대 근무" tag="단기·행사 근무" desc="사장님 링크로 연결, 입금까지 바로 확인"
+          <FeatureCard icon={INVITE_ICON} title="초대 근무" tag="단기·행사 근무" desc="초대 링크로 근무와 급여를 확인해요."
             action={DEMO_LOGIN_ENABLED ? { label: demoLoading === 'gig' ? '여는 중...' : '써보기', onClick: () => { if (!demoLoading) void tryDemo('gig'); } } : undefined} />
         </li>
       </ul>
       {DEMO_LOGIN_ENABLED && <p className="mt-2 text-center text-[11px] text-tertiary">직군이나 써보기를 누르면 로그인 없이 바로 열려요</p>}
-      {/* 일을 찾지 않는 사람(병원·의원에 이미 다니는 직원)도 이 화면에 온다 — 위 두 카드에는 그 사람 얘기가 없었다(2026-11-10 치과 QA) */}
-      <p className="mt-2 text-center text-[12px] leading-relaxed text-sub [word-break:keep-all]"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
       {demoError && <p role="alert" className="mt-2 text-center text-[12px] font-bold text-red-600">{demoError}</p>}
 
-      <div className="min-h-7 [@media(max-height:700px)]:min-h-3 flex-grow" />
+      <section aria-label="간호사 근무 예시" className="mt-3 rounded-2xl bg-[#102B56] px-4 py-3 text-white">
+        <h2 className="text-xs font-bold text-blue-100">근무 예시 · 간호사 나이트</h2>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-xl font-extrabold tabular-nums">
+          <span>23:00 <span className="text-xs">출근</span></span>
+          <span aria-hidden="true" className="text-blue-200">→</span>
+          <span><span className="text-xs">다음 날</span> 07:00 <span className="text-xs">퇴근</span></span>
+        </div>
+        <p className="mt-1 text-[13px] leading-relaxed text-blue-100">출퇴근을 기록하면 급여 내역에서 근무 시간과 예상액을 볼 수 있어요.</p>
+      </section>
+      {/* 일을 찾지 않는 사람(병원·의원에 이미 다니는 직원)도 이 화면에 온다 — 위 두 카드에는 그 사람 얘기가 없었다(2026-11-10 치과 QA) */}
+      <p className="mt-2 text-center text-[12px] leading-relaxed text-sub [word-break:keep-all]"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
 
-      <button type="button" onClick={startLogin} className="flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-kakao text-[16px] font-extrabold text-ink shadow-btn active:opacity-80">
+      <div className="min-h-3 flex-grow" />
+
+      <button type="button" onClick={startLogin} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-btn bg-kakao text-[16px] font-extrabold text-ink shadow-btn active:opacity-80">
         <KakaoGlyph />카카오로 시작하기
       </button>
       {/* 누르면 복사해 둔 링크로 바로 열린다 — 키보드가 올라와 화면이 밀리지 않게 */}

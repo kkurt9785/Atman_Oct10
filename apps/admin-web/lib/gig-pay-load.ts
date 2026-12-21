@@ -10,9 +10,16 @@ export async function loadPayoutBoard<T>(load: () => Promise<T[]>): Promise<Payo
     return { ok: true, rows: await load() };
   } catch (error) {
     unstable_rethrow(error);
-    console.error('[gig-pay] 지급 목록 조회 실패', error instanceof Error ? error.message : error);
+    // 오류 원문·객체는 남기지 않는다(외부 서비스 상세·식별자가 섞일 수 있음, SEC #1) — 분류만 남긴다.
+    console.error('[gig-pay] 지급 목록 조회 실패', payoutLoadErrorKind(error));
     return { ok: false };
   }
+}
+
+/** 서버 기록용 오류 분류 — 문구·객체 내용은 담지 않는다. */
+export function payoutLoadErrorKind(error: unknown): string {
+  if (error instanceof Error) return /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : 'Error';
+  return error === null ? 'null' : typeof error;
 }
 
 /** 실패 화면의 '다시 불러오기' 주소 — 보던 근무자·검색·정산 기간·쪽을 그대로 둔다. */

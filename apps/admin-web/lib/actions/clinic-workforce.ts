@@ -144,7 +144,7 @@ export async function addClinicStaffAction(form: FormData) {
     ...(weekdayHours ? { weekday_hours: weekdayHours } : {}),
     created_by: context.user.id,
   }).select('id').single();
-  if (error) throw new Error('직원을 등록하지 못했어요.');
+  if (error) throw new Error(error.code === 'P0001' && String(error.message).includes('관리 인원') ? String(error.message) : '직원을 등록하지 못했어요.'); // 정원 트리거(20261222232000)
   // 전화번호가 기존 가입자와 같아도 자동 연결하지 않는다. 일회용 링크를 연 본인이 직접 수락해야 한다.
   const { data:invite,error: inviteError } = await sb.from('facility_staff_invites').insert({
     facility_id: context.facilityId, staff_id: created.id,
@@ -667,7 +667,7 @@ export async function convertMatchedWorkerToStaffAction(form: FormData) {
     default_break_minutes: 60, pay_basis: 'hourly', pay_rate: Number(shift?.hourly_wage) || null,
     created_by: context.user.id,
   }).select('id').single();
-  if (error || !created) throw new Error('직원으로 전환하지 못했어요.');
+  if (error || !created) throw new Error(error?.code === 'P0001' && String(error.message).includes('관리 인원') ? String(error.message) : '직원으로 전환하지 못했어요.');
   const { data: invite, error: inviteError } = await sb.from('facility_staff_invites').insert({
     facility_id: context.facilityId, staff_id: created.id, phone_normalized: normalizedPhone || null,
     intended_worker_id: worker.id, created_by: context.user.id,

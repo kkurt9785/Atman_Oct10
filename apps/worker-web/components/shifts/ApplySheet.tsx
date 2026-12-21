@@ -18,12 +18,14 @@ type Props = {
   shift: Shift;
   slotName?: string;
   onClose: () => void;
-  onApplied: () => void;
+  // 홈은 성공 즉시 집계를 갱신하고 완료 창은 그대로 둔다. 목록·지도는 기존 확인 동작을 쓴다.
+  onSuccess?: (shiftId: string) => void;
+  onApplied?: () => void;
 };
 
 type ApplyState = 'confirm' | 'loading' | 'success' | 'no_auth' | 'no_worker' | 'error';
 
-export function ApplySheet({ shift, slotName, onClose, onApplied }: Props) {
+export function ApplySheet({ shift, slotName, onClose, onApplied = onClose, onSuccess }: Props) {
   const [state, setState] = useState<ApplyState>('confirm');
   const [errorMsg, setErrorMsg] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -97,6 +99,7 @@ export function ApplySheet({ shift, slotName, onClose, onApplied }: Props) {
       const result = await applyToShift(shift.id);
       if (result.ok) {
         setState('success');
+        onSuccess?.(shift.id);
         return;
       }
 

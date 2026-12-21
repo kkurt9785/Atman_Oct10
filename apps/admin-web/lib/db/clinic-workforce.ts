@@ -1,6 +1,9 @@
+import { attendanceReviews } from '../attendance-review';
+import { withAttendanceReview } from './with-attendance-review';
 import { isGigStaff, isGigworkerFacility } from '../facility-mode';
 import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
+import { getAdminContext } from '../admin-auth';
 import { todayKST, yesterdayKST } from '../date';
 import { normalizeWeekdayHours, staffHoursOn, type WeekdayHours } from '../staff-schedule';
 import { loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
@@ -48,6 +51,9 @@ export type ClinicStaff = {
   bankSource:StaffBankSource;
   /** 앱 연결 직원인데 근무자 앱에 아직 지급 계좌가 없는지 */
   workerBankMissing:boolean;
+  reviews?:string[];
+  /** 급여 열람 권한이 없는 관리자에게는 급여 기준·계좌를 비워 보낸다(SEC2 #2) — 화면은 '급여 열람 권한이 없어요'로 보여 준다 */
+  payrollHidden:boolean;
   checkInMethod:string|null;
   checkOutMethod:string|null;
   checkInDistanceM:number|null;
@@ -59,6 +65,8 @@ export type ClinicStaff = {
 
 export async function getClinicStaff(): Promise<ClinicStaff[]> {
   const facilityId = await getCurrentFacilityId();
+  // 급여·계좌는 급여 열람 권한(소유자 또는 can_view_payroll 위임)이 있을 때만 — 조회는 service_role 이라 RLS 가 대신 막아 주지 않는다
+  const canViewPayroll = await getAdminContext().then((context) => context?.facilityId === facilityId && context?.canViewPayroll === true, () => false);
   const sb = adminClient();
   if (!sb || !facilityId) return [];
   const today = todayKST();
@@ -80,7 +88,7 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
   const facilityIsGig = isGigworkerFacility(facilityResult.data);
   if (loadError) throw new Error(`직원·근태 정보를 불러오지 못했어요: ${loadError.message}`);
   // 연결 직원의 지급 계좌는 근무자 앱 계좌가 기준 — 예전 사본(facility_staff.bank_name)은 근무자가 바꿔도 따라가지 않았다
-  const workerBanks = await loadWorkerBanks(sb, ((staffResult.data ?? []) as any[]).map((row) => row.worker_id));
+  const workerBanks = canViewPayroll ? await loadWorkerBanks(sb, ((staffResult.data ?? []) as any[]).map((row) => row.worker_id)) : new Map();
   const staff = staffResult.data;
   const attendance = attendanceResult.data;
   const balances = balanceResult.data;
@@ -141,9 +149,13 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
       leaveUsedMinutes: Number(balanceRowMap.get(row.id)?.used_minutes ?? 0),
       accountName: (Array.isArray(row.workers) ? row.workers[0]?.name : row.workers?.name) ?? null,
       inviteToken: invite?.token ?? null, inviteExpiresAt: invite?.expires_at ?? null,
-      payBasis: att?.pay_basis_snapshot??assignment?.pay_basis??row.pay_basis??null, payRate: (att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate) == null ? null : Number(att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate),
-      ...(()=>{const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
-        return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount};})(),
+      ...(canViewPayroll?{
+        payBasis: att?.pay_basis_snapshot??assignment?.pay_basis??row.pay_basis??null, payRate: (att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate) == null ? null : Number(att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate),
+        ...(()=>{const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
+          return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount};})(),
+        payrollHidden:false,
+      }:{payBasis:null,payRate:null,bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,payrollHidden:true}),
+      reviews:attendanceReviews(att?.review_reasons),
       checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
       checkInDistanceM:att?.check_in_distance_m??null,checkOutDistanceM:att?.check_out_distance_m??null,
       lateMinutes:Number(att?.late_minutes??0),earlyLeaveMinutes:Number(att?.early_leave_minutes??0),
@@ -157,10 +169,10 @@ export async function getTodayAttendanceFailures(){
   const sb=adminClient();
   if(!sb||!facilityId)return [];
   const today=todayKST();
-  const {data,error}=await sb.from('attendance_auth_logs')
-    .select('id,staff_id,application_id,target_type,action,result,authentication_method,distance_meters,gps_accuracy_meters,failure_reason,detail,created_at')
+  const {data,error}=await withAttendanceReview(extra => sb.from('attendance_auth_logs')
+    .select(`id,staff_id,application_id,target_type,action,result,authentication_method,distance_meters,gps_accuracy_meters,failure_reason,created_at${extra}` as const)
     .eq('facility_id',facilityId).in('result',['FAIL','SUCCESS'])
-    .gte('created_at',`${today}T00:00:00+09:00`).order('created_at',{ascending:false}).limit(80);
+    .gte('created_at',`${today}T00:00:00+09:00`).order('created_at',{ascending:false}).limit(80));
   if(error)throw new Error(`인증 실패 기록을 불러오지 못했어요: ${error.message}`);
   const rawRows=(data??[]) as any[];
   // 같은 사람이 같은 출퇴근 동작을 여러 번 실패해도 관리자에게는 하나의
@@ -185,7 +197,7 @@ export async function getTodayAttendanceFailures(){
   const applications=applicationResult.data;
   const staffNames=new Map((staff??[]).map((row:any)=>[row.id,row.name]));
   const workerNames=new Map((applications??[]).map((row:any)=>[row.id,Array.isArray(row.workers)?row.workers[0]?.name:row.workers?.name]));
-  return rows.map(row=>({...row,worker_name:row.staff_id?staffNames.get(row.staff_id):workerNames.get(row.application_id)}));
+  return rows.map(({review_reasons,...row})=>({...row,reviews:attendanceReviews(review_reasons),worker_name:row.staff_id?staffNames.get(row.staff_id):workerNames.get(row.application_id)}));
 }
 
 export async function getFacilityAttendanceQr(): Promise<string | null> {

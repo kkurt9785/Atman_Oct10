@@ -124,8 +124,8 @@ function tapHint(mode: AttendanceMode) {
   if (mode === 'admin') return '사장님이 직접 출퇴근을 기록하는 근무지예요.';
   if (mode === 'network') return '근무지 Wi-Fi에 연결한 뒤 1초간 누르면 기록돼요.';
   if (mode === 'qr') return '사장님 화면의 동적 QR을 찍고 1초간 누르면 기록돼요.';
-  if (mode === 'gps_qr') return '근무지에서 사장님 화면의 동적 QR을 찍고 1초간 눌러요. 위치는 누른 순간에만 확인해요.';
-  return '근무지에서 1초간 누르면 기록돼요. 위치는 누른 순간에만 확인해요.';
+  if (mode === 'gps_qr') return '사장님 화면의 동적 QR을 찍고 1초간 눌러요. 위치 동의를 철회했거나 위치가 안 잡히면 QR만 확인해요.';
+  return '위치로 인증할 때는 출근이나 퇴근 버튼을 누른 순간에만 위치를 확인해요.';
 }
 function timeLabel(value: string | null | undefined) {
   return value ? new Date(value).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
@@ -135,6 +135,9 @@ function timeLabel(value: string | null | undefined) {
 function GigTodayContent() {
   const params = useSearchParams();
   const attendanceToken = params.get('attendanceToken');
+  // 카메라 링크로 출근한 다음 퇴근 화면에서 같은 일회용 QR을 다시 보내지 않는다.
+  const [usedToken, setUsedToken] = useState<string | null>(null);
+  const availableToken = attendanceToken === usedToken ? null : attendanceToken;
   const qrFacility = params.get('facility');
   const legacyToken = params.get('token');
   const [staffList, setStaffList] = useState<Staff[]>([]);
@@ -294,9 +297,10 @@ function GigTodayContent() {
                   key={`${staff.id}:${current?.check_in_at ? 'check_out' : 'check_in'}`} targetType="staff" targetId={staff.id}
                   assignmentId={current?.check_in_at ? current.gig_assignment_id : assignment?.id} workDate={workDate}
                   expectedPayRate={current?.check_in_at ? null : appliedRate} expectedPayBasis={current?.check_in_at ? null : appliedBasis}
-                  action={current?.check_in_at ? 'check_out' : 'check_in'} qrToken={attendanceToken} mode={mode}
+                  action={current?.check_in_at ? 'check_out' : 'check_in'} qrToken={availableToken} mode={mode}
                   helpHref={`/gig/workroom${facility?.id ? `?facility=${encodeURIComponent(facility.id)}` : ''}`} prefillHelpDraft hideModeHint
                   onSuccess={(response: AttendanceResult) => {
+                    setUsedToken(attendanceToken);
                     const now = new Date().toISOString();
                     const checkingOut = Boolean(current?.check_in_at);
                     setMessage(response.status==='pending'?'조기 퇴근 승인을 요청했어요. 사장님 승인 후 근무시간이 확정돼요.':`${checkingOut?'퇴근':'출근'} 기록을 저장했어요.${!checkingOut&&(response.lateMinutes??0)>0?` 지각 ${response.lateMinutes}분으로 기록됐어요.`:''}`);

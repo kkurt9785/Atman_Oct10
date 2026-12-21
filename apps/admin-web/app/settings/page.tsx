@@ -14,7 +14,7 @@ import { isGuidePeriod } from '@/lib/db/guide';
 import { adminClient } from '@/lib/supabase';
 import { isGigworkerFacility } from '@/lib/facility-mode';
 
-const MODE_LABEL: Record<string, string> = { gps_or_qr: '간편 인증', gps: '기존 GPS 우선', gps_qr: '강화 인증 · 위치 + QR', qr: '고급 · 동적 QR만', network: '고급 · 등록 네트워크만', admin: '관리자 처리' };
+import { attendanceLabel } from '@/lib/attendance-options';
 type Section = 'location' | 'profile' | 'attendance' | 'brn' | 'admins' | 'account';
 const SECTIONS: Section[] = ['location', 'profile', 'attendance', 'brn', 'admins', 'account'];
 // 국세청 조회로 공고가 막히는 상태(lib/posting-gate.ts 와 같은 값)
@@ -102,7 +102,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {showBrn && shop && <Row href="/settings?section=brn" title="사업자 서류" detail={ntsBlocked ? NTS_BLOCKED_DETAIL[shop.businessStatus ?? ''] : shop.brnSubmitted || shop.brnDocumentPath ? '제출했어요 · 확인 중' : '제출하면 공고를 올릴 수 있어요'} warn={ntsBlocked || (!shop.brnSubmitted && !shop.brnDocumentPath)} />}
           <Row href="/settings?section=location" title="위치·연락처" detail={location?.addressText || '주소를 등록해 주세요'} warn={!location?.addressText} />
           <Row href="/settings?section=profile" title={`${facilityWord} 설명·규모`} detail={profile?.employee_count != null ? `상시 근로자 ${profile.employee_count}명` : profile ? '상시 근로자 수를 입력해 주세요 · 입력 전에는 5인 이상으로 계산해요' : '사업장 정보를 불러오지 못했어요'} warn={!profile || profile.employee_count == null} />
-          <Row href="/settings?section=attendance" title="출퇴근 인증 규칙" detail={MODE_LABEL[profile?.attendance_mode ?? 'gps_or_qr'] ?? '앱에서 버튼만 누르기'} />
+          <Row href="/settings?section=attendance" title="출퇴근 인증 규칙" detail={attendanceLabel(profile?.attendance_mode ?? 'gps_or_qr', profile?.qr_fallback_enabled ?? true)} />
           {showAdmins && admins && <Row href="/settings?section=admins" title="관리자 권한" detail={`관리자 ${admins.length}명 · 급여 열람 권한`} />}
         </div>
       </section>

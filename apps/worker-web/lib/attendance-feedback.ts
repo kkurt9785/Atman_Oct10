@@ -1,5 +1,7 @@
 // QR은 시간·배정·중복 기록 오류를 해결하지 못한다.
-export function canOfferAttendanceQr(reason?: string, mode = 'gps_or_qr', qrFallback = true) {
+export function canOfferAttendanceQr(reason?: string, mode = 'gps_or_qr', qrFallback = true, noFix = false) {
+  // ATT-C: 좌표 자체가 없을 때만 강화 인증·보완 해제 사업장에서도 QR로 대체한다.
+  if (reason === 'LOCATION_CONSENT_REQUIRED' || (noFix && ['GPS_ERROR','QR_EXPIRED','QR_INVALID','HOSPITAL_MISMATCH'].includes(reason ?? ''))) return ['gps','gps_or_qr','gps_qr','qr'].includes(mode);
   if (['gps','gps_or_qr'].includes(mode) && !qrFallback) return false;
   if (mode === 'admin' || mode === 'network') return false;
   if (mode === 'gps_qr' && ['OUT_OF_RANGE', 'GPS_ERROR', 'GPS_ACCURACY_LOW'].includes(reason ?? '')) return false;
@@ -12,8 +14,8 @@ export function attendanceLocationHelp(mode: string, denied: boolean, gig = fals
   const place = gig ? '근무지' : '사업장';
   // 홈 화면에 추가한 앱과 아이폰에는 주소창 자물쇠가 없다 — 어디서나 통하는 '휴대폰 설정'으로 안내한다(2026-11-11 문구 QA).
   const how = '휴대폰 설정에서 이 앱(브라우저로 열었다면 크롬·사파리)의 위치 권한을 허용으로 바꿔 주세요.';
-  if (mode === 'gps_qr') return denied ? `강화 인증은 위치와 QR이 모두 필요해요. 휴대폰 위치 권한이 꺼져 있으면 ${how} 어려우면 ${who} 근태 확인을 요청해 주세요.` : `강화 인증에 필요한 위치를 확인하지 못했어요. 창가나 건물 밖에서 다시 눌러 보고, 어려우면 ${who} 확인을 요청해 주세요.`;
-  return denied ? `위치를 쓸 수 없어요. 휴대폰 위치 권한이 꺼져 있으면 ${how} QR이나 ${place} Wi-Fi로도 인증할 수 있어요.` : `위치를 확인하지 못했어요. 다시 눌러 보거나 QR·${place} Wi-Fi로 인증해 주세요.`;
+  if (mode === 'gps_qr') return denied ? `위치가 잡히면 강화 인증은 위치와 QR이 모두 필요해요. 위치가 안 잡히면 현장 QR을 찍어 주세요. 위치 권한을 켜려면 ${how} 어려우면 ${who} 근태 확인을 요청해 주세요.` : `위치를 확인하지 못했어요. 현장 QR을 찍어 보고, 어려우면 ${who} 확인을 요청해 주세요.`;
+  return denied ? `위치를 쓸 수 없어요. 휴대폰 위치 권한이 꺼져 있으면 ${how} 등록된 ${place} Wi-Fi가 있으면 연결해 보세요.` : `위치를 확인하지 못했어요. 다시 눌러 보거나 등록된 ${place} Wi-Fi에 연결해 보세요.`;
 }
 
 // 서버(record_unified_attendance)가 주는 실패 문구는 병원·약국 말투다. 초대 근무(/gig)에서는 상대가 '사장님', 장소가 '근무지'다.

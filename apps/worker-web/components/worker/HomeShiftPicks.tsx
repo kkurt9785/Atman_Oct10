@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Shift } from '@/app/shifts/page';
 import { supabase } from '@/lib/supabase';
 import { ApplySheet } from '@/components/shifts/ApplySheet';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
 import { ShiftCard } from '@/components/shifts/ShiftCard';
+import { homeRoster } from '@/lib/home-roster';
+import { displayRoleLabel } from '@/lib/roles';
 import { shiftListPayNotice } from '@/lib/shift-pay-basis';
 import { slotLabel } from '@/lib/work-agenda';
 import { repeatSlot } from '@/lib/repeat-slot';
@@ -24,9 +26,10 @@ type State = 'loading' | 'ready' | 'fallback';
 export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
   const [state, setState] = useState<State>('loading');
   const [workerRole, setWorkerRole] = useState<string | null>(null);
-  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [open, setOpen] = useState<Shift[]>([]);
   const [repeatId, setRepeatId] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
+  const total = open.length;
+  const shifts = useMemo(() => open.filter((shift, i) => i < PICKS || shift.id === repeatId), [open, repeatId]);
   const [flags, setFlags] = useState<Map<string, PublicFlags>>(new Map());
   const [selected, setSelected] = useState<Shift | null>(null);
   const [facilityInfo, setFacilityInfo] = useState<{ id: string; name: string; shiftId: string } | null>(null);
@@ -59,14 +62,9 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
           .filter((shift) => !applied.has(shift.id) && !hasStarted(shift))
           .sort((a, b) => compareShifts(a, b, 'date'));
         if (!alive) return;
-        const picks = open.slice(0, PICKS);
         setWorkerRole(worker.role);
-        setShifts(picks); setTotal(open.length); setState('ready');
-        async function addFlags(ids: string[]) {
-          const map = await loadPublicFlags(ids).catch(() => null);
-          if (alive && map) setFlags(current => new Map([...current, ...map]));
-        }
-        void addFlags(picks.map(shift => shift.facility_id));
+        setOpen(open);
+        setState('ready');
         // 첫 두 장은 먼저 그린다. 이력 조회 실패가 일반 지원을 막지 않게 한다.
         if (open.length <= PICKS) return;
         try {
@@ -80,18 +78,24 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
           const extra = repeatSlot(open, PICKS, last);
           if (!extra) return;
           setRepeatId(extra.id);
-          setShifts(current => [...current, extra]);
-          void addFlags([extra.facility_id]);
         } catch { /* 이력은 선택 사항이다. */ }
       } catch { if (alive) setState('fallback'); }
     })();
     return () => { alive = false; };
   }, []);
 
+  // 지원 뒤 앞으로 당겨진 카드에도 같은 공표 배지를 붙인다.
+  useEffect(() => {
+    if (!shifts.length) return;
+    let alive = true;
+    void loadPublicFlags(shifts.map(shift => shift.facility_id)).then(map => {
+      if (alive && map) setFlags(map);
+    }, () => undefined);
+    return () => { alive = false; };
+  }, [shifts]);
+
   function handleApplied(shiftId: string) {
-    setShifts((current) => current.filter((shift) => shift.id !== shiftId));
-    setTotal((count) => Math.max(0, count - 1));
-    setSelected(null);
+    setOpen(current => current.filter(shift => shift.id !== shiftId));
     onApplied?.();
   }
 
@@ -104,6 +108,19 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
       <h2 className="text-lg font-extrabold">나에게 맞는 근무</h2>
       {state === 'ready' && total > 0 && <Link href="/shifts" className="flex min-h-11 items-center text-sm font-bold text-primary">{total > shifts.length ? `${total}건 모두 보기 →` : '근무 찾기 →'}</Link>}
     </div>
+    {state === 'ready' && total > 0 && <div className="mb-3 rounded-[20px] bg-[#102B56] p-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-bold">
+        <p>오늘부터 7일 · 첫 시작 시각</p>
+        <p className="text-[13px] text-blue-100">{displayRoleLabel(workerRole)}</p>
+      </div>
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-white/20">
+        {homeRoster(open, workerRole).map(cell => <div key={cell.key} className="text-center">
+          <dt className="text-[13px] text-blue-100">{cell.name}</dt>
+          <dd className="text-[22px] font-extrabold tabular-nums">{cell.count}<span className="ml-0.5 text-xs">건</span></dd>
+          {cell.first && <dd className="text-xs tabular-nums text-blue-100">{cell.first}</dd>}
+        </div>)}
+      </dl>
+    </div>}
     {state === 'ready' && shifts.length > 0 && <p className="mb-3 text-xs leading-normal text-sub">{payNotice.header}</p>}
     {state === 'loading' && <p role="status" className="rounded-2xl bg-white p-5 text-sm text-sub">맞는 근무를 불러오고 있어요…</p>}
     {state === 'ready' && shifts.map(shift => <div key={shift.id}>
@@ -115,7 +132,7 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
       <p className="mt-1 text-sm leading-6 text-sub">설정한 지역에 새 공고가 올라오면 여기에 보여요.</p>
       <Link href="/shifts" className="mt-2 flex min-h-11 items-center font-bold text-primary">근무 찾기에서 지역·날짜 바꿔 보기 →</Link>
     </div>}
-    {selected && <ApplySheet shift={selected} slotName={slotLabel(selected.start_time, workerRole)} onClose={() => setSelected(null)} onApplied={() => handleApplied(selected.id)} />}
+    {selected && <ApplySheet shift={selected} slotName={slotLabel(selected.start_time, workerRole)} onClose={() => setSelected(null)} onSuccess={handleApplied} />}
     {facilityInfo && <FacilitySheet facilityId={facilityInfo.id} facilityName={facilityInfo.name} shiftId={facilityInfo.shiftId} onClose={() => setFacilityInfo(null)} />}
   </section>;
 }
