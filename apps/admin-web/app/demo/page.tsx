@@ -14,8 +14,8 @@ export async function generateMetadata({ searchParams }: { searchParams: DemoSea
   const url = gig ? 'https://admin.itdot.co.kr/demo?kind=gigworker' : 'https://admin.itdot.co.kr/demo';
   const title = gig ? '잇닿 단기·행사 근무 관리' : '잇닿 관리자 앱';
   const description = gig
-    ? '근무자 초대부터 출퇴근·지급 기록까지. 1분 영상으로 보고 관리자 앱을 바로 설치하세요.'
-    : '공고부터 출퇴근·급여 확인까지. 1분 영상으로 보고 관리자 앱을 바로 설치하세요.';
+    ? '근무자 초대부터 출퇴근·지급 기록까지. 1분 영상으로 보고 관리자 앱을 바로 설치할 수 있어요.'
+    : '공고부터 출퇴근·급여 확인까지. 1분 영상으로 보고 관리자 앱을 바로 설치할 수 있어요.';
   return {
     title: `${title} — 영상 보고 바로 설치`,
     description,

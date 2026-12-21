@@ -48,7 +48,7 @@ export function GigParticipantsPanel({ project, candidates, workerOrigin }: { pr
       })}</ul>}
 
     {candidates.length > 0 && <GigActionForm kind="add_participants" values={{ project_id: project.id }} successMessage="근무에 넣었어요." onSuccess={(data) => { const note = (data as { notice?: unknown } | null)?.notice; setAddNotice(typeof note === 'string' ? note : ''); }} className="mt-4 rounded-xl bg-bg p-3">
-      <p className="text-sm font-extrabold text-ink">내 근무자 · 다시 부르기</p>
+      <p className="text-sm font-extrabold text-ink">함께한 근무자 다시 요청</p>
       <p className="mt-1 text-xs leading-5 text-sub">이 사업장에 등록된 근무자예요. 최근 90일간 출퇴근을 완료한 일수와 마지막 근무일을 보여 드려요.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">{candidates.map(candidate =>
         <div key={candidate.staffId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white px-3">

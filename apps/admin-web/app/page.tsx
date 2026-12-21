@@ -17,7 +17,7 @@ import { getActiveCoverRequests } from '@/lib/db/cover';
 import { adminClient } from '@/lib/supabase';
 import { getGigBetaStatus } from '@/lib/billing-gates';
 import { BetaGuide } from '@/components/BetaGuide';
-import { isGuidePeriod } from '@/lib/db/guide';
+import { needsHomeGuide } from '@/lib/db/guide';
 import { attendanceReviewCount as countAttendanceReview, todayHeadcount } from '@/lib/today-headcount';
 import { getMissingCheckouts } from '@/lib/db/missing-checkouts';
 
@@ -73,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {[{href:'/timesheet',label:'오늘 근태',detail:'출퇴근·조퇴 확인'},{href:'/gig-pay',label:'지급 관리',detail:'금액·계좌·지급일'},{href:'/attendance-qr',label:'현장 인증',detail:'위치·QR 설정'}].filter(item=>canViewPayroll||item.href!=='/gig-pay').map((item)=><Link key={item.href} href={item.href} className="rounded-2xl bg-white p-4 shadow-sm active:bg-bg"><b className="text-[0.875rem] text-ink">{item.label}</b><span className="mt-1 block text-[0.6875rem] text-sub">{item.detail}</span><span className="mt-3 block text-right text-[0.875rem] font-bold text-primary">→</span></Link>)}
       </section>
       <Link href="/membership" className="mt-5 flex items-center justify-between rounded-xl bg-bg px-4 py-3 text-[0.75rem] text-sub"><span>{betaLine}</span><b className="text-primary">이용 현황 →</b></Link>
-      {shop.isDemo && (()=>{const workerOrigin=process.env.NEXT_PUBLIC_WORKER_WEB_URL??(process.env.NODE_ENV==='production'?'https://itdot.co.kr':'http://localhost:3003');const demoUrl=`${workerOrigin}/gig/demo`;return <section className="mt-4 rounded-2xl border border-primary/20 bg-white p-4 shadow-card"><div className="flex items-center gap-4"><QrCanvas value={demoUrl} size={112} label="근무자 시연 QR"/><div className="min-w-0"><p className="text-[0.6875rem] font-extrabold tracking-[0.12em] text-primary">근무자 폰</p><p className="mt-1 text-[0.9375rem] font-extrabold text-ink">이 QR을 찍으면 근무자 시연 계정으로 바로 시작돼요</p><p className="mt-1 break-all text-[0.75rem] text-sub">{demoUrl}</p><p className="mt-1 text-[0.6875rem] text-sub">초대 수락 → 출근하기 → 이 화면에 반영. 이미 초대를 수락했다면 근무 화면으로 이어져요.</p></div></div></section>;})()}
+      {shop.isDemo && (()=>{const workerOrigin=process.env.NEXT_PUBLIC_WORKER_WEB_URL??(process.env.NODE_ENV==='production'?'https://itdot.co.kr':'http://localhost:3003');const demoUrl=`${workerOrigin}/gig/demo`;return <section className="mt-4 rounded-2xl border border-primary/20 bg-white p-4 shadow-card"><div className="flex items-center gap-4"><QrCanvas value={demoUrl} size={112} label="근무자 시연 QR"/><div className="min-w-0"><p className="text-[0.6875rem] font-extrabold tracking-[0.12em] text-primary">근무자 폰</p><p className="mt-1 text-[0.9375rem] font-extrabold text-ink">QR을 찍고 ‘시연 계정으로 시작’을 눌러요.</p><p className="mt-1 break-all text-[0.75rem] text-sub">{demoUrl}</p><p className="mt-1 text-[0.6875rem] text-sub">초대 수락 → 출근하기 → 이 화면에 반영. 이미 초대를 수락했다면 근무 화면으로 이어져요.</p></div></div></section>;})()}
     </main>;
   }
 
@@ -103,15 +103,35 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         <Link href="/shifts/new" className="flex min-h-tap items-center justify-center gap-1.5 rounded-2xl border border-primary/30 bg-white text-body font-extrabold text-primary active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
       </div>
 
-      {/* 베타 기간 사용 안내 — 닫거나 세 단계를 끝내거나 체험 기간이 지나면 사라진다 */}
-      {await isGuidePeriod() && <BetaGuide id="admin-home" title="세 단계면 출퇴근 관리가 시작돼요" steps={[
+      {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}
+      <section className="mt-4" data-credential-check={credentialCheckCount}>
+        <div className="mb-3 flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="text-[0.75rem] font-bold text-sub">전체 관리 →</Link></div>
+        <Card className="divide-y divide-line p-0 overflow-hidden">
+          {[
+            // 대타 승인은 근무 직전에 생기는 일이라 가장 급하다 — 있을 때만 맨 위에
+            ...(coverToApprove>0?[{label:'대타 승인',description:'못 나오게 된 근무를 동료가 맡겠다고 했어요',count:coverToApprove,href:'/applications#cover'}]:[]),
+            {label:'출퇴근 확인',description:missingCheckouts.total>0?`퇴근 기록 없는 근무 ${missingCheckouts.total}건 · 조기 퇴근·미출근·인증 실패`:'조기 퇴근·미출근·퇴근 누락·인증 실패를 확인해요',count:attendanceReviewCount,href:missingCheckouts.total>0?'/timesheet#missing-checkout':'/timesheet'},
+            {label:'연차 신청',description:'직원이 신청한 연차·휴가를 승인하거나 반려해요',count:pendingLeaveCount,href:'/leave'},
+            // 면허 확인이 필요한 지원자는 따로 세운다 — 필터를 찾아 누르지 않게 그 목록으로 바로(2026-12-09)
+            ...(credentialCheckCount>0?[{label:'자격 확인 필요',description:'면허·자격을 확인하고 채용을 확정해요',count:credentialCheckCount,href:'/applications?filter=needs_check'}]:[]),
+            {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications'},
+            {label:'지급 대기',description:canViewPayroll?'근무시간을 확인하고 지급을 완료해요':'급여 담당자에게 확인을 요청해요',countLabel:canViewPayroll&&ops.pendingWageMonth?`전체 ${ops.pendingWageCount}건 · ${Number(ops.pendingWageMonth.slice(5,7))}월부터`:undefined,count:canViewPayroll?ops.pendingWageCount:0,href:canViewPayroll?(ops.pendingWageMonth?`/payroll?month=${ops.pendingWageMonth}${ops.pendingWageTab?`&tab=${ops.pendingWageTab}`:''}`:'/payroll'):'/timesheet'},
+          ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[72px] items-center justify-between gap-3 px-5 py-3 active:bg-bg">
+            <div><p className="text-body font-extrabold text-ink">{item.label}</p><p className="mt-0.5 text-[0.75rem] text-sub">{item.description}</p></div>
+            <span className={`flex min-w-[58px] items-center justify-end gap-1 text-[1.0625rem] font-extrabold ${item.count>0?'text-primary':'text-sub'}`}><span className="text-right">{item.countLabel ?? `${item.count}건`}</span> <span className="text-sub">›</span></span>
+          </Link>)}
+        </Card>
+        {coverToApprove+pendingCount+pendingLeaveCount+attendanceReviewCount+(canViewPayroll?ops.pendingWageCount:0)===0&&<p className="mt-2 px-1 text-[0.75rem] font-medium text-success">오늘 바로 처리할 업무를 모두 마쳤어요.</p>}
+      </section>
+
+      {/* 처리할 일을 먼저 보여 주고, 시작 단계가 남은 사업장에만 안내한다 */}
+      {await needsHomeGuide(shop.isDemo, clinicStaff) && <BetaGuide className="mt-4" id="admin-home" title="세 단계면 출퇴근 관리가 시작돼요" steps={[
         { text: '직원을 등록해요. 이름과 근무 형태만 넣으면 돼요.', href: '/staff#staff-register', cta: '직원 등록', done: clinicStaff.length > 0 },
         { text: '직원 카드의 [초대 보내기]로 링크를 보내요. 직원이 링크를 열어 수락하면 이어져요.', href: '/staff', cta: '직원 관리', done: clinicStaff.some((s) => Boolean(s.workerId)) },
         { text: '직원이 근무자 앱에서 [출근하기]를 길게 누르면 오늘 출퇴근에 바로 보여요.', href: '/timesheet', cta: '오늘 출퇴근' },
       ]} note="이 안내는 체험 기간에만 보여요. 닫아도 설정에서 다시 볼 수 있어요." />}
 
-      {/* 첫 화면은 채용 공고보다 인력 공백과 다음 행동을 먼저 보여준다. */}
-      <Card className={registeredShortage > 0 ? 'mb-4 border border-amber-200 bg-amber-50' : 'mb-4 shadow-sm'}>
+      <Card className={registeredShortage > 0 ? 'my-4 border border-amber-200 bg-amber-50' : 'my-4 shadow-sm'}>
         <p className="text-label font-bold text-primary">인력 운영 기준</p>
         {targetStaffCount > 0 ? (
           <div className="mt-2">
@@ -146,26 +166,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         </div>
       </Card>
 
-      {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}
-      <section className="mt-4" data-credential-check={credentialCheckCount}>
-        <div className="mb-3 flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="text-[0.75rem] font-bold text-sub">전체 관리 →</Link></div>
-        <Card className="divide-y divide-line p-0 overflow-hidden">
-          {[
-            // 대타 승인은 근무 직전에 생기는 일이라 가장 급하다 — 있을 때만 맨 위에
-            ...(coverToApprove>0?[{label:'대타 승인',description:'못 나오게 된 근무를 동료가 맡겠다고 했어요',count:coverToApprove,href:'/applications#cover'}]:[]),
-            {label:'출퇴근 확인',description:missingCheckouts.total>0?`퇴근 기록 없는 근무 ${missingCheckouts.total}건 · 조기 퇴근·미출근·인증 실패`:'조기 퇴근·미출근·퇴근 누락·인증 실패를 확인해요',count:attendanceReviewCount,href:missingCheckouts.total>0?'/timesheet#missing-checkout':'/timesheet'},
-            {label:'연차 신청',description:'직원이 신청한 연차·휴가를 승인하거나 반려해요',count:pendingLeaveCount,href:'/leave'},
-            // 면허 확인이 필요한 지원자는 따로 세운다 — 필터를 찾아 누르지 않게 그 목록으로 바로(2026-12-09)
-            ...(credentialCheckCount>0?[{label:'자격 확인 필요',description:'면허·자격을 확인하고 채용을 확정해요',count:credentialCheckCount,href:'/applications?filter=needs_check'}]:[]),
-            {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications'},
-            {label:'지급 대기',description:canViewPayroll?'근무시간을 확인하고 지급을 완료해요':'급여 담당자에게 확인을 요청해요',countLabel:canViewPayroll&&ops.pendingWageMonth?`전체 ${ops.pendingWageCount}건 · ${Number(ops.pendingWageMonth.slice(5,7))}월부터`:undefined,count:canViewPayroll?ops.pendingWageCount:0,href:canViewPayroll?(ops.pendingWageMonth?`/payroll?month=${ops.pendingWageMonth}${ops.pendingWageTab?`&tab=${ops.pendingWageTab}`:''}`:'/payroll'):'/timesheet'},
-          ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[72px] items-center justify-between gap-3 px-5 py-3 active:bg-bg">
-            <div><p className="text-body font-extrabold text-ink">{item.label}</p><p className="mt-0.5 text-[0.75rem] text-sub">{item.description}</p></div>
-            <span className={`flex min-w-[58px] items-center justify-end gap-1 text-[1.0625rem] font-extrabold ${item.count>0?'text-primary':'text-sub'}`}><span className="text-right">{item.countLabel ?? `${item.count}건`}</span> <span className="text-sub">›</span></span>
-          </Link>)}
-        </Card>
-        {coverToApprove+pendingCount+pendingLeaveCount+attendanceReviewCount+(canViewPayroll?ops.pendingWageCount:0)===0&&<p className="mt-2 px-1 text-[0.75rem] font-medium text-success">오늘 바로 처리할 업무를 모두 마쳤어요.</p>}
-      </section>
       {/* 긱워커 전용 근무지(/setup/claim-facility?mode=gigworker)는 사업장이 없는 관리자만 만들 수 있다(admin_user_id UNIQUE).
           기존 사업장은 직원 관리의 단기근무 등록으로 외부 단기근로자를 초대한다. */}
       <Link href="/staff?view=contract&entry=gigworker" className="mt-4 flex items-center justify-between rounded-xl bg-white px-4 py-3 active:bg-bg"><span><b className="text-[0.875rem] text-ink">외부 단기 근무자 초대</b><span className="ml-2 text-[0.75rem] text-sub">당근 등에서 구한 인력의 날짜·시간을 정하고 링크를 보내요</span></span><span className="font-bold text-primary">→</span></Link>

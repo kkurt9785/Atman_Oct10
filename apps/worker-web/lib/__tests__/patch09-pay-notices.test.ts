@@ -8,6 +8,7 @@ import { getStaffWageMonth } from '../../../admin-web/lib/db/payroll';
 import { belowMinimumHourlyWage } from '../../../admin-web/lib/shared/gig-pay/minimum-wage';
 import { isShortWork, SHORT_WORK_MINUTES } from '../../../admin-web/lib/gig-pay-review';
 import { summarizeWork } from '../../../admin-web/lib/db/gig-payouts';
+import { workChecks } from '../../../admin-web/lib/gig-pay-checks';
 
 // readAllRows(id 커서)를 흉내 내는 최소 가짜 조회 — payroll-integrity.test.ts 와 같은 방식
 function setData(data: Record<string, Record<string, unknown>[]>) {
@@ -110,10 +111,13 @@ describe('짧은 근무 검토 표시(A-11, 금액 그대로)', () => {
 });
 
 describe('지급 보드 화면 문구(A-11): 1일 안내는 저장 기준 일급 건수로만', () => {
+  // 깎기2 9번: 카드 문구가 lib/gig-pay-checks.ts 의 꼬리표로 옮겨 갔다 — 같은 규칙을 함수로 본다
   const page = readFileSync(new URL('../../../admin-web/app/gig-pay/page.tsx', import.meta.url), 'utf8');
+  const base = { unpaidOverScheduleRows: 0, unpaidNoBreakRows: 0, unpaidShortRows: 2, unpaidShortDailyRows: 0 };
   it('현재 직원 단가 종류(row.payBasis)로 1일 안내를 정하지 않는다', () => {
-    const line = page.split('\n').find(l => l.includes('짧은 근무가'))!;
-    expect(line).toContain('row.unpaidShortDailyRows > 0');
-    expect(line).not.toContain('row.payBasis');
+    expect(workChecks({ ...base, payBasis: 'daily' })).toEqual([{ kind: 'short', label: '30분 미만 2' }]);
+    expect(workChecks({ ...base, payBasis: 'hourly', unpaidShortDailyRows: 1 })).toEqual([{ kind: 'short', label: '30분 미만 2(일급 1)' }]);
+    expect(workChecks({ ...base, payBasis: null, unpaidShortDailyRows: 2 })[0].label).toContain('(일급 2)');
+    expect(page).toContain('{workChecks(row).length > 0 &&');
   });
 });

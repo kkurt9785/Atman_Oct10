@@ -10,12 +10,12 @@ import {
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: '간호사·간호조무사·약사 대타 공고 | 잇닿',
+  title: '간호사·간호조무사·약사 단기 근무 공고 | 잇닿',
   description:
-    '병원·요양병원·약국의 단기 근무와 대타 공고를 확인하고 앱에서 바로 지원하세요. 임금은 사업장이 직접 지급하고 채용 수수료가 없어요.',
+    '병원·요양병원·약국의 단기 근무 공고를 확인하고 앱에서 바로 지원할 수 있어요. 임금은 사업장이 직접 지급하고 채용 수수료가 없어요.',
   alternates: { canonical: 'https://itdot.co.kr/jobs' },
   openGraph: {
-    title: '간호사·간호조무사·약사 대타 공고 | 잇닿',
+    title: '간호사·간호조무사·약사 단기 근무 공고 | 잇닿',
     description: '내 지역 병원·약국 단기 근무 공고를 한눈에.',
     url: 'https://itdot.co.kr/jobs',
     type: 'website',

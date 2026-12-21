@@ -15,7 +15,7 @@ export function WorkerStart({ dark = false }: { dark?: boolean }) {
     <div className={dark ? 'mt-4' : 'mt-7'}>
       <p className={`mb-3 text-center text-[13px] leading-relaxed [word-break:keep-all] ${dark ? 'text-white' : 'text-sub'}`}>
         계속 진행하면 <Link href="/legal/terms" className="underline">이용약관</Link> 및 <Link href="/legal/privacy" className="underline">개인정보처리방침</Link>에 동의하게 돼요.
-        <br />근무 초대를 받았다면 가입 후 초대 링크를 다시 열어 주세요.
+        <br />근무 초대를 받았다면 받은 링크를 바로 열어 주세요.
       </p>
       <div className={dark ? 'grid gap-2' : 'grid grid-cols-2 gap-2'}>
         <button type="button" onClick={start} disabled={loading}

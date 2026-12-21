@@ -34,22 +34,23 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
   const isPharmacy = facilityType === 'pharmacy';
   // 병원·요양병원에는 약국 전산·사무직 공고가 없다 — 선택지를 줄여 고르기 쉽게
   const roles = isPharmacy ? ALL_ROLES.filter(({value})=>value==='pharmacist'||value==='pharmacy_staff') : ALL_ROLES.filter(({value})=>value!=='pharmacy_staff');
-  const initialRole = roles.find(item => item.value === invitedWorker?.role)?.value ?? (isPharmacy ? 'pharmacist' : 'rn');
+  const initialRecent = recentShift && !invitedWorker ? recentShift : null;
+  const initialRole = roles.find(item => item.value === (invitedWorker?.role ?? initialRecent?.required_role))?.value ?? (isPharmacy ? 'pharmacist' : 'rn');
   const [role, setRole] = useState<Role>(initialRole);
   const [shiftDate, setShiftDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
+  const [startTime, setStartTime] = useState(() => initialRecent ? initialRecent.start_time.slice(0, 5) : '');
+  const [endTime, setEndTime] = useState(() => initialRecent ? initialRecent.end_time.slice(0, 5) : '');
   // 대체약사 시세(3~4만원대)와 병원 직군 시세가 크게 달라 직군별 기본값 분리
   const defaultWage=(r:Role)=>r==='pharmacist'?35000:r==='pharmacy_staff'?12000:15000;
-  const [hourlyWage, setHourlyWage] = useState(()=>defaultWage(initialRole));
-  const [description, setDescription] = useState('');
-  const [department, setDepartment] = useState('');
-  const [notes, setNotes] = useState('');
+  const [hourlyWage, setHourlyWage] = useState(()=>initialRecent ? initialRecent.hourly_wage : defaultWage(initialRole));
+  const [description, setDescription] = useState(() => initialRecent ? initialRecent.description : '');
+  const [department, setDepartment] = useState(() => initialRecent ? (initialRecent.department ?? '') : '');
+  const [notes, setNotes] = useState(() => initialRecent ? (initialRecent.notes ?? '') : '');
   const previous = invitedWorker?.role === role ? invitedWorker.previous : null;
   const [selectedTasks,setSelectedTasks]=useState<string[]>([]);
-  const loadingRecent=useRef(false);
+  const loadingRecent=useRef(Boolean(initialRecent));
   // 지난 공고 조건으로 채웠는지 — 처음 열 때 자동으로 채우고(2026-12-09, 공고 6 → 4), '처음부터 새로 쓰기'로 되돌린다
-  const [prefilled,setPrefilled]=useState(false);
+  const [prefilled,setPrefilled]=useState(Boolean(initialRecent));
 
   function applyRecentShift(){
     if(!recentShift)return;
@@ -104,6 +105,27 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
   const isOvernight = startTime && endTime
     ? endTime <= startTime
     : false;
+  const showRecentFirst = Boolean(recentShift && !invitedWorker && prefilled);
+  const roleLabel = roles.find(item => item.value === role)?.label ?? ALL_ROLES.find(item => item.value === role)?.label ?? role;
+  const compactDescription = description.replace(/\s+/g, ' ').trim();
+  const shortDescription = compactDescription.length > 32
+    ? `${compactDescription.slice(0, 32)}…`
+    : compactDescription;
+  const recentSummary = [
+    roleLabel,
+    startTime && endTime ? `${startTime}~${endTime}${isOvernight ? ' (익일)' : ''}` : '',
+    hourlyWage > 0 ? `시급 ${won(hourlyWage)}` : '',
+    shortDescription,
+  ].filter(Boolean).join(' · ');
+  const actionLabel = invitedWorker ? '반복근무 요청 보내기' : '공고 올리기';
+  const submitDisabled = isPending || estimatedPay === 0 || !description.trim() || !!wageError;
+  const submitLabel = isPending
+    ? '등록 중...'
+    : estimatedPay === 0
+      ? (!shiftDate ? `날짜를 고르면 ${actionLabel}` : `시간·시급 입력 후 ${actionLabel}`)
+      : !description.trim()
+        ? `업무 설명 입력 후 ${actionLabel}`
+        : actionLabel;
 
   function handleStartTimeChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;
@@ -147,34 +169,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
     });
   }
 
-  return (
-    <main className="px-4 pb-32">
-      {/* 헤더 */}
-      <div className="flex items-center gap-3 mt-2 mb-6 px-1">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl text-sub leading-none active:bg-bg"
-          aria-label="뒤로"
-        >
-          ←
-        </button>
-        <h1 className="text-title font-extrabold text-ink">새 공고</h1>
-      </div>
-
-      {/* data-post-then-request: 올린 뒤 바로 '함께한 근무자에게 요청' 화면으로 가는 판(2026-12-09) — 측정(admin-measure T4)이 알아보는 표시 */}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-post-then-request="1">
-        {recentShift&&!invitedWorker&&(prefilled
-          ?<div role="status" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4"><span><b className="block text-[0.8125rem] text-primary">{copiedShift?'고른 공고 조건으로 채웠어요':'지난 공고 조건으로 채웠어요'}</b><span className="mt-0.5 block text-[0.6875rem] text-sub">날짜만 고르면 돼요. 바꿀 칸은 그대로 고치세요.</span></span><button type="button" onClick={startBlank} className="min-h-11 shrink-0 px-1 text-[0.75rem] font-bold text-sub underline">처음부터 새로 쓰기</button></div>
-          :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
-        {invitedWorker && (
-          <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5">
-            <p className="text-label font-bold text-primary">함께한 근무자에게 다시 요청해요</p>
-            <p className="text-title font-extrabold text-ink mt-1">{invitedWorker.name} 님에게만 전송</p>
-            <p className="text-label text-sub mt-2 leading-5">공개 공고에 노출되지 않으며, 근무자가 요청을 확인하고 지원하면 사업장이 최종 확정해요.</p>
-          </section>
-        )}
-        {/* 필요 자격 */}
+  const roleSection = (
         <section className="bg-white rounded-2xl p-5 shadow-sm">
           <p className="text-label font-bold text-sub mb-3">필요 자격 *</p>
           <div className="grid grid-cols-2 gap-2">
@@ -209,19 +204,9 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
             </div>
           )}
         </section>
+  );
 
-        {previous && !startTime && !endTime && (
-          <button type="button" className="rounded-2xl border border-primary/20 bg-white p-4 text-left" onClick={() => {
-            setStartTime(previous.start);
-            setEndTime(previous.end);
-            setHourlyWage(previous.wage);
-          }}>
-            <span className="block text-label font-bold text-primary">지난 근무 시간과 시급을 쓸게요</span>
-            <span className="mt-1 block text-label">{previous.date} · {previous.start}~{previous.end}{previous.end < previous.start ? ' (익일)' : ''} · 시급 {won(previous.wage)}</span>
-            <span className="mt-1 block text-xs text-sub">아래 시간과 시급을 바꿔요. 날짜와 업무는 새로 적어 주세요.</span>
-          </button>
-        )}
-        {/* 일정 */}
+  const scheduleSection = (
         <section className="bg-white rounded-2xl p-5 shadow-sm">
           <p className="text-label font-bold text-sub mb-3">일정 *</p>
           <div className="flex flex-col gap-3">
@@ -263,6 +248,49 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
             </div>
           </div>
         </section>
+  );
+
+  return (
+    <main className="px-4 pb-16">
+      {/* 헤더 */}
+      <div className="flex items-center gap-3 mt-2 mb-4 px-1">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl text-sub leading-none active:bg-bg"
+          aria-label="뒤로"
+        >
+          ←
+        </button>
+        <h1 className="text-title font-extrabold text-ink">새 공고</h1>
+      </div>
+
+      {/* data-post-then-request: 올린 뒤 바로 '함께한 근무자에게 요청' 화면으로 가는 판(2026-12-09) — 측정(admin-measure T4)이 알아보는 표시 */}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-post-then-request="1">
+        {recentShift&&!invitedWorker&&(prefilled
+          ?<div role="status" className="flex min-h-14 items-start justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3"><span className="min-w-0 flex-1"><b className="block text-[0.8125rem] leading-snug text-primary">{copiedShift?'고른 공고 조건으로 채웠어요':'지난 공고 조건으로 채웠어요'}</b>{recentSummary&&<span className="mt-1 line-clamp-2 text-[0.75rem] font-medium leading-snug text-ink">{recentSummary}</span>}<span className="mt-0.5 block text-[0.6875rem] text-sub">날짜를 고르고 바꿀 조건은 아래에서 고쳐요.</span></span><button type="button" onClick={startBlank} className="min-h-11 shrink-0 px-1 text-[0.75rem] font-bold text-sub underline">처음부터 새로 쓰기</button></div>
+          :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
+        {invitedWorker && (
+          <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5">
+            <p className="text-label font-bold text-primary">함께한 근무자에게 다시 요청해요</p>
+            <p className="text-title font-extrabold text-ink mt-1">{invitedWorker.name} 님에게만 전송</p>
+            <p className="text-label text-sub mt-2 leading-5">공개 공고에 노출되지 않으며, 근무자가 요청을 확인하고 지원하면 사업장이 최종 확정해요.</p>
+          </section>
+        )}
+        {showRecentFirst ? scheduleSection : roleSection}
+
+        {previous && !startTime && !endTime && (
+          <button type="button" className="rounded-2xl border border-primary/20 bg-white p-4 text-left" onClick={() => {
+            setStartTime(previous.start);
+            setEndTime(previous.end);
+            setHourlyWage(previous.wage);
+          }}>
+            <span className="block text-label font-bold text-primary">지난 근무 시간과 시급을 쓸게요</span>
+            <span className="mt-1 block text-label">{previous.date} · {previous.start}~{previous.end}{previous.end < previous.start ? ' (익일)' : ''} · 시급 {won(previous.wage)}</span>
+            <span className="mt-1 block text-xs text-sub">아래 시간과 시급을 바꿔요. 날짜와 업무는 새로 적어 주세요.</span>
+          </button>
+        )}
+        {showRecentFirst ? roleSection : scheduleSection}
 
         {/* 임금 */}
         <section className="bg-white rounded-2xl p-5 shadow-sm">
@@ -352,18 +380,15 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
           </div>
         )}
 
-        {/* 제출 버튼 — 긴 폼이라 하단 탭 위에 붙여 둔다(결원 채우기와 같은 방식) */}
-        <div className="sticky bottom-[calc(5rem+var(--demo-bar,0px))] z-10 space-y-2 bg-bg pb-2 pt-2">
+        {/* 제출 버튼 — 하단 탭·시연 띠 위에 겹치지 않도록 폼 하단 일반 흐름에 둔다 */}
+        <div className="pt-2">
           <button
             type="submit"
-            disabled={isPending || estimatedPay === 0}
-            className="flex items-center justify-center min-h-tap rounded-xl bg-primary text-white text-body font-bold w-full disabled:opacity-50 active:opacity-90 transition-opacity"
+            disabled={submitDisabled}
+            className="flex items-center justify-center min-h-12 rounded-xl bg-primary px-4 text-body font-bold text-white w-full disabled:opacity-50 active:opacity-90 transition-opacity"
           >
-            {isPending ? '등록 중...' : invitedWorker ? '반복근무 요청 보내기' : '공고 올리기'}
+            {submitLabel}
           </button>
-          {!isPending && estimatedPay === 0 && (
-            <p className="text-label text-sub text-center">근무 날짜·시간·시급을 입력하면 등록할 수 있어요</p>
-          )}
         </div>
       </form>
     </main>

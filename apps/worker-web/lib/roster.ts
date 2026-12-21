@@ -16,6 +16,10 @@ export const SLOT_NAME: Record<RosterSlot, string> = { D: '데이', E: '이브�
 // 약국 직군은 D·E·N 근무표를 쓰지 않는다 — 같은 칸을 오전·오후·야간으로 부른다
 export const PHARMACY_SLOT_NAME: Record<RosterSlot, string> = { D: '오전', E: '오후', N: '야간' };
 
+export function slotNamesForRole(role?: string | null) {
+  return role === 'pharmacist' || role === 'pharmacy_staff' ? PHARMACY_SLOT_NAME : SLOT_NAME;
+}
+
 export function slotOf(startTime: string): RosterSlot {
   const hour = Number(startTime.slice(0, 2));
   if (hour >= START_HOUR.D && hour < START_HOUR.E) return 'D';

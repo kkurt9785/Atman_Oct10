@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { runGigPayAction, type BulkPayoutResult } from './actions';
-import { MAX_GIG_BATCH, planGigBatch, type BatchCandidate } from '@/lib/gig-batch';
+import { MAX_GIG_BATCH, planGigBatch, sameSelection, type BatchCandidate } from '@/lib/gig-batch';
 import { withholding } from '@/lib/withholding';
 import { addDays, periodChips, untilLabel } from '@/lib/gig-pay-period';
 
@@ -35,17 +35,20 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
   const scope = JSON.stringify([today, until, showBulk, items]);
   const [previousScope, setPreviousScope] = useState(scope);
   const [selected, setSelected] = useState(() => new Set(items.length <= MAX_GIG_BATCH ? items.map(item => item.staffId) : []));
-  function choose(ids: Set<string>) {
+  // 같은 명단을 다시 고르면(예: 이미 전원 선택인데 '전체 선택') 아무것도 지우지 않는다. 기준이 바뀌거나 기록을 마치면 force 로 비운다.
+  function choose(ids: Set<string>, force = false) {
+    if (!force && sameSelection(ids, selected)) return;
     setSelected(ids); setMode('idle'); setWithhold(false); setNote(''); setError('');
   }
   // 기준일·명단·금액이 바뀌면 새 대상은 자동 선택하지 않고, 이전 확인 질문도 닫아요.
   if (scope !== previousScope) {
     setPreviousScope(scope);
-    choose(new Set());
+    choose(new Set(), true);
     setPayAt(addDays(today, 7));
   }
   const { rows, payload, gross, deducted, net, ambiguous } = planGigBatch(items, selected, withhold);
   const showPicker = showBulk && items.length >= 2;
+  const allSelected = items.length > 0 && items.every(item => selected.has(item.staffId));
   const bulkReady = showPicker && payload.length > 0 && !ambiguous;
 
   async function submit(kind: 'now' | 'later') {
@@ -62,7 +65,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
       if (!result.ok) { setError(result.error ?? '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
       const { results } = result.data as { results: BulkPayoutResult[] };
       setOutcome({ at: until, mode: kind, payAt, rows: results.map((row) => ({ ...row, name: selectedNames.get(row.staffId) ?? '근무자' })) });
-      choose(new Set());
+      choose(new Set(), true);
     } catch {
       setError('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     } finally {
@@ -99,8 +102,8 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
       <h3 className="text-[0.875rem] font-extrabold text-ink">한 번에 지급 기록 · {items.length}명 중 {rows.length}명 선택</h3>
       <fieldset disabled={pending} className="min-w-0">
         <div className="flex gap-4 text-xs font-bold text-primary">
-          {items.length <= MAX_GIG_BATCH && <button type="button" className="min-h-11" onClick={() => choose(new Set(items.map(item => item.staffId)))}>전체 선택</button>}
-          <button type="button" className="min-h-11" onClick={() => choose(new Set())}>선택 해제</button>
+          {items.length <= MAX_GIG_BATCH && <button type="button" className="min-h-11 disabled:text-sub" disabled={allSelected} onClick={() => choose(new Set(items.map(item => item.staffId)))}>전체 선택</button>}
+          <button type="button" className="min-h-11 disabled:text-sub" disabled={selected.size === 0} onClick={() => choose(new Set())}>선택 해제</button>
         </div>
         <p className="text-xs leading-5 text-sub">같은 공제 기준인 근무자만 골라요. 선택을 바꾸면 공제와 메모가 초기화돼요.</p>
         <ul className="mt-2 divide-y divide-line rounded-xl bg-bg px-3 text-[0.75rem]">
@@ -123,7 +126,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[0.75rem] font-bold text-sub">지급 조건 확인이 필요한 근무자 {excluded.length}명<span aria-hidden>›</span></summary>
           <ul className="pb-2 text-[0.75rem] leading-5 text-sub">{excluded.map((row, index) => <li key={index}>{row.name} · {row.reason}</li>)}</ul>
         </details>}
-        <label className="mt-3 flex items-center gap-2 text-[0.75rem] font-bold text-ink">
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-[0.75rem] font-bold text-ink">
           <input type="checkbox" checked={withhold} disabled={!bulkReady} onChange={(event) => { setMode('idle'); setWithhold(event.target.checked); }} className="h-4 w-4 accent-primary" />
           선택한 근무자에게만 3.3% 적용
         </label>
@@ -142,7 +145,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
         {mode === 'confirm' && <div className="mt-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
           <p className="text-[0.8125rem] font-bold leading-5 text-ink">{rows.length}명에게 실지급 {won(net)}을 모두 이체했나요?</p>
           <p className="mt-1 break-words text-xs text-ink">{rows.map(row => row.name).join(', ')} · {withhold ? '3.3% 적용' : '공제 없음'}</p>
-          <p className="mt-1 text-[0.6875rem] leading-4 text-sub">이체를 마친 뒤에만 기록하세요. 완료 기록은 되돌릴 수 없어요.</p>
+          <p className="mt-1 text-[0.6875rem] leading-4 text-sub">이체를 마친 뒤에만 기록해 주세요. 완료 기록은 되돌릴 수 없어요.</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setMode('idle')} className="h-11 rounded-xl bg-white text-[0.75rem] font-bold text-sub">아직이에요</button>
             <button type="button" onClick={() => submit('now')} className="h-11 rounded-xl bg-primary text-[0.75rem] font-extrabold text-white">{pending ? '기록 중...' : `네, ${rows.length}명 기록`}</button>

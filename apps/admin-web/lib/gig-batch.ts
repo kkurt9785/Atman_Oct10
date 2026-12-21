@@ -21,3 +21,8 @@ export function planGigBatch(items: BatchCandidate[], selected: ReadonlySet<stri
     net: taxes.reduce((sum, tax) => sum + tax.net, 0),
   };
 }
+
+/** 같은 근무자 묶음인지 — 같은 명단을 다시 고르면 공제·메모·예정 입력을 지우지 않는다(깎기2 9번). */
+export function sameSelection(a: ReadonlySet<string>, b: ReadonlySet<string>) {
+  return a.size === b.size && [...a].every(id => b.has(id));
+}

@@ -88,3 +88,22 @@ it('명시적인 시연 제한만 안내하고 일반 연결 오류는 다시 �
   }
   expect(failure('연결이 끊겼어요.')).toContain('다시 시도');
 });
+
+it('지원 시트는 스크롤 본문과 하단 고정 CTA를 나누고 같은 날 근무는 날짜를 한 줄로 보여 준다', () => {
+  const sameDayHtml = sheet({ shift_date: '2026-12-21', start_time: '09:00:00', end_time: '18:00:00', is_overnight: false, facility_id: '' });
+  expect(sameDayHtml).toContain('flex flex-col overflow-hidden');
+  expect(sameDayHtml).toContain('flex-1 min-h-0 overflow-y-auto');
+  expect(sameDayHtml).toContain('shrink-0 border-t border-line bg-white');
+  expect(sameDayHtml.match(/2026\.12\.21 \(월\)/g)).toHaveLength(1);
+  expect(sameDayHtml).not.toContain('2026.12.21 (월) 출근');
+  expect(sameDayHtml).toContain('>09:00</span>');
+  expect(sameDayHtml).toContain('>18:00</span>');
+  expect(sameDayHtml).toContain('>이 공고에 지원하기</button>');
+
+  const overnightHtml = sheet();
+  expect(overnightHtml).toContain('2026.12.31 (목) 출근');
+  expect(overnightHtml).toContain('2027.1.1 (금) 퇴근');
+  expect(overnightHtml).not.toContain('grid-cols-[1fr_auto_1fr]');
+  expect(overnightHtml).not.toContain('leading-5');
+  expect(overnightHtml).toContain('text-[12px] leading-normal text-ink');
+});

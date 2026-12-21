@@ -27,3 +27,21 @@ export const isGuidePeriod = cache(async (): Promise<boolean> => {
     return false;
   }
 });
+
+// 홈에서만 시연 안내를 생략한다. 휴무일에도 완료한 안내가 다시 뜨지 않도록
+// 오늘 기록이 없을 때는 이 사업장의 직원 출근 이력을 한 건만 확인한다.
+export async function needsHomeGuide(isDemo: boolean, staff: { workerId: string | null; workerKind: string; checkInAt: string | null }[]) {
+  if (isDemo || !(await isGuidePeriod())) return false;
+  if (!staff.some(row => row.workerId)) return true;
+  if (staff.some(row => row.workerKind === 'staff' && row.checkInAt)) return false;
+  try {
+    const facilityId = await getCurrentFacilityId();
+    const sb = adminClient();
+    if (!facilityId || !sb) return true;
+    const { data, error } = await sb.from('staff_attendances').select('id,facility_staff!inner(worker_kind)')
+      .eq('facility_id', facilityId).eq('facility_staff.worker_kind', 'staff').not('check_in_at', 'is', null).limit(1);
+    return Boolean(error) || !data?.length;
+  } catch {
+    return true;
+  }
+}

@@ -16,16 +16,18 @@ import { PushNudge } from '@/components/worker/PushNudge';
 
 type Props = {
   shift: Shift;
+  slotName?: string;
   onClose: () => void;
   onApplied: () => void;
 };
 
 type ApplyState = 'confirm' | 'loading' | 'success' | 'no_auth' | 'no_worker' | 'error';
 
-export function ApplySheet({ shift, onClose, onApplied }: Props) {
+export function ApplySheet({ shift, slotName, onClose, onApplied }: Props) {
   const [state, setState] = useState<ApplyState>('confirm');
   const [errorMsg, setErrorMsg] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -75,7 +77,7 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
   }, [shift.facility_id, flagsRetry]);
 
   useEffect(() => {
-    sheetRef.current?.scrollTo({ top: 0 });
+    bodyRef.current?.scrollTo({ top: 0 });
     sheetRef.current?.focus();
   }, [state]);
 
@@ -84,6 +86,7 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
   const facility = facilityOf(shift);
   const payBasis = payBasisLabel(shift);
   const dates = shiftDates(shift);
+  const sameDay = Boolean(dates && dates.first === dates.last);
   const mobility = mobilityLabel(shift);
 
   async function handleApply() {
@@ -117,55 +120,67 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
       />
 
       {/* 바텀시트 */}
-      <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="근무 지원" aria-busy={state === 'loading'} tabIndex={-1} className="fixed bottom-0 inset-x-0 mx-auto max-w-app max-h-[90dvh] overflow-y-auto overscroll-contain bg-white rounded-t-[24px] z-50 px-6 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
+      <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="근무 지원" aria-busy={state === 'loading'} tabIndex={-1} className="fixed bottom-0 inset-x-0 mx-auto max-w-app max-h-[90dvh] flex flex-col overflow-hidden bg-white rounded-t-[24px] z-50">
         {/* 핸들 */}
-        <div className="w-10 h-1 bg-line rounded-full mx-auto mb-6" />
+        <div className="shrink-0 pt-4 pb-3">
+          <div className="w-10 h-1 bg-line rounded-full mx-auto" />
+        </div>
 
+        <div ref={bodyRef} className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 ${state === 'confirm' ? 'pb-4' : 'pb-[calc(2.5rem+env(safe-area-inset-bottom))]'}`}>
         {/* confirm 상태 */}
         {state === 'confirm' && (
           <>
-            <p className="text-[13px] font-bold text-primary">
-              {SHIFT_ROLE_LABEL[shift.required_role]} · {slotLabel(shift.start_time, shift.required_role)}
+            <p className="text-[13px] leading-normal font-bold text-primary">
+              {SHIFT_ROLE_LABEL[shift.required_role]} · {slotName ?? slotLabel(shift.start_time, shift.required_role)}
               {shift.department && ` · ${shift.department}`}
             </p>
-            <h2 className="mt-1 text-[22px] font-extrabold text-ink [overflow-wrap:anywhere]">{facilityName(shift)}</h2>
+            <h2 className="mt-1 text-[22px] leading-snug font-extrabold text-ink [overflow-wrap:anywhere]">{facilityName(shift)}</h2>
             <div className="mb-4 mt-1">
-              {facility?.address_text && <p className="text-[13px] text-sub">{facility.address_text}</p>}
+              {facility?.address_text && <p className="text-[13px] leading-normal text-sub">{facility.address_text}</p>}
               {mobility && (!facility?.address_text || Number.isFinite(distanceKm(shift))) && (
-                <p className="mt-1 text-[13px] font-semibold text-primary">{mobility}</p>
+                <p className="mt-1 text-[13px] leading-normal font-semibold text-primary">{mobility}</p>
               )}
               <PublicFlagNotes flags={flags} />
-              {flagsState === 'error' && <div role="alert" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">사업장 공표 정보를 확인하지 못했어요. 확인한 뒤 지원할 수 있어요. <button type="button" onClick={() => setFlagsRetry((v) => v + 1)} className="min-h-11 underline">다시 확인</button></div>}
+              {flagsState === 'error' && <div role="alert" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-bold leading-normal text-amber-800">사업장 공표 정보를 확인하지 못했어요. 확인한 뒤 지원할 수 있어요. <button type="button" onClick={() => setFlagsRetry((v) => v + 1)} className="min-h-11 underline">다시 확인</button></div>}
             </div>
 
             <div className="mb-4 rounded-card bg-primary-light p-4">
-              {dates ? (
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 tabular-nums">
-                  <div>
-                    <p className="text-xs font-bold text-sub">{dates.first} 출근</p>
-                    <p className="text-2xl font-extrabold">{shift.start_time.slice(0, 5)}</p>
-                  </div>
-                  <span aria-hidden="true" className="text-xl text-primary">→</span>
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-sub">{dates.last} 퇴근</p>
-                    <p className="text-2xl font-extrabold">{shift.end_time.slice(0, 5)}</p>
+              {dates ? sameDay ? (
+                <div className="tabular-nums">
+                  <p className="text-xs leading-normal font-bold text-sub">{dates.first}</p>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-2xl leading-tight font-extrabold text-ink">{shift.start_time.slice(0, 5)}</span>
+                    <span aria-hidden="true" className="text-xl leading-tight text-primary">→</span>
+                    <span className="text-2xl leading-tight font-extrabold text-ink">{shift.end_time.slice(0, 5)}</span>
                   </div>
                 </div>
-              ) : <p>{shift.shift_date} · {timeLabel(shift)}</p>}
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 tabular-nums">
+                  <div className="min-w-0">
+                    <p className="text-xs leading-normal font-bold text-sub">{dates.first} 출근</p>
+                    <p className="mt-0.5 text-2xl leading-tight font-extrabold text-ink">{shift.start_time.slice(0, 5)}</p>
+                  </div>
+                  <span aria-hidden="true" className="text-xl leading-tight text-primary">→</span>
+                  <div className="min-w-0">
+                    <p className="text-xs leading-normal font-bold text-sub">{dates.last} 퇴근</p>
+                    <p className="mt-0.5 text-2xl leading-tight font-extrabold text-ink">{shift.end_time.slice(0, 5)}</p>
+                  </div>
+                </div>
+              ) : <p className="leading-normal">{shift.shift_date} · {timeLabel(shift)}</p>}
               <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-primary/15 pt-3">
-                <p className="text-[13px] text-sub">시급 {hourlyWage}원</p>
-                <p className="text-[13px] text-sub">세전 예상 <b className="text-lg text-primary">{pay}원</b></p>
+                <p className="text-[13px] leading-normal text-sub">시급 {hourlyWage}원</p>
+                <p className="text-[13px] leading-normal text-sub">세전 예상 <b className="text-lg leading-tight text-primary">{pay}원</b></p>
               </div>
-              {payBasis && <p className="mt-1 text-[13px] text-sub">{payBasis}</p>}
-              <p className="mt-1 text-[13px] text-sub">공제 후 금액은 사업장이 확인해요.</p>
+              {payBasis && <p className="mt-1 text-[13px] leading-normal text-sub">{payBasis}</p>}
+              <p className="mt-1 text-[13px] leading-normal text-sub">공제 후 금액은 사업장이 확인해요.</p>
               {overlapsNightPremium(shift.start_time, shift.end_time) && (
-                <p className="mt-2 rounded-lg bg-white px-3 py-2 text-[12px] leading-5 text-ink">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 예상액에는 빠져 있어요.</p>
+                <p className="mt-2 rounded-lg bg-white px-3 py-2 text-[12px] leading-normal text-ink">밤 10시~아침 6시에 일한 시간은 5인 이상 사업장이면 정산 때 50%가 더해져요. 예상액에는 빠져 있어요.</p>
               )}
             </div>
 
-            <div className="bg-white border border-line rounded-card p-4 mb-6">
-              <p className="text-[13px] font-extrabold text-ink mb-2">지원 전 확인</p>
-              <div className="flex flex-col gap-1.5 text-[13px] text-sub">
+            <div className="bg-white border border-line rounded-card p-4 mb-4">
+              <p className="text-[13px] leading-normal font-extrabold text-ink mb-2">지원 전 확인</p>
+              <div className="flex flex-col gap-1.5 text-[13px] leading-normal text-sub">
                 <p>사업장이 지원을 검토하고 수락하면 근무가 확정돼요.</p>
                 {(shift.required_role === 'rn' || shift.required_role === 'na' || shift.required_role === 'pharmacist') && <p>면허 미등록 상태여도 지원할 수 있어요. 근무 확정 전에 사업장이 자격을 확인해요.</p>}
                 <p>확정된 근무를 당일에 취소하려면 사업장에 먼저 연락해 주세요.</p>
@@ -173,19 +188,6 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
               </div>
             </div>
 
-            <button
-              onClick={handleApply}
-              disabled={flagsState !== 'ok'}
-              className="w-full h-14 bg-primary text-white text-[17px] font-bold rounded-btn shadow-btn active:opacity-80 mb-3 disabled:opacity-50"
-            >
-              {flagsState === 'loading' ? '사업장 정보 확인 중…' : '이 공고에 지원하기'}
-            </button>
-            <button
-              onClick={onClose}
-              className="w-full h-12 text-[15px] font-medium text-sub"
-            >
-              취소
-            </button>
             {/* 직업안정법 §25 — 허위·과장 공고 신고 입구(사업장 시트와 같은 폼) */}
             {shift.facility_id && <div className="mt-3 border-t border-line pt-3"><ReportPostingForm facilityId={shift.facility_id} shiftId={shift.id} /></div>}
           </>
@@ -267,15 +269,38 @@ export function ApplySheet({ shift, onClose, onApplied }: Props) {
             </button>
           </div>
         )}
+        </div>
+
+        {/* confirm 하단 고정 CTA — 본문은 위에서 스크롤하고 지원·취소 버튼은 첫 화면 안에 유지 */}
+        {state === 'confirm' && (
+          <div className="shrink-0 border-t border-line bg-white px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <button
+              onClick={handleApply}
+              disabled={flagsState !== 'ok'}
+              className="w-full min-h-14 py-3 bg-primary text-white text-[17px] leading-snug font-bold rounded-btn shadow-btn active:opacity-80 disabled:opacity-50"
+            >
+              {flagsState === 'loading' ? '사업장 정보 확인 중…' : '이 공고에 지원하기'}
+            </button>
+            <button
+              onClick={onClose}
+              className="mt-1 w-full min-h-11 py-2 text-[15px] leading-snug font-medium text-sub"
+            >
+              취소
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
 }
 
-// 시연 공고도 조회와 지원은 가능하다. 서버가 시연 제한을 명시한 경우에만 재시도를 숨긴다.
+// 시연 공고도 조회와 지원은 가능하다. 시연 제한이나 확정 근무와의 시간 충돌은 다시 눌러도 해결되지 않는다.
 export function ApplyFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
   if (/^(?:시연|데모).*(?:할 수 없|저장되지 않)|^DEMO_BLOCKED$/.test(message)) {
     return <p role="status" className="text-center font-bold text-ink">시연에서는 할 수 없어요. 내 계정으로 지원해 주세요.</p>;
+  }
+  if (message.includes('같은 시간대에 확정된 다른 근무')) {
+    return <p role="status" className="text-center font-bold text-ink">이미 확정된 근무와 시간이 겹쳐요.</p>;
   }
   return (
     <>

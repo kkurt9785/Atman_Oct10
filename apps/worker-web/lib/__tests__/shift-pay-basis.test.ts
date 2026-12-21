@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { payBasisLabel } from '../shift-pay-basis';
+import { DEDUCTION_NOTICE, payBasisLabel, sharedPayBasis, shiftListPayNotice } from '../shift-pay-basis';
 import { estimatedShiftPay } from '../shared/gig-pay/shift-pay';
 
 const shift = (start_time: string, end_time: string, hourly_wage = 12000, estimated_total_pay = estimatedShiftPay(start_time, end_time, hourly_wage) ?? 0) => ({ start_time, end_time, hourly_wage, estimated_total_pay });
@@ -22,5 +22,16 @@ describe('payBasisLabel — 지원 시트 예상 지급액 아래 휴게 설명'
   it('공유 식과 다른 금액(시드 등)에는 설명을 붙이지 않는다', () => {
     expect(payBasisLabel(shift('09:00', '13:00', 38000, 152000))).toBeNull();
     expect(payBasisLabel(shift('9시', '13:00', 38000, 133000))).toBeNull();
+  });
+  it('목록 공고 2건 이상이 같은 휴게 기준이면 sharedPayBasis 로 합치고, 다르면 null 을 돌려 카드별 줄을 남긴다', () => {
+    const a = shift('07:00', '15:00', 15000);
+    const b = shift('23:00', '07:00', 24000);
+    const c = shift('09:00', '18:00', 15000);
+    expect(sharedPayBasis([a, b])).toBe('휴게 30분을 빼고 7시간 30분 기준이에요');
+    expect(shiftListPayNotice([a, b]).header).toBe(`휴게 30분을 빼고 7시간 30분 기준이에요 · ${DEDUCTION_NOTICE}`);
+    expect(sharedPayBasis([a, c])).toBeNull();
+    expect(shiftListPayNotice([a, c]).header).toBe(DEDUCTION_NOTICE);
+    expect(sharedPayBasis([a])).toBeNull();
+    expect(sharedPayBasis([a, shift('09:00', '13:00', 38000, 152000)])).toBeNull();
   });
 });

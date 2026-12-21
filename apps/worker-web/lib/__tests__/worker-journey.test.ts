@@ -6,6 +6,8 @@ import BankSettingsPage from '@/app/settings/bank/page';
 import { BankAccount } from '@/components/onboarding/BankAccount';
 import { WorkerStart } from '@/components/onboarding/WorkerStart';
 import { WeekRoster } from '@/components/roster/WeekRoster';
+import { HomeShiftPicks } from '@/components/worker/HomeShiftPicks';
+import { ApplySheet } from '@/components/shifts/ApplySheet';
 import { ShiftCard } from '@/components/shifts/ShiftCard';
 import { upcomingWeek } from '@/lib/roster';
 import { startKakaoLogin } from '@/lib/kakao-login';
@@ -25,8 +27,10 @@ vi.mock('@/components/shifts/ApplySheet', () => ({ ApplySheet: () => null }));
 vi.mock('@/components/shifts/FacilitySheet', () => ({ FacilitySheet: () => null }));
 vi.mock('@/components/BackButton', () => ({ BackButton: () => null }));
 const listPublic = vi.hoisted(() => vi.fn());
+const getUser = vi.hoisted(() => vi.fn().mockResolvedValue({ data: { user: null } }));
+const from = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase', () => ({ supabase: {
-  auth: { getUser: async () => ({ data: { user: null } }) },
+  auth: { getUser }, from,
   rpc: listPublic,
 } }));
 
@@ -152,6 +156,25 @@ describe('근무표와 목록', () => {
     expect(listPublic).toHaveBeenCalledWith('list_public_shifts', { p_limit: 100 });
   }
 
+  it('약사가 홈에서 직군 무관 09시 공고를 보면 카드와 상세 모두 오전으로 표시한다', async () => {
+    getUser.mockResolvedValueOnce({ data: { user: { id: 'user' } } });
+    const worker = { id: 'worker', role: 'pharmacist' };
+    from.mockImplementationOnce(() => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: worker }) }) }),
+    })).mockImplementationOnce(() => ({
+      select: () => ({ eq: () => ({ in: async () => ({ data: [] }) }) }),
+    }));
+    listPublic.mockResolvedValueOnce({ data: [{ ...a, start_time: '09:00', required_role: 'any' }] });
+    const home = () => render(() => HomeShiftPicks({}));
+    home();
+    effects.forEach(run => run());
+    await new Promise(resolve => setImmediate(resolve));
+    const card = home().find(e => e.type === ShiftCard)!;
+    expect(card.props.slotName).toBe('오전');
+    card.props.onApply(); // 상세 시트만 연다.
+    expect(home().find(e => e.type === ApplySheet)?.props.slotName).toBe('오전');
+  });
+
   it('선택 동작이 없는 표는 공고·확정·지원 상태를 읽을 수 있고 버튼은 없다', () => {
     const cells = {
       [`${a.shift_date}|D`]: { count: 1 },
@@ -161,8 +184,8 @@ describe('근무표와 목록', () => {
     const html = renderToStaticMarkup(React.createElement(WeekRoster, { week, cells }));
     expect(html).not.toContain('<button');
     expect(html).toContain(`${week[1].weekday} D 근무 1건`);
-    expect(html).toContain(`${week[1].weekday} E 확정 근무`);
-    expect(html).toContain(`${week[1].weekday} N 지원 중`);
+    expect(html).toContain(`${week[1].weekday} E 채용 확정`);
+    expect(html).toContain(`${week[1].weekday} N 사업장 확인 중`);
   });
 
   it('선택한 칸의 마지막 공고가 사라지면 즉시 다른 날짜를 보이고 예전 선택은 되살리지 않는다', async () => {
@@ -178,7 +201,7 @@ describe('근무표와 목록', () => {
     expect(html).not.toContain('aria-pressed="true"');
     expect(html.match(/<button\b/g)).toHaveLength(1);
     expect(html.match(/근무 없음/g)).toHaveLength(20);
-    expect(html).toContain(`${week[1].weekday} D 근무 없음`);
+    expect(html).toContain(`${week[1].weekday} 데이 근무 없음`);
     await reload(a, b);
     expect(cards()).toEqual(['A', 'B']);
   });

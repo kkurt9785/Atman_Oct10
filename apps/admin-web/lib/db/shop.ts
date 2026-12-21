@@ -10,7 +10,8 @@ export type ShopInfo = {
   mode: FacilityMode;
   employeeCount: number | null;
   plan: 'bundle' | 'gig' | 'hr' | 'free' | 'gigworker_trial';
-  is5Plus: boolean;
+  // DB 생성 열 facilities.is_5plus 그대로(빈칸 = 5인 이상, H10). 다시 물어도 값이 없으면 null — false 로 바꾸지 않는다.
+  is5Plus: boolean | null;
   isDemo: boolean;
   approvedAt: string | null;       // NULL = 셀프 등록 후 잇닿 승인 대기
   registrationSource: string;
@@ -32,7 +33,8 @@ export const getShop = cache(async (): Promise<ShopInfo | null> => {
     .eq('id', facilityId)
     .single();
 
-  const f = facilityRes.data;
+  // 조회 실패는 빈 사업장(빈칸 = 5인 이상)과 구별한다 — 값을 지어내지 않고 null 을 돌려준다.
+  const f = facilityRes.error ? null : facilityRes.data;
   if (!f) return null;
 
   return {
@@ -41,7 +43,8 @@ export const getShop = cache(async (): Promise<ShopInfo | null> => {
     mode: facilityModeOf(f),
     employeeCount: f.employee_count ?? null,
     plan: (f.plan_code as ShopInfo['plan']) ?? 'free',
-    is5Plus: f.is_5plus ?? false,
+    // 5인 판정은 DB 생성 열 하나다(H10). 앱은 판정하지 않는다.
+    is5Plus: typeof f.is_5plus === 'boolean' ? f.is_5plus : await refetchIsFivePlus(sb, facilityId),
     isDemo: f.is_demo ?? false,
     approvedAt: f.approved_at ?? null,
     registrationSource: f.registration_source ?? 'invite',
@@ -51,3 +54,10 @@ export const getShop = cache(async (): Promise<ShopInfo | null> => {
     businessStatusDetail: f.business_status_detail ?? null,
   };
 });
+
+// 응답에 생성값이 빠졌으면 DB 에 한 번 더 묻는다. 그래도 없으면 null(모름) — 5인 미만(false)으로 꾸미지 않는다.
+async function refetchIsFivePlus(sb: NonNullable<ReturnType<typeof adminClient>>, facilityId: string): Promise<boolean | null> {
+  const { data, error } = await sb.from('facilities').select('is_5plus').eq('id', facilityId).maybeSingle();
+  if (error || !data || typeof data.is_5plus !== 'boolean') return null;
+  return data.is_5plus;
+}

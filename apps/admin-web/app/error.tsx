@@ -11,7 +11,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
         <button onClick={reset} className="mt-5 h-11 px-6 rounded-xl bg-primary text-white text-label font-bold">
           다시 시도
         </button>
-      <a href="/timesheet" className="mt-3 flex min-h-11 items-center justify-center text-sm font-bold text-primary underline">처음 화면으로</a>
+      <a href="/" className="mt-3 flex min-h-11 items-center justify-center text-sm font-bold text-primary underline">처음 화면으로</a>
       </div>
     </main>
   );

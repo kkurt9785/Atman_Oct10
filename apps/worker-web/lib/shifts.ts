@@ -31,7 +31,7 @@ export async function applyToShift(shiftId: string): Promise<ApplyShiftResult> {
 
   const { data, error } = await supabase.rpc('apply_to_shift', { p_shift_id: shiftId });
   if (error || typeof data !== 'string') {
-    const message = error?.message?.replace(/^.*?: /, '') ?? '지원 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.';
+    const message = error?.message?.replace(/^.*?: /, '').replaceAll('시프트', '근무') ?? '지원 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.';
     return { ok: false, reason: classify(message), message };
   }
   void nudgeAdminDispatch();
@@ -51,6 +51,6 @@ export async function respondToInvitation(applicationId: string, accept: boolean
     p_application_id: applicationId,
     p_accept: accept,
   });
-  if (error) return { ok: false, message: error.message.replace(/^.*?: /, '') || undefined };
+  if (error) return { ok: false, message: error.message.replace(/^.*?: /, '').replaceAll('시프트', '근무') || undefined };
   return { ok: data === true };
 }

@@ -62,7 +62,7 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
                 : 'bg-white text-line';
         // 확정 칸은 ●만(그 시간엔 더 갈 수 없다). 지원 중이어도 같은 시간대에 갈 수 있는 근무 수는 숨기지 않는다.
         const label = confirmed ? '●' : applied ? (count > 0 ? `○+${count}` : '○') : count > 0 ? `+${count}` : '·';
-        const aria = `${day.weekday} ${slotName ?? slot} ${confirmed ? '확정 근무' : applied ? `지원 중${count > 0 ? ` · 갈 수 있는 근무 ${count}건` : ''}` : count > 0 ? `근무 ${count}건` : '근무 없음'}`;
+        const aria = `${day.weekday} ${slotName ?? slot} ${confirmed ? '채용 확정' : applied ? `사업장 확인 중${count > 0 ? ` · 갈 수 있는 근무 ${count}건` : ''}` : count > 0 ? `근무 ${count}건` : '근무 없음'}`;
         const tile = (
           <span aria-hidden="true" className={`flex min-w-0 flex-1 items-center justify-center rounded-[10px] ${applied && count > 0 ? 'text-[11px] tracking-tight' : 'text-[12px]'} font-extrabold ${tone} ${(confirmed || applied) && isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bg' : ''} ${day.isToday && !isSelected && !confirmed ? 'ring-1 ring-primary/30' : ''}`}>
             {label}

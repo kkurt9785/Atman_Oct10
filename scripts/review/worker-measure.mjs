@@ -133,13 +133,13 @@ async function flowMedical(run){
   const homeFlow=(await homePicks.count())>0;
   // 공고 카드는 상세만 연다. 시트의 실제 지원 버튼을 누르지 않는다.
   const detailCta='공고 상세';
-  const detailButtons=scope=>scope.getByRole('button',{name:detailCta,exact:true});
+  const detailButtons=scope=>scope.getByRole('button',{name:new RegExp(`^${detailCta}(?:\\s*·|$)`)});
   const homeApply=detailButtons(homePicks);
   const homeApplyButtons=homeFlow?await homeApply.count():0;
   const homeCheckIn=await page.getByRole('group',{name:'오늘 출퇴근'}).getByRole('button',{name:/출근하기|퇴근하기/}).count();
   const homePay=page.getByRole('region',{name:'받을 돈'});
   const homePayShown=(await homePay.count())>0;
-  const homeConfirmButtons=homePayShown?await homePay.getByRole('button',{name:'내 계좌 입금 확인'}).count():0;
+  const homeConfirmButtons=homePayShown?await homePay.getByRole('button',{name:'입금 확인했어요'}).count():0;
   if(homeFlow&&homeApplyButtons>0){
    const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
    await step('find',{page,taps:0,performed:0,cta:detailCta,note:'홈의 나에게 맞는 근무 카드에서 공고 상세 열기 — 근무 찾기 메뉴를 거치지 않음',extra:{applyButtons:homeApplyButtons,repeatHint,navLabels,fromHome:true}});
@@ -165,7 +165,7 @@ async function flowMedical(run){
    await step('my_work',{page,taps:0,performed:0,note:homeCheckIn?'홈의 오늘 출퇴근 버튼(실측) — 내 근무로 가지 않음':'홈의 오늘 출퇴근 묶음은 오늘 확정된 공고 근무가 있을 때만 보임(이번 시연 계정엔 없음) — 코드 기준 0(WorkAgenda shiftTarget)',extra:{checkInVisible:homeCheckIn,fromHome:true}});
    run.flows.medical.push({step:'check_in',path:'/home',taps:2,performed:0,basis:'코드 기준',note:'홈 오늘 출퇴근의 출근하기 1 + 첫 위치 권한 허용 1(사업장 설정이 GPS·QR이면). 근무 시작 1시간 전~후만 가능'});
    run.flows.medical.push({step:'check_out',path:'/home',taps:1,performed:0,basis:'코드 기준',note:'같은 자리의 퇴근하기 1. 조기 퇴근이면 사장님 승인 대기'});
-   await step('pay',{page,taps:1,performed:0,note:homeConfirmButtons?'홈 받을 돈 카드의 내 계좌 입금 확인 1(보임·누르지 않음)':homePayShown?'홈 받을 돈 카드는 보이나 지급 완료 건이 없어 입금 확인 버튼이 아직 없음 — 코드 기준 1':'시연 계정에 받을 돈이 없어 홈 카드가 안 보임 — 코드 기준 1(HomePayCard)',extra:{confirmButtons:homeConfirmButtons,homePayShown,foldClosed:false,fromHome:true}});
+   await step('pay',{page,taps:1,performed:0,note:homeConfirmButtons?'홈 받을 돈 카드의 입금 확인했어요 1(보임·누르지 않음)':homePayShown?'홈 받을 돈 카드는 보이나 지급 완료 건이 없어 입금 확인 버튼이 아직 없음 — 코드 기준 1':'시연 계정에 받을 돈이 없어 홈 카드가 안 보임 — 코드 기준 1(HomePayCard)',extra:{confirmButtons:homeConfirmButtons,homePayShown,foldClosed:false,fromHome:true}});
   }else{
     ms=await timed(async()=>{await page.getByRole('navigation').getByRole('link',{name:'내 근무'}).click();await page.getByRole('heading',{name:'내 근무'}).waitFor({timeout:30000});await settle(page);});
     const checkInVisible=await page.getByRole('button',{name:/출근하기/}).count();

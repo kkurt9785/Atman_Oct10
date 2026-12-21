@@ -48,7 +48,7 @@ const dayLabel = (date: string) => new Intl.DateTimeFormat('ko-KR', { month: 'nu
 
 const NOTICE: Record<string, string> = {
   template_saved: '반복 일정을 저장했어요.',
-  generated: '반복 근무를 생성했어요. 공고 목록에서 확인하세요.',
+  generated: '반복 근무를 생성했어요. 공고 목록에서 확인할 수 있어요.',
   urgent_sent: '긴급 알림을 보냈어요.',
   replacement_filled: '대체 근무자가 이미 확정됐어요.',
   template_off: '반복 일정 사용을 중지했어요.',
@@ -121,7 +121,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       <div className="mt-3 mb-5 px-1">
         <p className="text-label font-bold text-primary">인력 운영</p>
         <h1 className="text-display font-extrabold text-ink mt-1">이번 달 인력 운영</h1>
-        <p className="text-label text-sub mt-2">반복 일정과 놓치기 쉬운 업무를 한곳에서 확인하세요.</p>
+        <p className="text-label text-sub mt-2">반복 일정과 놓치기 쉬운 업무를 한곳에서 확인할 수 있어요.</p>
       </div>
 
 
@@ -269,7 +269,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       {hasOperations && (<>
       <Fold id="templates" eyebrow="최대 8주 한 번에 생성" title="반복 근무 일정" open={opened === 'templates'} badge={templates.length > 0 ? `${templates.length}개` : '없음'}>
       {templates.length === 0 ? (
-        <Card className="py-8 text-center mb-4"><p className="text-body font-bold">저장된 반복 일정이 없어요</p><p className="text-label text-sub mt-1">매주 반복되는 일정을 먼저 저장하세요. 요일·시간·직군을 정해두면 몇 주치 공고를 한 번에 만들 수 있어요.</p></Card>
+        <Card className="py-8 text-center mb-4"><p className="text-body font-bold">저장된 반복 일정이 없어요</p><p className="text-label text-sub mt-1">매주 반복되는 일정을 먼저 저장해 주세요. 요일·시간·직군을 정해두면 몇 주치 공고를 한 번에 만들 수 있어요.</p></Card>
       ) : (
         <div className="space-y-3 mb-5">
           {templates.map((template) => (

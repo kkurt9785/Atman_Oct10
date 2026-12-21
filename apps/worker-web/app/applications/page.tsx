@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BankNudge } from '@/components/settings/BankAccountRow';
+import { AGENDA_STATUS } from '@/lib/work-agenda';
 import { WorkAgenda } from '@/components/worker/WorkAgenda';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -52,12 +53,12 @@ const STATUS_CONFIG: Record<ApplicationStatus, { label: string; description: str
     className: 'bg-amber-100 text-amber-700',
   },
   applied: {
-    label: '사업장 확인 중',
+    label: AGENDA_STATUS.pending,
     description: '지원이 접수됐고 사업장에서 확인하고 있어요.',
     className: 'bg-primary/10 text-primary',
   },
   accepted: {
-    label: '채용 확정',
+    label: AGENDA_STATUS.confirmed,
     description: '사업장이 수락했어요. 근무 당일 출근하기를 눌러 주세요.',
     className: 'bg-[#E5FAF4] text-success',
   },
@@ -96,7 +97,7 @@ function stepState(app: Application, step: 'applied' | 'accepted' | 'work') {
 function StatusSteps({ app }: { app: Application }) {
   const steps = [
     { key: 'applied' as const, label: '지원함' },
-    { key: 'accepted' as const, label: '채용 확정' },
+    { key: 'accepted' as const, label: AGENDA_STATUS.confirmed },
     { key: 'work' as const, label: app.checked_in_at ? '근무 중' : isEndedWithoutRecord(app) ? '기록 없음' : '출근 예정' },
   ];
 
@@ -288,7 +289,7 @@ function ApplicationCard({
       {app.status === 'invited' && !shiftCancelled && (
         <div className="grid grid-cols-2 gap-2 mt-3">
           <button onClick={() => onInvitation(app.id, false)} className="h-12 rounded-xl border border-line text-[14px] font-bold text-sub">이번에는 어려워요</button>
-          <button onClick={() => onInvitation(app.id, true)} className="h-12 rounded-xl bg-primary text-white text-[14px] font-extrabold">{app.confirm_on_accept ? '맡을게요 · 바로 확정' : '근무 요청 수락'}</button>
+          <button onClick={() => onInvitation(app.id, true)} className="h-12 rounded-xl bg-primary text-white text-[14px] font-extrabold">{app.confirm_on_accept ? '맡을게요 · 바로 확정' : '이 근무에 지원하기'}</button>
         </div>
       )}
 
@@ -556,7 +557,7 @@ export default function ApplicationsPage() {
       <BankNudge show={apps.some((app) => app.status === 'accepted' || app.status === 'completed')} />
 
       {apps.length>0&&<div className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm">
-        {([['active','진행 중',activityCounts.active],['accepted','확정 근무',activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
+        {([['active','진행 중',activityCounts.active],['accepted',AGENDA_STATUS.confirmed,activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
       </div>}
 
       {covers === null && apps.some(app => app.status === 'accepted' || app.status === 'cancelled') && (

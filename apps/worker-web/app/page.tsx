@@ -12,7 +12,7 @@ import { DEMO_LOGIN_ENABLED, MEDICAL_DEMOS, openDemoSession } from '@/lib/demo-s
 import { InviteLinkPaste } from '@/components/invite/InviteLinkPaste';
 import { BusinessInfo } from '@/components/legal/BusinessInfo';
 
-// 첫 화면은 가입 버튼 하나. 두 쓰임새(근무 찾기 = 병원·약국 직군, 초대 근무 = 단기·행사 근무) 카드는 누르면 그 시연이 바로 열린다.
+// 첫 화면은 가입 버튼 하나. 두 쓰임새(공고 근무 = 병원·약국 직군, 초대 근무 = 단기·행사 근무) 카드는 누르면 그 시연이 바로 열린다.
 // 시연 로그인이 꺼진 배포에서는 카드가 설명만 남는다.
 
 function RootInner() {
@@ -61,7 +61,7 @@ function RootInner() {
     }
   }
 
-  // 로그인 뒤 어느 화면으로 갈지는 데이터가 정한다(초대 근무만 있으면 초대 근무, 아니면 근무 찾기)
+  // 로그인 뒤 어느 화면으로 갈지는 데이터가 정한다(초대 근무만 있으면 초대 근무, 아니면 공고 근무)
   function startLogin() {
     rememberWorkerShell('medical');
     startKakaoLogin();
@@ -81,14 +81,14 @@ function RootInner() {
       {/* 두 쓰임새는 같은 앱의 기능이다 — 고르게 하지 않고, 눌러서 써 보게 한다 */}
       <ul className="mt-8 [@media(max-height:700px)]:mt-5 space-y-2" aria-label="잇닿 근무자 앱으로 할 수 있는 일">
         <li className="rounded-2xl bg-bg">
-          <FeatureCard icon={SEARCH_ICON} title="근무 찾기" tag="병원·의원·약국 직군" desc="한 번 등록, 병원·의원·약국 근무 알림" />
+          <FeatureCard icon={SEARCH_ICON} title="공고 근무" tag="병원·의원·약국 직군" desc="한 번 등록, 병원·의원·약국 근무 알림" />
           {/* 직군을 누르면 바로 그 시연 — 펼치기 없이 한 번에 */}
           {DEMO_LOGIN_ENABLED && <div className="-mt-1 px-4 pb-4">
             <div className="grid grid-cols-4 gap-1.5">
               {MEDICAL_DEMOS.map((demo) => (
                 <button key={demo.email} type="button" disabled={Boolean(demoLoading)} onClick={() => void tryDemo({ email: demo.email })}
-                  className="min-h-11 rounded-lg border border-line bg-white text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
-                  {demoLoading === demo.email ? '여는 중' : demo.short}
+                  className="min-h-11 min-w-0 whitespace-normal rounded-lg border border-line bg-white px-1 py-1 text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
+                  {demoLoading === demo.email ? '여는 중' : demo.role}
                 </button>
               ))}
             </div>

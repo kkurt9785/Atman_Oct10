@@ -16,6 +16,9 @@ import { PayPeriodPanel } from './PayPeriodPanel';
 import type { PayoutStatement } from '@/lib/pay-statement';
 import { payoutBlocker, resolvePayUntil, todayKST, untilLabel } from '@/lib/gig-pay-period';
 import { maskedAccount } from '@/lib/gig-shared-bank';
+import { loadPayoutBoard, payoutRetryHref } from '@/lib/gig-pay-load';
+import { PayoutLoadError } from './PayoutLoadError';
+import { workCheckNotes, workChecks } from '@/lib/gig-pay-checks';
 
 const PAY: Record<string, string> = { hourly: '시급', daily: '일급', monthly: '월급' };
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
@@ -35,7 +38,17 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
   // 정산 기간 끝(?until=). 기본 오늘 — 그날까지 퇴근·승인이 끝난 근무만 금액에 넣는다.
   const today = todayKST();
   const until = resolvePayUntil(typeof params.until === 'string' ? params.until : undefined, today);
-  const allWorkers = await getGigPayoutBoard(context.accessToken, until);
+  const pageHead = <>
+    <ManageBackLink href={shop.mode === 'gig' ? '/' : '/staff?view=contract'} label={shop.mode === 'gig' ? '오늘' : '직원 관리'} />
+    <div className="mt-3 mb-4 px-1"><p className="text-label font-bold text-primary">근무 끝나면 바로, 또는 날짜를 정해서</p><h1 className="text-display font-extrabold text-ink">지급 관리</h1><p className="mt-1 text-label leading-5 text-sub">완료된 출퇴근 기록으로 금액을 계산해요. 송금은 사장님이 직접 하고, 여기서 기록하면 근무자 앱에서 지급 내역을 확인할 수 있어요.</p></div>
+  </>;
+  // 조회가 실패하면 전역 오류 화면 대신 이 화면 안에서 안내한다 — 금액·지급 기록 버튼은 그리지 않는다(깎기2 7번)
+  const loaded = await loadPayoutBoard(() => getGigPayoutBoard(context.accessToken, until));
+  if (!loaded.ok) return <main className="px-4 pb-28">
+    {pageHead}
+    <PayoutLoadError retryHref={payoutRetryHref(params)} homeLabel={shop.mode === 'gig' ? '오늘로 가기' : '처음 화면으로'} />
+  </main>;
+  const allWorkers = loaded.rows;
   const query = (typeof params.q === 'string' ? params.q : '').trim().slice(0, 100);
   const board = allWorkers.filter(row => (!params.staff || row.staffId === params.staff) && (!query || row.name.includes(query)));
   const untilParam: Record<string, string> = until === today ? {} : { until };
@@ -48,6 +61,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
   const requestedPage = /^\d{1,6}$/.test(params.page ?? '') ? Number(params.page) : 1;
   const unpaidTotal = board.reduce((sum, row) => sum + (row.rateReviewCount ? 0 : row.unpaidAmount), 0);
   const rateReviewCount = board.reduce((sum, row) => sum + row.rateReviewCount, 0);
+  const checkNotes = workCheckNotes(board);
   // 지급 한 건을 '왜 이 금액인지'까지 보여 주고 공유하는 명세 — 근무자 앱과 같은 문장
   const toStatement = (p: { calculationItems?: PayItem[]; name: string; periodStart: string; periodEnd: string; workedDays: number; workedMinutes: number; payBasis: string; payRate: number; amount: number; withholdingAmount: number; netAmount: number; status: 'scheduled' | 'paid' | 'cancelled'; payAt: string | null; paidAt: string | null }): PayoutStatement => ({
     facilityName: shop.name, workerName: p.name, periodStart: p.periodStart, periodEnd: p.periodEnd, workedDays: p.workedDays, workedMinutes: p.workedMinutes,
@@ -62,8 +76,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
   const resetHref = until === today ? '/gig-pay' : `/gig-pay?${new URLSearchParams(untilParam).toString()}`;
 
   return <main className="px-4 pb-28">
-    <ManageBackLink href={shop.mode === 'gig' ? '/' : '/staff?view=contract'} label={shop.mode === 'gig' ? '오늘' : '직원 관리'} />
-    <div className="mt-3 mb-4 px-1"><p className="text-label font-bold text-primary">근무 끝나면 바로, 또는 날짜를 정해서</p><h1 className="text-display font-extrabold text-ink">지급 관리</h1><p className="mt-1 text-label leading-5 text-sub">완료된 출퇴근 기록으로 금액을 계산해요. 송금은 사장님이 직접 하고, 여기서 기록하면 근무자 앱에서 지급 내역을 확인할 수 있어요.</p></div>
+    {pageHead}
 
     {!query && !params.staff && <MonthSheetPanel facility={shop.name} initialMonth={today.slice(0, 7)}
       {...buildGigMonths(allPaid, today.slice(0, 7))} />}
@@ -83,6 +96,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
     {allWorkers.length > 0 && <PayPeriodPanel today={today} until={until} keep={keep} showBulk={!query && !params.staff} items={bulkItems} excluded={bulkExcluded} openNames={openNames} />}
 
     <p className="mt-3 rounded-xl bg-amber-50 p-3 text-[0.75rem] leading-5 text-amber-800">지급액에서는 근태 내역에 적힌 휴게시간만 빼요. 근무를 만들 때 정한 휴게시간은 자동으로 빠지지 않아요. 지급 전에 실제로 쉰 시간을 확인하고, 다르면 <Link href="/attendance-history" className="font-bold underline">근태 내역에서 수정</Link>해 주세요.</p>
+    {checkNotes.length > 0 && <div className="mt-3 rounded-xl bg-amber-50 p-3 text-[0.75rem] leading-5 text-amber-800"><p className="font-extrabold">지급 전에 확인할 근무 · 해당 근무자 카드에 건수를 달았어요</p><ul className="mt-1 list-disc space-y-1 pl-4">{checkNotes.map(note => <li key={note}>{note}</li>)}</ul><Link href="/attendance-history" className="inline-flex min-h-11 items-center font-bold underline">근태 내역에서 확인</Link></div>}
     <h2 className="mt-6 px-1 text-[0.9375rem] font-extrabold text-ink">근무자별 지급</h2>
     {board.length === 0 && <div className="mt-3 rounded-2xl bg-white p-8 text-center text-label text-sub">{allWorkers.length ? '검색 조건에 맞는 근무자가 없어요. ' : '등록된 근무자가 없어요. '}<Link href="/staff?view=contract&entry=gigworker" className="font-bold text-primary">근무자 등록 →</Link></div>}
     <div className="mt-3 space-y-3">
@@ -95,11 +109,8 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
           <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[0.75rem] text-sub">{row.unpaidDays > 0 ? `${row.unpaidSince} ~ ${row.unpaidUntil} · ${row.unpaidDays}일 · ${hours(row.unpaidMinutes)}${row.unpaidBreakMinutes > 0 ? ` · 휴게 ${row.unpaidBreakMinutes}분 차감` : ''}${row.payBasis === 'hourly' && row.unpaidScheduledMinutes ? ` · 원래 예정 ${hours(row.unpaidScheduledMinutes)}` : ''}` : until < today ? `${untilLabel(until, today)}까지 지급할 근무가 없어요` : '마지막 지급 이후 완료된 근무가 없어요'}</p>
           {row.unpaidItems.length > 0 && !row.rateReviewCount && <div className="mt-2 space-y-1 text-[0.75rem] text-sub">{row.unpaidItems.map((item, index) => <p key={index}>{payItemLabel(item)} = {won(item.amount)}</p>)}</div>}
           {row.unresolvedWork.length > 0 && <details className="mt-3 rounded-xl bg-amber-50 p-3" open><summary className="min-h-11 cursor-pointer text-sm font-bold text-amber-800">급여 기준 확인이 필요한 근무 {row.unresolvedWork.length}건</summary>{row.unresolvedWork.map(work => work.confirmable ? <AttendanceTermsForm key={work.id} attendanceId={work.id} workDate={work.workDate} assignmentId={work.assignmentId} assignments={row.assignments} /> : <p key={work.id} className="mt-2 text-xs text-sub">{work.workDate} 월급 기준의 근무는 별도 급여 검토가 필요해요.</p>)}</details>}
-          {/* 금액은 실제 출퇴근 시각 기준 — 예정보다 길게 찍혔거나 긴 근무인데 휴게 기록이 없으면 지급 전에 한 번 보게 한다(2026-11-11 단기 근로 QA) */}
-          {row.payBasis === 'hourly' && row.unpaidOverScheduleRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">예정보다 30분 넘게 길게 찍힌 근무가 {row.unpaidOverScheduleRows}건 있어요. 금액은 실제 출퇴근 시각으로 계산해요. 더 일한 게 아니라면 시각을 고쳐 주세요. <Link href="/attendance-history" className="underline">근태 내역에서 확인</Link></p>}
-          {row.payBasis === 'hourly' && row.unpaidNoBreakRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">4시간 이상인데 휴게 기록이 없는 근무가 {row.unpaidNoBreakRows}건 있어요. 쉬는 시간이 있었다면 <Link href="/attendance-history" className="underline">근태 내역에서 휴게를 넣어</Link> 주세요. 넣지 않으면 그 시간도 지급액에 들어가요.</p>}
-          {/* 0분·몇 초짜리 완료 기록도 일급은 1일로 센다 — 금액 규칙은 그대로 두고 지급 전에 한 번 보게 한다(2026-12-20 QA A-11) */}
-          {row.unpaidShortRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">출근~퇴근이 30분이 안 되는 짧은 근무가 {row.unpaidShortRows}건 있어요.{row.unpaidShortDailyRows > 0 ? ` 이 가운데 일급으로 계산하는 ${row.unpaidShortDailyRows}건은 짧아도 1일로 계산해요.` : ''} 잘못 찍힌 기록이면 지급 전에 <Link href="/attendance-history" className="underline">근태 내역에서 확인</Link>해 주세요.</p>}
+          {/* 근태 확인 꼬리표(깎기2 9번) — 설명은 위 '지급 전에 확인할 근무'에 한 번만. 조건·건수는 lib/gig-pay-checks.ts(예전 카드 문구와 같은 조건). 반려 1회: 짧은 이름 + 꼬리표 전체가 근태 내역 링크라 여러 종류여도 한 줄 */}
+          {workChecks(row).length > 0 && <Link href="/attendance-history" className="mt-2 flex min-h-9 items-center gap-1 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700"><span className="sr-only">근태 내역에서 확인할 근무: </span><span className="min-w-0">{workChecks(row).map(check => check.label).join(' · ')}</span><span aria-hidden="true" className="ml-auto shrink-0">›</span></Link>}
           {row.openToday && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 완료되지 않은 근무가 있어요. 퇴근·승인 완료 뒤 지급하면 해당 근무도 포함돼요.</p>}
           {row.weekHourlyRate != null && row.weekMinutes >= WEEKLY_HOLIDAY_MIN_MINUTES && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[0.75rem] leading-5 text-sub">이번 주 기록 {hours(row.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(weeklyHolidayPay(row.weekMinutes, row.weekHourlyRate))}</b>. 계약한 시간·개근 여부에 따라 실제 대상과 금액이 달라요. 위 지급액에는 들어 있지 않아요. 확인한 뒤 따로 이체해 주세요.</p>}
           {row.accountNumber && <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2"><p className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-emerald-700">근무자가 전달한 지급 계좌</p><p className="mt-1 select-all text-[0.875rem] font-extrabold text-ink">{row.bankName} {row.accountNumber}</p><p className="mt-0.5 text-[0.6875rem] text-sub">예금주 {row.accountHolderName}</p></div>}

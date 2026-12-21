@@ -78,14 +78,14 @@ export function hasMedicalContext(kinds: string[], role: string | null | undefin
 
 // 셸 이름(스위치·배지에 보이는 글자). 의료 셸은 같은 화면 묶음이지만 얼굴이 둘이다:
 //   · 직원으로 연결된 사람(staffFirst) → '내 직장' — 출퇴근·휴가·급여가 먼저고 근무 찾기는 접어 둔다 (2026-11-10 치과 QA P1-12)
-//   · 그 밖의 사람 → '근무 찾기' (지금까지와 같다)
+//   · 그 밖의 사람 → '공고 근무' (목록을 여는 메뉴는 '근무 찾기')
 // 새 모드를 따로 만들지 않고 이 이름 하나로 갈린다. 화면은 loadWorkerShellContext().staffFirst 를 본다.
 export type WorkerShellCopy = { label: string; detail: string };
 export function workerShellCopy(shell: WorkerShell, staffFirst = false): WorkerShellCopy {
   if (shell === 'gig') return { label: '초대 근무', detail: '초대받은 근무 · 출퇴근' };
   return staffFirst
     ? { label: '내 직장', detail: '출퇴근 · 휴가 · 급여' }
-    : { label: '근무 찾기', detail: '병원·약국 공고 · 지원 · 출퇴근' };
+    : { label: '공고 근무', detail: '병원·약국 공고 · 지원 · 출퇴근' };
 }
 
 export function getGigworkerModePreference() {

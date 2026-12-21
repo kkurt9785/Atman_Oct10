@@ -1,17 +1,16 @@
-import { slotOf, SLOT_NAME, PHARMACY_SLOT_NAME } from './roster';
+import { slotOf, slotNamesForRole } from './roster';
 import { isOpenAttendance } from './workplace-selection';
 import { staffHoursOn, type WeekdayHours } from './staff-hours';
 
 // 종류는 코드로, 문구는 표시용으로 — 문구를 바꿔도 분기가 깨지지 않게
 export type AgendaKind = 'staff' | 'pending' | 'invited' | 'confirmed' | 'active' | 'done' | 'missed';
-export const AGENDA_STATUS: Record<AgendaKind, string> = { staff: '계약 기준 예정', pending: '지원 대기', invited: '수락 요청', confirmed: '확정', active: '근무 중', done: '완료', missed: '기록 없음' };
+export const AGENDA_STATUS: Record<AgendaKind, string> = { staff: '계약 기준 예정', pending: '사업장 확인 중', invited: '수락 요청', confirmed: '채용 확정', active: '근무 중', done: '완료', missed: '기록 없음' };
 export const isPendingKind = (kind: AgendaKind) => kind === 'pending' || kind === 'invited';
 export type AgendaItem = { id: string; date: string; start: string; end: string | null; facility: string; kind: AgendaKind; status: string; href: string; active?: boolean; slot?: string };
 
 // 시간대 이름 — 간호사는 데이·이브닝·나이트, 약국 직군은 오전·오후·야간 (근무표 용어 규칙)
 export function slotLabel(start: string, role?: string | null) {
-  const slot = slotOf(start);
-  return role === 'pharmacist' || role === 'pharmacy_staff' ? PHARMACY_SLOT_NAME[slot] : SLOT_NAME[slot];
+  return slotNamesForRole(role)[slotOf(start)];
 }
 export type StaffPlan = { id: string; contract_start: string | null; contract_end: string | null; work_weekdays: number[]; default_start_time: string; default_end_time: string; weekday_hours?: WeekdayHours | null; facilities: { name: string } | { name: string }[] | null };
 type StaffAttendance = {
@@ -57,6 +56,13 @@ export function agendaAttendanceHref(target: AgendaItem | undefined) {
 export function sortAgenda(items: AgendaItem[]) {
   return [...items].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`) || a.id.localeCompare(b.id));
 }
+// 정렬된 일정 중 홈 출퇴근 카드에 없는 다음 근무만 고른다. 퇴근 직후의 완료 건도 제외한다.
+export function compactAgenda(items: AgendaItem[], shiftTargetId?: string) {
+  const next = items.find(item => item.id !== shiftTargetId &&
+    (item.kind === 'confirmed' || item.kind === 'staff' || item.kind === 'active'));
+  return next ? [next] : [];
+}
+
 // 직원 일정은 계약 요일대로 매일 같은 카드가 생긴다(한 달이면 스무 장 남짓). 가까운 7일만 카드로 펼치고
 // 그 뒤의 직원 예정은 접어 둔다. 지원·확정 같은 공고 근무는 눌러서 할 일이 있으니 날짜와 상관없이 늘 펼친다.
 export function splitAgendaByNearness<T extends Pick<AgendaItem, 'date' | 'kind'>>(items: T[], today: string, nearDays = 7) {

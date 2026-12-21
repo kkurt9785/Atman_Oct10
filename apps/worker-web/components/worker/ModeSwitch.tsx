@@ -8,9 +8,9 @@ import { loadWorkerShellContext, rememberWorkerShell, workerShellCopy, WORKER_SH
 // 병원·약국 ↔ 긱 근무 전환은 이 스위치 하나. 두 홈의 같은 자리(맨 위)에 같은 모양으로 둔다.
 //   · 두 모드를 다 쓰면: 누르면 바로 전환
 //   · 반대쪽 모드가 아직 없으면: 무엇을 하면 열리는지 안내(직군 등록 / 초대 링크)
-//   · 시연 계정이면: 반대쪽 시연을 앱 안에서 바로 연다 — 초대 근무는 바로, 근무 찾기는 직군만 고르고
+//   · 시연 계정이면: 반대쪽 시연을 앱 안에서 바로 연다 — 초대 근무는 바로, 공고 근무는 직군만 고르고
 //     (진행자용 /demo·/gig/demo 안내 페이지로 보내지 않는다. 가입·처음 화면은 화면 아래 시연 띠 DemoBar)
-//   · 직원으로 연결된 사람에게 의료 쪽 이름은 '근무 찾기'가 아니라 '내 직장'이다 — 이름은 lib/worker-mode.ts workerShellCopy 가 정한다
+//   · 직원으로 연결된 사람에게 의료 쪽 이름은 '공고 근무'가 아니라 '내 직장'이다 — 이름은 lib/worker-mode.ts workerShellCopy 가 정한다
 
 export function ModeSwitch({ current }: { current: WorkerShell }) {
   const router = useRouter();
@@ -80,7 +80,7 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
       {demoRoles && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setDemoRoles(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="demo-roles-title" className="w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6" onClick={(event) => event.stopPropagation()}>
-            <p className="text-[12px] font-extrabold text-primary">근무 찾기 시연</p>
+            <p className="text-[12px] font-extrabold text-primary">공고 근무 시연</p>
             <h2 id="demo-roles-title" className="mt-1 text-[20px] font-extrabold text-ink">어떤 직군으로 볼까요?</h2>
             <p className="mt-2 text-[14px] leading-6 text-sub">고른 직군의 근무표와 근처 공고로 바로 열려요.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -102,9 +102,9 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
           <div className="w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6" onClick={(event) => event.stopPropagation()}>
             {sheet === 'medical' ? (
               <>
-                <p className="text-[12px] font-extrabold text-primary">근무 찾기</p>
-                <h2 className="mt-1 text-[20px] font-extrabold text-ink">근무 찾기도 시작해 볼까요?</h2>
-                <p className="mt-2 text-[14px] leading-6 text-sub">직군(간호사·간호조무사·약사·약국 사무직)만 등록하면 근처 병원·약국 공고를 보고 바로 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
+                <p className="text-[12px] font-extrabold text-primary">공고 근무</p>
+                <h2 className="mt-1 text-[20px] font-extrabold text-ink">공고 근무도 시작해 볼까요?</h2>
+                <p className="mt-2 text-[14px] leading-6 text-sub">직군({MEDICAL_DEMOS.map(demo => demo.role).join('·')})만 등록하면 근처 병원·약국 공고를 보고 바로 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
                 <button type="button" onClick={startMedicalRegistration} className="mt-5 h-12 w-full rounded-btn bg-primary text-[15px] font-extrabold text-white">직군 등록하기</button>
               </>
             ) : (

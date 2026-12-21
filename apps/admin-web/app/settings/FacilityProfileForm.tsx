@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition, useState } from 'react';
+import { useEffect, useTransition, useState } from 'react';
 import { saveFacilityProfileResult, registerWorkplaceNetworkResult, clearWorkplaceNetworksResult, type FacilityProfile } from '@/lib/actions/facility';
 
 function Toggle({ name, label, defaultChecked }: { name: string; label: string; defaultChecked: boolean }) {
@@ -26,7 +26,11 @@ function Toggle({ name, label, defaultChecked }: { name: string; label: string; 
   );
 }
 
-// part: 설정 목록에서 '사업장 소개·규모' / '출퇴근 인증 규칙' 중 하나만 보여 준다. 저장은 한 폼이라 숨긴 칸도 그대로 함께 보낸다(값이 지워지지 않게).
+// part: 설정 목록에서 '사업장 소개·규모' / '출퇴근 인증 규칙' 중 하나만 보여 준다.
+// H10: 보이는 칸만 그리고 보낸다(숨긴 칸을 함께 보내지 않는다). save_part 로 DB RPC(save_facility_settings)가 그 화면의 칸만 쓴다 —
+// 먼저 열어 둔 출퇴근 화면이 다른 관리자가 나중에 입력한 상시 근로자 수를 옛 값(빈칸·4명)으로 덮지 않게 한다. 소개·규모 화면은
+// 연 때의 판 번호(expected_profile_revision)를 함께 보내, 그사이 다른 화면이 저장했으면 DB 가 덮지 않고 거절한다.
+// 모든 폼은 화면을 연 사업장(expected_facility_id)도 보낸다 — 다른 사업장으로 바꾼 뒤의 옛 화면은 서버가 거절한다.
 export function FacilityProfileForm({ profile,facilityType,part }: { profile: FacilityProfile | null; facilityType:string; part?: 'profile'|'attendance' }) {
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
@@ -35,6 +39,8 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
   const [allowedIps, setAllowedIps] = useState<string[]>(profile?.allowed_ips ?? []);
   const [netMessage, setNetMessage] = useState('');
   const [attendanceMode, setAttendanceMode] = useState(profile?.attendance_mode ?? 'gps_or_qr');
+  const [revision, setRevision] = useState(profile == null ? '' : String(profile.profile_revision));
+  useEffect(() => { setRevision(profile == null ? '' : String(profile.profile_revision)); }, [profile]);
 
   function handleRegisterNetwork() {
     setNetMessage('');
@@ -68,36 +74,48 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
     startTransition(async () => {
       const result = await saveFacilityProfileResult(formData).catch(() => null);
       if (!result?.ok) { setError(result?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+      // 같은 화면에서 다시 저장할 때 방금 저장한 판이 '연 때의 판'이 된다
+      if (part !== 'attendance') setRevision(String(result.data.profileRevision));
       setSaved(true);
     });
   }
 
   return (
     <form onSubmit={handleSubmit} className="px-4 pb-8">
+      <input type="hidden" name="save_part" value={part ?? 'all'} />
+      {/* 이 화면을 연 사업장 — 그사이 다른 사업장으로 바꿨으면 서버가 저장하지 않는다(판 번호는 사업장마다 0 에서 시작) */}
+      <input type="hidden" name="expected_facility_id" value={profile?.facility_id ?? ''} />
       {!part&&<div className="pt-8 pb-4 px-1">
         <h1 className="text-[1.5rem] font-extrabold text-ink">{facilityWord} 프로필</h1>
-        <p className="text-[0.8125rem] text-sub mt-1">총원과 운영 기준을 입력하면 인력 공백을 먼저 보여드려요</p>
+        <p className="text-[0.8125rem] text-sub mt-1">상시 근로자 수와 운영 기준을 입력하면 인력 공백을 먼저 보여드려요</p>
       </div>}
-      <div className={part==='attendance'?'hidden':''}>
+      {part!=='attendance'&&<div>
+      <input type="hidden" name="expected_profile_revision" value={revision} />
 
       {/* 기본 정보 */}
       <section className="bg-white rounded-2xl p-5 mb-4">
         <p className="text-[0.8125rem] font-bold text-sub mb-4">기본 정보</p>
 
         <div className="mb-4">
-          <label className="block text-[0.8125rem] text-sub mb-1.5">상시 근로자 수</label>
+          <label htmlFor="employee_count" className="block text-[0.8125rem] text-sub mb-1.5">상시 근로자 수 <span className="text-primary">· 필수</span></label>
+          {/* 필수 검사는 서버가 한다(브라우저 required 를 쓰지 않는다 — 시연 사업장에서 '시연에서는 저장되지 않아요' 안내가 먼저 보이게) */}
           <input
+            id="employee_count"
             type="number"
             name="employee_count"
+            aria-required="true"
+            aria-describedby="employee_count_help"
             defaultValue={profile?.employee_count ?? ''}
             placeholder={isPharmacy ? '예: 5' : '예: 18'}
             min={0}
             max={10000}
             className="w-full border border-line rounded-xl px-4 py-3 text-[0.9375rem] outline-none focus:border-primary"
           />
-          <p className="mt-1.5 text-[0.6875rem] leading-5 text-tertiary">
-            {/* 이 값으로 5인 이상(is_5plus)을 정한다 — 비우면 5인 미만으로 계산돼 가산이 빠진다(2026-12-20 QA A-02, 계산 규칙은 H10 결정 대기) */}
-            5인 이상이면 공고 정산에 야간·연장·휴일 가산을 계산해요. 비워 두면 5인 미만으로 봐요.{isGig?'':' 등록 직원 수와 비교해 부족 인원과 요금제 한도도 계산해요.'}
+          <p id="employee_count_help" className="mt-1.5 text-[0.6875rem] leading-5 text-tertiary">
+            {/* 이 값으로 DB 가 5인 이상(is_5plus)을 정한다 — 아직 입력하지 않은 사업장은 5인 이상으로 본다(H10, 20261222230000) */}
+            5인 이상이면 공고 정산에 야간·연장·휴일 가산을 계산해요. 입력 전에는 5인 이상으로 보고 가산해요.
+            {' '}최근 1개월 동안 날마다 일한 사람 수의 합(연인원)을 그 기간의 가동 일수로 나눈 값이에요. 단시간·기간제 등 고용 형태와 상관없이 모두 세고(공고로 온 근무자 포함) 파견 근로자는 빼요. 평균이 5명보다 적어도 5명 미만인 날이 그 기간의 절반에 못 미치면 5인 이상이라 5 이상으로 입력해 주세요(근로기준법 시행령 제7조의2).
+            {isGig?'':' 등록 직원 수와 비교해 부족 인원과 요금제 한도도 계산해요.'}
           </p>
         </div>
 
@@ -164,17 +182,17 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
           className="w-full border border-line rounded-xl px-4 py-3 text-[0.9375rem] outline-none focus:border-primary resize-none"
         />
       </section>
-      </div>
+      </div>}
 
-      <div className={part==='profile'?'hidden':''}>
+      {part!=='profile'&&<div>
       <section id="attendance-auth" className="scroll-mt-20 bg-white rounded-2xl p-5 mb-6">
         <p className="text-[0.8125rem] font-bold text-sub mb-1">출퇴근 인증</p>
-        <p className="text-[0.75rem] text-tertiary mb-4">실내 GPS 오차를 고려해 {facilityWord} 환경에 맞게 선택하세요.</p>
+        <p className="text-[0.75rem] text-tertiary mb-4">실내 GPS 오차를 고려해 {facilityWord} 환경에 맞게 선택해 주세요.</p>
         <input type="hidden" name="attendance_mode" value={attendanceMode}/>
         <fieldset className="mb-4 space-y-2"><legend className="mb-2 text-sm font-bold">인증 방식</legend>
           {([
             ['gps_or_qr','간편 인증','위치 또는 등록 네트워크로 확인하고, 어려우면 동적 QR로 보완해요.'],
-            ['gps_qr','강화 인증','위치와 동적 QR이 모두 필요해요. 실내 GPS 수신 상태를 먼저 확인하세요.'],
+            ['gps_qr','강화 인증','위치와 동적 QR이 모두 필요해요. 실내 GPS 수신 상태를 먼저 확인해 주세요.'],
             ['admin','관리자 처리','직원이 앱에서 직접 기록하지 않고 관리자가 근무를 확인해 기록해요.'],
           ] as const).map(([value,title,description])=><label key={value} className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${attendanceMode===value?'border-primary bg-primary/5':'border-line'}`}><input type="radio" name="attendance_preset" value={value} checked={attendanceMode===value} onChange={()=>setAttendanceMode(value)} className="mt-1 h-4 w-4 shrink-0"/><span><b className="block text-sm">{title}</b><span className="mt-1 block text-xs leading-5 text-sub">{description}</span></span></label>)}
         </fieldset>
@@ -210,7 +228,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
 
         <div className="mt-5 border-t border-line pt-4">
           <p className="text-[0.8125rem] font-bold text-ink">{facilityWord} 네트워크 인증</p>
-          <p className="text-[0.75rem] text-tertiary mt-1 leading-5">{facilityWord} Wi-Fi에 연결한 뒤 등록하세요. Wi-Fi 이름이 아닌 공인 IP를 비교해요. 통신사·공유기·VPN 변경 또는 IPv4/IPv6 차이로 인증되지 않으면 다시 등록해 주세요. 간편 인증의 보완 수단 또는 고급 ‘등록 네트워크만’에서 사용하며, 강화 인증을 대신하지 않습니다.</p>
+          <p className="text-[0.75rem] text-tertiary mt-1 leading-5">{facilityWord} Wi-Fi에 연결한 뒤 등록해 주세요. Wi-Fi 이름이 아닌 공인 IP를 비교해요. 통신사·공유기·VPN 변경 또는 IPv4/IPv6 차이로 인증되지 않으면 다시 등록해 주세요. 간편 인증의 보완 수단 또는 고급 ‘등록 네트워크만’에서 사용하며, 강화 인증을 대신하지 않습니다.</p>
           {allowedIps.length > 0 && (
             <p className="mt-2 text-[0.75rem] text-sub">등록된 네트워크 {allowedIps.length}개: {allowedIps.join(', ')}</p>
           )}
@@ -229,7 +247,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
           {netMessage && <p role="status" className="mt-2 text-[0.75rem] text-sub">{netMessage}</p>}
         </div>
       </section>
-      </div>
+      </div>}
 
       {error && <p role="alert" className="text-center text-[0.875rem] text-warn mb-4">{error}</p>}
       {saved && <p role="status" className="text-center text-[0.875rem] text-success mb-4">저장됐어요 ✓</p>}

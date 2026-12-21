@@ -38,10 +38,10 @@ export default async function WorkforcePage() {
       <div className="mt-3 mb-5 px-1">
         <p className="text-label font-bold text-primary">우리 {facilityWord} 근무 이력</p>
         <h1 className="text-display font-extrabold text-ink mt-1">함께한 근무자</h1>
-        <p className="text-label text-sub mt-2 leading-5">근무를 마친 근무자가 자동으로 쌓여요. 공개 공고 없이 검증된 근무자에게 반복근무를 요청할 수 있어요.</p>
+        <p className="text-label text-sub mt-2 leading-5">함께 근무를 마친 사람이 여기에 보여요. 공개 공고 없이도 이 근무자에게 다시 요청할 수 있어요.</p>
       </div>
 
-      {members.some(member => member.credentialStatus === 'unknown') && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-label text-amber-800">서류 상태를 확인하지 못해 반복근무 요청을 잠시 보류했어요. <a href="/workforce" className="font-bold underline">다시 확인하기</a></p>}
+      {members.some(member => member.credentialStatus === 'unknown') && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-label text-amber-800">서류 상태를 확인하지 못해 지금은 근무를 다시 요청할 수 없어요. <a href="/workforce" className="font-bold underline">다시 확인하기</a></p>}
 
       <div className="grid grid-cols-3 gap-2 mb-5">
         <Card className="p-3"><p className="text-[0.6875rem] text-sub">전체</p><p className="text-title font-extrabold mt-1">{members.length}명</p></Card>
@@ -92,7 +92,7 @@ export default async function WorkforcePage() {
                   aria-disabled={member.status !== 'active' || member.credentialBlocked}
                   className={`mt-4 h-11 rounded-xl flex items-center justify-center text-label font-extrabold ${member.status === 'active' && !member.credentialBlocked ? 'bg-primary text-white' : 'bg-line text-sub pointer-events-none'}`}
                 >
-                  {member.credentialStatus === 'unknown' ? '서류 확인 후 요청 가능' : member.credentialBlocked ? '자격 갱신 후 요청 가능' : '반복근무 요청하기'}
+                  {member.credentialStatus === 'unknown' ? '서류 확인 후 요청 가능' : member.credentialBlocked ? '자격 갱신 후 요청 가능' : '다시 요청하기'}
                 </Link>
               </Card>
             );

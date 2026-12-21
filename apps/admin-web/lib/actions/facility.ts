@@ -7,9 +7,14 @@ import { headers } from 'next/headers';
 import { getAdminContext, requireAdminContext, requireAdminSession, setFacilityContextCookie } from '../admin-auth';
 import { issueAdminInvite, readAdminInvite } from '../admin-invite';
 import { adminClient, userClient } from '../supabase';
+import { STALE_FORM_MESSAGE, checkFormFacility, parseEmployeeCount, parseProfileRevision, parseSavePart } from '../facility-headcount';
 
 export type FacilityProfile = {
+  // H10: 이 화면을 연 사업장. 저장 때 숨은 칸으로 돌려보내, 그사이 선택 사업장이 바뀌었으면 저장하지 않는다
+  facility_id: string;
   employee_count: number | null;
+  // H10: 화면을 연 때의 소개 판 번호(facilities.profile_revision). 소개 저장 때 DB 판과 다르면 DB 가 거절한다
+  profile_revision: number;
   bed_count: number | null;
   main_department: string | null;
   has_parking: boolean;
@@ -39,17 +44,20 @@ export async function getFacilityProfile(): Promise<FacilityProfile | null> {
   const sb = adminClient();
   if (!sb) return null;
 
-  const [{ data, error },{data:attendance}] = await Promise.all([sb
+  const [{ data, error },{data:attendance,error:attendanceError}] = await Promise.all([sb
     .from('facilities')
-    .select('employee_count, bed_count, main_department, has_parking, has_meals, has_uniform, emr_system, intro, pharmacy_type, pharmacy_system, average_daily_prescriptions, handover_minutes')
+    .select('employee_count, profile_revision, bed_count, main_department, has_parking, has_meals, has_uniform, emr_system, intro, pharmacy_type, pharmacy_system, average_daily_prescriptions, handover_minutes')
     .eq('id', context.facilityId)
     .single(),sb.from('facility_attendance_settings').select('*').eq('facility_id',context.facilityId).maybeSingle()]);
 
-  if (error) {
-    console.error('[getFacilityProfile]', error);
+  // 조회 실패를 기본값(빈칸·30m)으로 꾸미지 않는다 — 꾸민 값의 폼을 저장하면 실제 설정을 덮는다(H10 U-H7).
+  if (error || !data || attendanceError) {
+    console.error('[getFacilityProfile]', error ?? attendanceError);
     return null;
   }
   return {...data,
+    facility_id:context.facilityId,
+    profile_revision:Number(data.profile_revision??0),
     attendance_mode:attendance?.authentication_mode??'gps_or_qr',
     gps_radius_meters:attendance?.gps_radius_meters??30,
     max_gps_accuracy_meters:attendance?.max_gps_accuracy_meters??80,
@@ -64,95 +72,97 @@ export async function getFacilityProfile(): Promise<FacilityProfile | null> {
   } as FacilityProfile;
 }
 
-export async function saveFacilityProfile(formData: FormData) {
+type SaveFacilitySettingsResult = {
+  ok: boolean; demo?: boolean; message?: string;
+  profile_revision?: number; employee_count?: number | null; is_5plus?: boolean;
+};
+
+// H10: 세 폼(소개 / 출퇴근 / 통합)의 쓰기는 DB RPC public.save_facility_settings 하나에서 한 트랜잭션으로 한다.
+// 앱은 직접 UPDATE·UPSERT 하지 않는다. 권한·시연·저장 구분·인원 필수·판 번호 비교·감사 기록은 DB 가 다시 확인한다.
+export async function saveFacilityProfile(formData: FormData): Promise<{ profileRevision: number }> {
   const context = await requireAdminContext(['owner', 'operator', 'super']);
+  // 시연 사업장은 칸 검사·다른 조회보다 먼저 막는다 — 시연 방문자는 입력 오류가 아니라 '시연에서는 저장되지 않아요' 안내를 본다.
   await assertNotDemoFacility(context.facilityId);
-  const sb = adminClient();
-  if (!sb) throw new Error('서버 설정을 확인해 주세요.');
 
-  const bedRaw = String(formData.get('bed_count') ?? '').trim();
-  const bedCount = bedRaw ? Number.parseInt(bedRaw, 10) : null;
-  if (bedCount !== null && (!Number.isInteger(bedCount) || bedCount < 0 || bedCount > 10000)) {
-    throw new Error('병상 수를 다시 확인해 주세요.');
-  }
-  const employeeRaw = String(formData.get('employee_count') ?? '').trim();
-  const employeeCount = employeeRaw ? Number.parseInt(employeeRaw, 10) : null;
-  if (employeeCount !== null && (!Number.isInteger(employeeCount) || employeeCount < 0 || employeeCount > 10000)) {
-    throw new Error('사업장 총원을 다시 확인해 주세요.');
-  }
+  // 저장 구분이 없거나(1판 화면 — 숨은 칸의 옛 상시 근로자 수·소개까지 보냄) 모르는 값이면 아무것도 쓰지 않고 새로 고침을 안내한다.
+  const part = parseSavePart(formData.get('save_part'));
+  if (!part) throw new Error(STALE_FORM_MESSAGE);
+  // 화면을 연 사업장과 지금 저장 대상(선택 쿠키) 사업장이 다르면 저장하지 않는다 — 판 번호는 사업장마다 0 에서 시작하므로
+  // 판 번호만으로는 A 를 연 옛 화면이 B 의 인원·소개를 덮는 것을 못 막는다(조각 1 v1 반려 근거 1). 세 폼 모두 같다.
+  const facilityCheck = checkFormFacility(formData.get('expected_facility_id'), context.facilityId);
+  if (!facilityCheck.ok) throw new Error(facilityCheck.error);
+  const writeProfile = part !== 'attendance';
+  const writeAttendance = part !== 'profile';
 
-  const intro = String(formData.get('intro') ?? '').trim();
-  const prescriptionRaw=String(formData.get('average_daily_prescriptions')??'').trim();
-  const averageDailyPrescriptions=prescriptionRaw?Number.parseInt(prescriptionRaw,10):null;
-  const handoverRaw=String(formData.get('handover_minutes')??'').trim();
-  const handoverMinutes=handoverRaw?Number.parseInt(handoverRaw,10):null;
-  if(averageDailyPrescriptions!==null&&(!Number.isInteger(averageDailyPrescriptions)||averageDailyPrescriptions<0||averageDailyPrescriptions>10000))throw new Error('일평균 처방전 수를 확인해 주세요.');
-  if(handoverMinutes!==null&&(!Number.isInteger(handoverMinutes)||handoverMinutes<0||handoverMinutes>240))throw new Error('인수인계 시간을 확인해 주세요.');
-  const patch = {
-    employee_count: employeeCount,
-    bed_count: bedCount,
-    main_department: String(formData.get('main_department') ?? '').trim().slice(0, 100) || null,
-    has_parking: formData.get('has_parking') === 'on',
-    has_meals: formData.get('has_meals') === 'on',
-    has_uniform: formData.get('has_uniform') === 'on',
-    emr_system: String(formData.get('emr_system') ?? '').trim().slice(0, 100) || null,
-    intro: intro.slice(0, 2000) || null,
-    pharmacy_type:String(formData.get('pharmacy_type')??'').trim().slice(0,50)||null,
-    pharmacy_system:String(formData.get('pharmacy_system')??'').trim().slice(0,100)||null,
-    average_daily_prescriptions:averageDailyPrescriptions,
-    handover_minutes:handoverMinutes,
-    updated_at: new Date().toISOString(),
-  };
-
-  const { error } = await sb.from('facilities').update(patch).eq('id', context.facilityId);
-  if (error) throw new Error(error.message);
-  const mode=String(formData.get('attendance_mode')??'gps_or_qr');
-  const allowedModes=['gps','gps_qr','qr','network','admin','gps_or_qr'];
-  const radius=Number(formData.get('gps_radius_meters')??30);
-  const accuracy=Number(formData.get('max_gps_accuracy_meters')??80);
-  const lateGrace=Number(formData.get('late_grace_minutes')??20);
-  const earlyGrace=Number(formData.get('early_leave_grace_minutes')??10);
-  if(!allowedModes.includes(mode)||![10,20,30,50,100,200].includes(radius)||accuracy<10||accuracy>500){
-    throw new Error('근태 인증 설정을 다시 확인해 주세요.');
-  }
-  if(!Number.isInteger(lateGrace)||lateGrace<0||lateGrace>120){
-    throw new Error('지각 유예 시간은 0~120분 사이로 입력해 주세요.');
-  }
-  if(!Number.isInteger(earlyGrace)||earlyGrace<0||earlyGrace>120){
-    throw new Error('조퇴 유예 시간은 0~120분 사이로 입력해 주세요.');
-  }
-  if(mode==='network'){
-    const {data:networkSettings}=await sb.from('facility_attendance_settings')
-      .select('allowed_ips').eq('facility_id',context.facilityId).maybeSingle();
-    if(!(networkSettings?.allowed_ips?.length)){
-      throw new Error('사업장 Wi-Fi 인증을 선택하려면 먼저 현재 네트워크를 등록해 주세요.');
+  let profile: Record<string, unknown> | null = null;
+  let expectedRevision: number | null = null;
+  if (writeProfile) {
+    const revision = parseProfileRevision(formData.get('expected_profile_revision'));
+    if (!revision.ok) throw new Error(revision.error);
+    expectedRevision = revision.value;
+    // 상시 근로자 수는 필수(H10 ①) — 클라이언트가 보낸 필수 표시와 상관없이 서버가 늘 검사한다(DB 도 다시 검사).
+    const employee = parseEmployeeCount(formData.get('employee_count'));
+    if (!employee.ok) throw new Error(employee.error);
+    const bedRaw = String(formData.get('bed_count') ?? '').trim();
+    const bedCount = bedRaw ? Number.parseInt(bedRaw, 10) : null;
+    if (bedCount !== null && (!Number.isInteger(bedCount) || bedCount < 0 || bedCount > 10000)) {
+      throw new Error('병상 수를 다시 확인해 주세요.');
     }
+    const prescriptionRaw=String(formData.get('average_daily_prescriptions')??'').trim();
+    const averageDailyPrescriptions=prescriptionRaw?Number.parseInt(prescriptionRaw,10):null;
+    const handoverRaw=String(formData.get('handover_minutes')??'').trim();
+    const handoverMinutes=handoverRaw?Number.parseInt(handoverRaw,10):null;
+    if(averageDailyPrescriptions!==null&&(!Number.isInteger(averageDailyPrescriptions)||averageDailyPrescriptions<0||averageDailyPrescriptions>10000))throw new Error('일평균 처방전 수를 확인해 주세요.');
+    if(handoverMinutes!==null&&(!Number.isInteger(handoverMinutes)||handoverMinutes<0||handoverMinutes>240))throw new Error('인수인계 시간을 확인해 주세요.');
+    profile = {
+      employee_count: employee.value,
+      bed_count: bedCount,
+      main_department: String(formData.get('main_department') ?? ''),
+      has_parking: formData.get('has_parking') === 'on',
+      has_meals: formData.get('has_meals') === 'on',
+      has_uniform: formData.get('has_uniform') === 'on',
+      emr_system: String(formData.get('emr_system') ?? ''),
+      intro: String(formData.get('intro') ?? ''),
+      pharmacy_type: String(formData.get('pharmacy_type') ?? ''),
+      pharmacy_system: String(formData.get('pharmacy_system') ?? ''),
+      average_daily_prescriptions: averageDailyPrescriptions,
+      handover_minutes: handoverMinutes,
+    };
   }
-  const attendancePatch={
-    facility_id:context.facilityId,authentication_mode:mode,gps_radius_meters:radius,
-    max_gps_accuracy_meters:accuracy,qr_fallback_enabled:formData.get('qr_fallback_enabled')==='on',
-    check_in_before_minutes:Number(formData.get('check_in_before_minutes')??60),
-    check_in_after_minutes:Number(formData.get('check_in_after_minutes')??60),
-    check_out_before_minutes:Number(formData.get('check_out_before_minutes')??60),
-    check_out_after_minutes:Number(formData.get('check_out_after_minutes')??120),
-    late_grace_minutes:lateGrace,
-    early_leave_grace_minutes:earlyGrace,
-    updated_by:context.user.id,updated_at:new Date().toISOString(),
-  };
-  const {error:attendanceError}=await sb.from('facility_attendance_settings').upsert(attendancePatch,{onConflict:'facility_id'});
-  if(attendanceError)throw new Error(attendanceError.message);
 
-  const { error: auditError } = await sb.from('audit_logs').insert({
-    actor_type: 'admin',
-    actor_id: context.user.id,
-    action: 'facility.profile.update',
-    entity_type: 'facility',
-    entity_id: context.facilityId,
-    after_data: patch,
+  let attendance: Record<string, unknown> | null = null;
+  if (writeAttendance) {
+    const num = (key: string, fallback: number) => Number(formData.get(key) ?? fallback);
+    attendance = {
+      authentication_mode: String(formData.get('attendance_mode') ?? 'gps_or_qr'),
+      gps_radius_meters: num('gps_radius_meters', 30),
+      max_gps_accuracy_meters: num('max_gps_accuracy_meters', 80),
+      qr_fallback_enabled: formData.get('qr_fallback_enabled') === 'on',
+      check_in_before_minutes: num('check_in_before_minutes', 60),
+      check_in_after_minutes: num('check_in_after_minutes', 60),
+      check_out_before_minutes: num('check_out_before_minutes', 60),
+      check_out_after_minutes: num('check_out_after_minutes', 120),
+      late_grace_minutes: num('late_grace_minutes', 20),
+      early_leave_grace_minutes: num('early_leave_grace_minutes', 10),
+    };
+  }
+
+  const session = await requireAdminSession();
+  const sb = userClient(session.accessToken);
+  if (!sb) throw new Error('서버 설정을 확인해 주세요.');
+  const { data, error } = await sb.rpc('save_facility_settings', {
+    p_facility_id: context.facilityId,
+    p_save_part: part,
+    p_expected_profile_revision: expectedRevision,
+    p_profile: profile,
+    p_attendance: attendance,
   });
-  if (auditError) console.error('[saveFacilityProfile] audit log failed', auditError);
+  if (error) throw new Error(error.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  const result = data as SaveFacilitySettingsResult | null;
+  if (!result?.ok) throw new Error(result?.message ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
 
   revalidatePath('/settings');
+  return { profileRevision: Number(result.profile_revision ?? expectedRevision ?? 0) };
 }
 
 const MAX_WORKPLACE_IPS = 5;

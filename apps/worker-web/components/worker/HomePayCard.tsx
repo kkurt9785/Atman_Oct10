@@ -7,7 +7,7 @@ import { getMyWorkerId, loadMyPayTotals, type MyPayTotals } from '@/lib/my-pay';
 import { supabase } from '@/lib/supabase';
 
 // 받을 돈을 홈 맨 위 가까이에 — 접힌 '지원·근무 상세 내역'과 '급여 지급 현황 →'을 지나지 않는다(2026-12-09, 지급 확인 3 → 1).
-// 사업장이 지급 완료로 바꾼 건은 여기서 바로 '내 계좌 입금 확인'(한 번). 금액 문의·확인 요청·계산 근거는 지급 현황(/earnings)에 그대로 있다.
+// 사업장이 지급 완료로 바꾼 건은 여기서 바로 '입금 확인했어요'(한 번). 금액 문의·확인 요청·계산 근거는 지급 현황(/earnings)에 그대로 있다.
 // 받을 돈이 없으면 아무것도 그리지 않는다.
 // 합계·건수·지급일은 본인 지급 전체의 서버 집계(2026-12-21, 2판 01) — 예전엔 본인 조건 없이 최근 50건만 받아 더해
 // 관리자 겸직자에게 남의 지급이 섞이고 51건째부터 예정액이 빠졌다. 아래 목록은 본인의 입금 확인할 건(paid) 최근 2건만 읽는다.
@@ -96,7 +96,7 @@ export function HomePayCard() {
         <p className="shrink-0 text-base font-extrabold leading-normal">{won(row.net_amount)}</p>
       </div>
       <p className="mt-1 text-xs leading-relaxed text-sub">사업장이 보냈다고 알려 왔어요. 계좌에 들어왔으면 눌러 주세요.</p>
-      <button type="button" disabled={busyId !== null} onClick={() => void confirm(row.id)} className="mt-2 min-h-11 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-50">{busyId === row.id ? '확인 중…' : '내 계좌 입금 확인'}</button>
+      <button type="button" disabled={busyId !== null} onClick={() => void confirm(row.id)} className="mt-2 min-h-11 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-50">{busyId === row.id ? '확인 중…' : '입금 확인했어요'}</button>
     </div>)}
     {awaitingCount > rows.length && <Link href="/earnings" className="mt-2 flex min-h-11 items-center text-sm font-bold text-primary">입금 확인할 건 {awaitingCount - rows.length}건 더 →</Link>}
     {awaitingCount > 0 && <p className="mt-2 text-xs leading-relaxed text-sub">금액이 다르거나 아직 안 들어왔으면 지급 현황에서 확인 요청을 남겨 주세요.</p>}

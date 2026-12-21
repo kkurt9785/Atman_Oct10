@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { monthText, monthWon, type MonthSheet } from '@/lib/gig-month';
+import { monthSummaryLine, monthText, monthWon, type MonthSheet } from '@/lib/gig-month';
 
 export function MonthSheetPanel({ facility, initialMonth, sheets, undated }: {
   facility: string; initialMonth: string; sheets: MonthSheet[]; undated: number;
@@ -11,7 +11,9 @@ export function MonthSheetPanel({ facility, initialMonth, sheets, undated }: {
   if (!sheet) return null;
   const text = monthText(facility, sheet);
   return <details className="mb-4 rounded-2xl bg-white px-4 shadow-card">
-    <summary className="cursor-pointer py-4 text-sm font-extrabold text-primary">월말 지급 정리 한 장</summary>
+    <summary className="cursor-pointer py-4 text-sm font-extrabold text-primary">월말 지급 정리 한 장
+      <span className={`mt-0.5 block text-xs font-bold ${sheet.count && sheet.missing ? 'text-warn' : 'text-sub'}`}>{monthSummaryLine(sheet, undated)}</span>
+    </summary>
     <div className="space-y-3 pb-4 text-sm text-sub">
       <label className="flex flex-wrap items-center justify-between gap-2 font-bold">이체 완료를 기록한 달
         <select className="min-h-11 rounded-xl border border-line bg-white px-3 text-base" value={sheet.month}

@@ -50,7 +50,7 @@ export function AdminAccessSection({ admins, facilityWord, canInvite = false }: 
   return (
     <section className="mx-4 mt-4 rounded-2xl bg-white p-5">
       <p className="text-[0.8125rem] font-bold text-sub">관리자 권한</p>
-      <p className="mt-1 text-[0.75rem] leading-5 text-tertiary">급여 정보(급여 화면·CSV·홈 인건비)는 {facilityWord} 소유자만 봐요. 함께 운영하는 관리자에게 보여주려면 여기서 허용하세요.</p>
+      <p className="mt-1 text-[0.75rem] leading-5 text-tertiary">급여 정보(급여 화면·CSV·홈 인건비)는 {facilityWord} 소유자만 봐요. 함께 운영하는 관리자에게 보여주려면 여기서 허용해 주세요.</p>
       <div className="mt-3 divide-y divide-line">
         {rows.map((admin) => (
           <div key={admin.userId} className="py-3">

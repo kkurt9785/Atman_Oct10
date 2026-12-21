@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { ApplySheet } from '@/components/shifts/ApplySheet';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
 import { ShiftCard } from '@/components/shifts/ShiftCard';
+import { shiftListPayNotice } from '@/lib/shift-pay-basis';
+import { slotLabel } from '@/lib/work-agenda';
 import { repeatSlot } from '@/lib/repeat-slot';
 import { compareShifts } from '@/lib/shift-discovery';
 import { facilityName, hasStarted } from '@/lib/shift-display';
@@ -21,6 +23,7 @@ type State = 'loading' | 'ready' | 'fallback';
 
 export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
   const [state, setState] = useState<State>('loading');
+  const [workerRole, setWorkerRole] = useState<string | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [repeatId, setRepeatId] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
@@ -57,6 +60,7 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
           .sort((a, b) => compareShifts(a, b, 'date'));
         if (!alive) return;
         const picks = open.slice(0, PICKS);
+        setWorkerRole(worker.role);
         setShifts(picks); setTotal(open.length); setState('ready');
         async function addFlags(ids: string[]) {
           const map = await loadPublicFlags(ids).catch(() => null);
@@ -93,22 +97,25 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
 
   if (state === 'fallback') return <section className="mt-6 rounded-2xl bg-primary/5 p-5"><h2 className="text-lg font-extrabold">나에게 맞는 근무 찾기</h2><p className="mt-2 text-sm leading-6 text-sub">설정한 지역을 함께 보고, 가능한 날짜·거리·시급으로 골라보세요.</p><Link href="/shifts" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-ink font-bold text-white">근무 찾기 →</Link></section>;
 
+  const payNotice = shiftListPayNotice(shifts);
+
   return <section aria-label="나에게 맞는 근무" className="mt-6">
-    <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="mb-2 flex items-center justify-between gap-2">
       <h2 className="text-lg font-extrabold">나에게 맞는 근무</h2>
       {state === 'ready' && total > 0 && <Link href="/shifts" className="flex min-h-11 items-center text-sm font-bold text-primary">{total > shifts.length ? `${total}건 모두 보기 →` : '근무 찾기 →'}</Link>}
     </div>
+    {state === 'ready' && shifts.length > 0 && <p className="mb-3 text-xs leading-normal text-sub">{payNotice.header}</p>}
     {state === 'loading' && <p role="status" className="rounded-2xl bg-white p-5 text-sm text-sub">맞는 근무를 불러오고 있어요…</p>}
     {state === 'ready' && shifts.map(shift => <div key={shift.id}>
       {shift.id === repeatId && <p className="mb-2 text-sm font-bold text-primary">지난 근무와 사업장·직군·시간이 같아요</p>}
-      <ShiftCard shift={shift} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} />
+      <ShiftCard shift={shift} slotName={slotLabel(shift.start_time, workerRole)} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis} />
     </div>)}
     {state === 'ready' && shifts.length === 0 && <div className="rounded-2xl bg-white p-5">
       <p className="font-bold">지금 맞는 근무가 없어요</p>
       <p className="mt-1 text-sm leading-6 text-sub">설정한 지역에 새 공고가 올라오면 여기에 보여요.</p>
       <Link href="/shifts" className="mt-2 flex min-h-11 items-center font-bold text-primary">근무 찾기에서 지역·날짜 바꿔 보기 →</Link>
     </div>}
-    {selected && <ApplySheet shift={selected} onClose={() => setSelected(null)} onApplied={() => handleApplied(selected.id)} />}
+    {selected && <ApplySheet shift={selected} slotName={slotLabel(selected.start_time, workerRole)} onClose={() => setSelected(null)} onApplied={() => handleApplied(selected.id)} />}
     {facilityInfo && <FacilitySheet facilityId={facilityInfo.id} facilityName={facilityInfo.name} shiftId={facilityInfo.shiftId} onClose={() => setFacilityInfo(null)} />}
   </section>;
 }

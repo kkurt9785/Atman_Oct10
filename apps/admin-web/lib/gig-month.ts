@@ -55,3 +55,11 @@ export function monthText(facility: string, sheet: MonthSheet) {
     '은행의 이체 증빙이나 근무일 기준 신고 자료로 쓸 수 없어요.',
   ].join('\n');
 }
+
+/** 접힌 '월말 지급 정리 한 장' 줄 — 펼치지 않고 달·건수·실지급·미입금 응답을 본다(깎기2 9번). 펼친 칸이 합계를 숨기는 조건이면 여기서도 숨긴다. */
+export function monthSummaryLine(sheet: MonthSheet, undated: number) {
+  const parts = [`${sheet.month} 완료 ${sheet.count}건`];
+  if (sheet.count && !undated && !sheet.inconsistent) parts.push(`실지급 ${monthWon(sheet.net)}`);
+  if (sheet.count) parts.push(`미입금 응답 ${sheet.missing}건`);
+  return parts.join(' · ');
+}

@@ -332,8 +332,8 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
       <footer className="px-6 pb-12 pt-2">
         <BusinessInfo className="text-[12px] leading-5 text-sub [word-break:keep-all]" />
         <p className="mt-2 text-[11px] leading-5 text-tertiary">
-          잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공하며, 특정 구인자와 구직자를
-          직접 연결·추천하지 않으며 채용 성사에 연동된 수수료를 받지 않습니다.
+          잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공해요. 특정 구인자와 구직자를
+          직접 연결하거나 특정 상대를 권하지 않으며, 채용 성사에 따른 수수료를 받지 않아요.
         </p>
       </footer>
     </main></DemoSelectionProvider>
