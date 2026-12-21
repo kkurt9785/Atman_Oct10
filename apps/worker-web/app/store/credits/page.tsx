@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { BackButton } from '@/components/BackButton';
 import { StaffPayEstimate } from '@/components/worker/StaffPayEstimate';
 import { useStaffFirst } from '@/lib/use-staff-first';
+import { watchWorkerAccount, workerAccount, workerQuery, type WorkerRead } from '@/lib/worker-account';
+import { isSamePaymentListOwner, loadMyPaymentPage, loadMyPayTotals, type MyPayTotals, type PaymentListOwner } from '@/lib/my-pay';
 
 type PaymentRow = {
   id: string;
@@ -33,6 +35,10 @@ const STATUS: Record<string, { label: string; style: string }> = {
   cancelled: { label: '취소', style: 'bg-slate-100 text-slate-500' },
 };
 
+// 목록은 본인 지급을 최근순으로 한 쪽씩 — 합계는 목록과 따로 본인 전체를 서버에서 센다(2026-12-21, 2판 01)
+const LIST_PAGE = 100;
+const PAYMENT_FIELDS = 'id,shift_id,wage_calculation_id,gross_amount,net_amount,deduction_status,due_date,status,created_at,dispute_reason,shifts(shift_date,start_time,end_time,facilities(name)),shift_attendances(application_id)';
+
 function won(value: number) { return `₩${Math.round(value).toLocaleString('ko-KR')}`; }
 function attendanceApplicationId(value: PaymentRow['shift_attendances']) {
   const attendance = Array.isArray(value) ? value[0] : value;
@@ -42,6 +48,12 @@ function attendanceApplicationId(value: PaymentRow['shift_attendances']) {
 export default function EarningsPage() {
   const router = useRouter();
   const [rows, setRows] = useState<PaymentRow[]>([]);
+  const [totals, setTotals] = useState<MyPayTotals | null>(null);
+  // 목록의 주인(이 목록을 읽은 계정·근무자 id)과 읽기 순번 — 계정이 바뀌거나 다시 읽으면 순번이 올라가 늦게 온 이전 응답을 버린다(2판 01c)
+  const [owner, setOwner] = useState<(PaymentListOwner & { read: WorkerRead }) | null>(null);
+  const loadSeq = useRef(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   // 카드마다 '인정 시간 × 시급 (+가산)' — 금액만 있어 근무자가 검산할 수 없었다(2026-12-08 QA2). 못 읽어도 화면은 그대로
   const [breakdown, setBreakdown] = useState<Record<string, { minutes: number; rate: number | null; extra: number }>>({});
   const [loading, setLoading] = useState(true);
@@ -54,31 +66,93 @@ export default function EarningsPage() {
   // 직원으로 연결된 사람은 이번 달 예상 급여가 먼저고, 공고 근무 지급은 그 아래 — 받은 적 없으면 0원 칸을 내세우지 않는다
   const staffFirst = useStaffFirst() === true;
 
-  const load = useCallback(async () => {
+  // 목록·합계·계산 근거를 모두 비운다 — 계정이 바뀌면 이전 사람의 내역과 금액이 한 순간도 남지 않게
+  const clearList = useCallback(() => {
+    loadSeq.current += 1;
+    setOwner(null);
+    setRows([]); setTotals(null); setBreakdown({}); setHasMore(false); setLoadingMore(false);
+    setDisputeTarget(null); setDisputeReason(''); setConfirmedId(null); setActionError(''); setBusyId(null);
     setLoading(true); setLoadError('');
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.replace('/'); return; }
-    const { data, error: queryError } = await supabase
-      .from('wage_payment_instructions')
-      .select('id,shift_id,wage_calculation_id,gross_amount,net_amount,deduction_status,due_date,status,created_at,dispute_reason,shifts(shift_date,start_time,end_time,facilities(name)),shift_attendances(application_id)')
-      .order('created_at', { ascending: false });
-    if (queryError) setLoadError('지급 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
-    const loaded = (data ?? []) as unknown as PaymentRow[];
-    setRows(loaded);
-    setLoading(false);
-    void loadBreakdown(loaded);
-  }, [router]);
+  }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setLoading(true); setLoadError('');
+    // 본인 지급만 — 사업장 관리자를 겸하는 계정에도 그 사업장 직원의 지급이 섞이지 않는다(RLS 는 그대로, 조건을 한 번 더).
+    // 지금 로그인한 사람을 이 자리에서 다시 확인해 그 사람의 worker_id 로 읽는다
+    try {
+      const read = await workerAccount(supabase).begin();
+      if (!read?.current() || seq !== loadSeq.current) return;
+      if (!read.user) { router.replace('/'); return; }
+      const page = await loadMyPaymentPage<PaymentRow>(supabase, PAYMENT_FIELDS, 0, LIST_PAGE, read);
+      if (!read.current() || seq !== loadSeq.current) return;
+      if (page.error) throw page.error;
+      if (!page.userId) { router.replace('/'); return; }
+      if (!page.workerId) {
+        clearList();
+        setLoading(false);
+        return;
+      }
+      const sum = await loadMyPayTotals(supabase, page.workerId, undefined, read);
+      if (!read.current() || seq !== loadSeq.current) return;
+      setOwner({ userId: page.userId, workerId: page.workerId, read });
+      setRows(page.rows);
+      setTotals(sum);
+      setBreakdown({});
+      setHasMore(page.rows.length === LIST_PAGE);
+      setLoading(false);
+      void loadBreakdown(page.rows, page.workerId, seq, read);
+    } catch {
+      if (seq !== loadSeq.current) return;
+      // 집계에 실패하면 일부만 더하거나 이전 금액을 보여 주지 않는다.
+      clearList();
+      setLoadError('지급 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setLoading(false);
+    }
+  }, [clearList, router]);
 
-  async function loadBreakdown(loaded: PaymentRow[]) {
+  async function loadMore() {
+    // 버튼이 그려졌을 때의 목록·계정을 함께 사용한다. 이전 버튼의 콜백이 새 목록을 덮지 못하게 한다.
+    if (!owner?.read.current() || loadingMore) return;
+    const seq = loadSeq.current;
+    const { read } = owner;
+    setLoadingMore(true);
+    try {
+      if (!await read.check() || seq !== loadSeq.current) return;
+      const page = await loadMyPaymentPage<PaymentRow>(supabase, PAYMENT_FIELDS, rows.length, LIST_PAGE, read);
+      if (!read.current() || seq !== loadSeq.current) return;
+      if (!isSamePaymentListOwner(owner, page)) {
+        clearList();
+        if (page.userId) void load(); else router.replace('/');
+        return;
+      }
+      if (page.error) throw page.error;
+      const seen = new Set(rows.map((row) => row.id));
+      const merged = [...rows, ...page.rows.filter((row) => !seen.has(row.id))];
+      setRows(merged);
+      setHasMore(page.rows.length === LIST_PAGE);
+      void loadBreakdown(merged, owner.workerId, seq, read);
+    } catch {
+      if (seq === loadSeq.current) setActionError('이전 지급 내역을 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      if (seq === loadSeq.current) setLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    const stop = watchWorkerAccount(supabase, clearList, load);
+    void load();
+    return () => { stop(); loadSeq.current++; };
+  }, [clearList, load]);
+
+  async function loadBreakdown(loaded: PaymentRow[], me: string, seq: number, read: WorkerRead) {
     const calcIds = [...new Set(loaded.map((row) => row.wage_calculation_id).filter((id): id is string => Boolean(id)))];
     const shiftIds = [...new Set(loaded.map((row) => row.shift_id).filter((id): id is string => Boolean(id)))];
     if (!calcIds.length) return;
     try {
       const [calcs, rates] = await Promise.all([
-        supabase.from('wage_calculations').select('id,worked_minutes,overtime_premium,night_premium,holiday_premium').in('id', calcIds),
-        shiftIds.length ? supabase.from('shifts').select('id,hourly_wage').in('id', shiftIds) : Promise.resolve({ data: [] as Array<{ id: string; hourly_wage: number | null }> }),
+        workerQuery(read, supabase.from('wage_calculations').select('id,worked_minutes,overtime_premium,night_premium,holiday_premium').eq('worker_id', me).in('id', calcIds)),
+        shiftIds.length ? workerQuery(read, supabase.from('shifts').select('id,hourly_wage').in('id', shiftIds)) : Promise.resolve({ data: [] as Array<{ id: string; hourly_wage: number | null }> }),
       ]);
       const calcMap = new Map(((calcs.data ?? []) as Array<{ id: string; worked_minutes: number; overtime_premium: number | null; night_premium: number | null; holiday_premium: number | null }>).map((row) => [row.id, row]));
       const rateMap = new Map(((rates.data ?? []) as Array<{ id: string; hourly_wage: number | null }>).map((row) => [row.id, row.hourly_wage]));
@@ -92,16 +166,18 @@ export default function EarningsPage() {
           extra: (Number(calc.overtime_premium) || 0) + (Number(calc.night_premium) || 0) + (Number(calc.holiday_premium) || 0),
         };
       }
-      setBreakdown(next);
+      if (read.current() && seq === loadSeq.current) setBreakdown(next);
     } catch { /* 계산 근거를 못 읽어도 금액 카드는 그대로 보인다 */ }
   }
 
   async function act(id: string, action: 'confirm' | 'dispute', reason: string | null = null) {
     if (action === 'dispute' && (!reason || reason.trim().length < 5)) return;
+    const seq = loadSeq.current;
     setBusyId(id); setActionError('');
     const { error: actionError } = await supabase.rpc('update_wage_payment_status', {
       p_instruction_id: id, p_action: action, p_payment_reference: null, p_dispute_reason: reason,
     });
+    if (seq !== loadSeq.current) return;
     if (actionError) setActionError(actionError.message.replace(/^.*: /, ''));
     else {
       if(action==='confirm')setConfirmedId(id);
@@ -110,8 +186,9 @@ export default function EarningsPage() {
     setBusyId(null);
   }
 
-  const pending = rows.filter((row) => ['draft','approved','exported'].includes(row.status)).reduce((sum, row) => sum + row.net_amount, 0);
-  const paid = rows.filter((row) => ['paid','worker_confirmed'].includes(row.status)).reduce((sum, row) => sum + row.net_amount, 0);
+  // 지금 화면 기준 그대로 — 지급 예정 = 검토 전·승인·이체 준비, 지급 완료 = 지급 완료·입금 확인. 목록 쪽수와 상관없이 본인 전체
+  const pending = totals?.upcomingAmount ?? 0;
+  const paid = totals?.completedAmount ?? 0;
 
   // 지급 합계 두 칸은 글자가 커지면 한 줄에 하나씩 놓고 금액은 나누지 않는다.
   return <main className="min-h-screen bg-bg pb-20 [&>section.grid]:grid-cols-[repeat(auto-fit,minmax(min(100%,10em),1fr))] [&>section.grid_p]:overflow-x-auto [&>section.grid_p]:whitespace-nowrap">
@@ -155,7 +232,9 @@ export default function EarningsPage() {
           {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">근무 사업장에 문의</button>}
           {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[11px] text-red-600">요청 내용: {row.dispute_reason}</p>}
         </article>;
-      })}</div>}
+      })}
+      {hasMore && <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 w-full rounded-xl border border-line bg-white text-[13px] font-bold text-sub disabled:opacity-50">{loadingMore ? '불러오는 중...' : '이전 지급 내역 더 보기'}</button>}
+      </div>}
     </section>
     <p className="px-5 mt-5 text-[11px] leading-relaxed text-sub">표시 금액은 사업장의 최종 공제 판단 전 예상액일 수 있어요. 잇닿은 임금을 받거나 대신 지급하지 않아요.</p>
   

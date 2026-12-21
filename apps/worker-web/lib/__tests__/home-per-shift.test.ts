@@ -56,10 +56,11 @@ describe('근무마다 드는 이동 — 홈에서 지원·출퇴근·입금 확
   it('받을 돈: 지급 완료 건은 홈에서 한 번에 입금 확인, 문의·확인 요청은 지급 현황으로', () => {
     expect(pay).toContain("supabase.rpc('update_wage_payment_status', { p_instruction_id: id, p_action: 'confirm'");
     expect(pay).toContain('내 계좌 입금 확인');
-    expect(pay).toContain("row.status === 'paid'");
+    // 입금 확인 목록은 본인의 지급 완료(paid) 건만 읽는다(2026-12-21 2판 01 — 본인 worker_id 조건)
+    expect(pay).toContain(".eq('worker_id', workerId).eq('status', 'paid')");
     expect(pay).toContain('href="/earnings"');
     expect(pay).toContain('aria-label="받을 돈"');
     // 받을 돈이 없으면 홈에 빈 카드를 세우지 않는다
-    expect(pay).toContain('if (!paid.length && !upcoming.length && !confirmed && !error) return null;');
+    expect(pay).toContain('if (!awaitingCount && !upcomingCount && !confirmed && !error) return null;');
   });
 });

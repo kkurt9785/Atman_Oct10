@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { type GigReturn, replyResult, returnCalendar, returnSummary } from '@/lib/gig-return';
+import { workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 
 export function GigReturnCard({ row, reload }: { row: GigReturn; reload: () => void }) {
@@ -65,7 +66,7 @@ export function GigReturnCard({ row, reload }: { row: GigReturn; reload: () => v
   </article>;
 }
 
-export function GigReturnCards() {
+export function GigReturnCards({ read }: { read: WorkerRead }) {
   const [rows, setRows] = useState<GigReturn[]>([]);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -75,13 +76,13 @@ export function GigReturnCards() {
     setRows([]); setError(false);
     void (async () => {
       try {
-        const { data, error } = await supabase.rpc('my_gig_return_shifts');
+        const { data, error } = await workerQuery(read, supabase.rpc('my_gig_return_shifts'));
         if (error || !Array.isArray(data)) throw new Error();
-        if (live) setRows(data as GigReturn[]);
-      } catch { if (live) setError(true); }
+        if (live && read.current()) setRows(data as GigReturn[]);
+      } catch { if (live && read.current()) setError(true); }
     })();
     return () => { live = false; };
-  }, [attempt]);
+  }, [attempt, read]);
   if (error) return <button type="button" className="mt-3 min-h-11 w-full rounded-xl bg-white text-sm text-primary" onClick={reload}>근무 답장을 불러오지 못했어요 · 다시 시도</button>;
   if (!rows.length) return null;
   const cards = rows.map(row => <GigReturnCard key={row.terms.id + ':' + row.terms.revision} row={row} reload={reload} />);

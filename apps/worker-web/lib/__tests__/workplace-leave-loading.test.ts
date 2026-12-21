@@ -1,3 +1,4 @@
+import { workerQuery } from '../worker-account';
 import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers';
 import ts from 'typescript';
@@ -18,7 +19,7 @@ function visit(node: ts.Node) {
 visit(file);
 if (!callback) throw new Error('Workplace leave effect not found');
 const setters = ['setLeaveStaffId', 'setLeaveLoadError', 'setLeaveMinutes', 'setLeaves', 'setCancelTarget'] as const;
-const createEffect = new Function('selectedStaffId', 'supabase', ...setters,
+const createEffect = new Function('selectedStaffId', 'supabase', 'staffRead', 'workerQuery', ...setters,
   ts.transpileModule(`return (${callback});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText,
 ) as (...args: unknown[]) => () => undefined | (() => void);
 
@@ -47,7 +48,7 @@ function transport() {
 type State = { leaveStaffId: string; leaveLoadError: string; leaveMinutes: number; leaves: unknown[]; cancelTarget: string };
 function state(): State { return { leaveStaffId: 'old', leaveLoadError: '', leaveMinutes: 123, leaves: [{ id: 'old' }], cancelTarget: 'old' }; }
 function start(staffId: string, io: ReturnType<typeof transport>, current: State) {
-  return createEffect(staffId, io.client, ...setters.map((name) => {
+  return createEffect(staffId, io.client, { current: () => true, check: async () => true }, workerQuery, ...setters.map((name) => {
     const key = `${name[3].toLowerCase()}${name.slice(4)}` as keyof State;
     return (value: never) => { current[key] = value; };
   }))();

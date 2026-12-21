@@ -57,6 +57,8 @@ export function untilLabel(until: string, today: string) {
 
 export type PayableRow = {
   payBasis: string | null; payRate: number | null; accountNumber: string | null;
+  /** 전달된 계좌를 읽지 못함(복호화 실패) */
+  bankNeedsCheck?: boolean;
   unpaidAmount: number; unpaidDays: number;
   rateReviewCount?: number; unpaidItems?: unknown[];
 };
@@ -67,6 +69,7 @@ export function payoutBlocker(row: PayableRow): string | null {
   if (!row.unpaidItems?.length && (!row.payBasis || !row.payRate)) return '급여 기준 미설정';
   if (!row.unpaidItems?.length && row.payBasis === 'monthly') return '월급 근무자는 따로 검토';
   if (row.unpaidDays <= 0) return '이 기간에 지급할 근무 없음';
+  if (row.bankNeedsCheck) return '계좌 확인 필요';
   if (!row.accountNumber) return '지급 계좌 전달 대기';
   if (row.unpaidAmount <= 0) return '지급액 0원 · 출퇴근·휴게 확인';
   return null;

@@ -6,6 +6,7 @@ import { LinkedNotice } from '@/components/invite/LinkedNotice';
 import { BetaGuide } from '@/components/guide/BetaGuide';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { watchWorkerQuery, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 import { TouchToCheckButton, type AttendanceMode, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
 import { MyAttendanceCalendar } from '@/components/attendance/MyAttendanceCalendar';
@@ -49,6 +50,8 @@ function WorkplaceContent() {
   const requestedFacility=params.get('facility'), requestedStaff=params.get('staffId'), requestedApplication=params.get('applicationId');
   const [loadError,setLoadError]=useState(''), [retry,setRetry]=useState(0);
   const [staffList,setStaffList]=useState<Staff[]>([]);
+  // 직원 ID를 쓰는 하위 조회도 연결을 읽은 계정에 귀속한다.
+  const [staffRead,setStaffRead]=useState<WorkerRead|null>(null);
   const [selectedStaffId,setSelectedStaffId]=useState('');
   const [loading,setLoading]=useState(true);
   const [message,setMessage]=useState('');
@@ -73,11 +76,14 @@ function WorkplaceContent() {
   const [cancelTarget,setCancelTarget]=useState('');
   const [refreshKey,setRefreshKey]=useState(0);
 
-  useEffect(()=>{ let active=true; void (async()=>{
+  useEffect(()=>watchWorkerQuery(supabase, ()=>{
+    setStaffRead(null);setStaffList([]);setSelectedStaffId('');setShiftTarget(null);setAttendance({});setMessage('');
+    setLateLimits({});setWindowSettings({});setAttendanceModes({});setLoading(true);setLoadError('');
+    setLeaveStaffId('');setLeaves([]);setLeaveMinutes(0);setCancelTarget('');setLeaveLoadError('');
+  }, async read=>{
     setLoading(true);setLoadError('');setShiftTarget(null);setAttendance({});
-    try {
     const {data:{user},error:authError}=await supabase.auth.getUser();
-    if(!active)return;
+    if(!await read.check())return;
     if(authError&&authError.name!=='AuthSessionMissingError')throw authError;
     if(!user){
       const query=new URLSearchParams();
@@ -90,22 +96,28 @@ function WorkplaceContent() {
       window.location.href='/';
       return;
     }
-    const readStaff=(fields:string)=>supabase.from('facility_staff').select(fields).neq('status','ended').order('created_at',{ascending:false});
+    if(user.id!==read.user?.id)return;
+    // 근무자 본인 행을 먼저 찾는다 — 직장 연결은 본인 worker_id 로만 읽는다(사업장 관리자를 겸해도 남의 직원 연결이 섞이지 않게, 2026-12-21 2판 01)
+    const {data:worker,error:workerError}=await workerQuery(read, supabase.from('workers').select('id').eq('auth_user_id',user.id).is('deleted_at',null).maybeSingle());
+    if(!read.current())return;
+    if(workerError)throw workerError;
+    const readStaff=(fields:string)=>workerQuery(read, supabase.from('facility_staff').select(fields).eq('worker_id',worker?.id??'00000000-0000-0000-0000-000000000000').neq('status','ended').order('created_at',{ascending:false}));
     // 요일별 근무시간(weekday_hours, 20261110100000) 컬럼이 아직 없는 DB에서도 출퇴근 화면은 열려야 한다
     let {data,error:staffError}=await readStaff(`${STAFF_FIELDS},weekday_hours`);
+    if(!read.current())return;
     if(isMissingColumnError(staffError))({data,error:staffError}=await readStaff(STAFF_FIELDS));
-    if(!active)return;
+    if(!read.current())return;
     if(staffError)throw staffError;
     const linked=((data??[]) as unknown as Array<Staff&{worker_kind?:string|null}>).filter(item=>!isGigLink(item));
     const selectedStaff=selectWorkplaceStaff(linked,requestedFacility,requestedStaff);
     if(requestedStaff&&!selectedStaff)throw new Error('staff unavailable');
-    setStaffList(linked);
+    setStaffRead(read);setStaffList(linked);
     setSelectedStaffId(selectedStaff?.id??'');
     if(linked.length){
       const facilityIds=[...new Set(linked.map(item=>facilityOf(item)?.id).filter(Boolean))] as string[];
-      const {data:settings,error:settingsError}=await supabase.from('facility_attendance_settings').select('facility_id,authentication_mode,check_in_before_minutes,check_in_after_minutes,check_out_before_minutes,check_out_after_minutes').in('facility_id',facilityIds);
-      if(!active)return;
-    if(settingsError)throw settingsError;
+      const {data:settings,error:settingsError}=await workerQuery(read, supabase.from('facility_attendance_settings').select('facility_id,authentication_mode,check_in_before_minutes,check_in_after_minutes,check_out_before_minutes,check_out_after_minutes').in('facility_id',facilityIds));
+      if(!read.current())return;
+      if(settingsError)throw settingsError;
       setAttendanceModes(Object.fromEntries((settings??[]).map(row=>[row.facility_id,row.authentication_mode as AttendanceMode])));
       setLateLimits(current=>({...current,...Object.fromEntries((settings??[]).filter(row=>typeof row.check_in_after_minutes==='number').map(row=>[row.facility_id,row.check_in_after_minutes as number]))}));
       setWindowSettings(Object.fromEntries((settings??[]).map(row=>[row.facility_id,row as AttendanceWindowSettings])));
@@ -114,32 +126,29 @@ function WorkplaceContent() {
       const todayStr=kstNow.toISOString().slice(0,10);
       const fields='staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at,scheduled_start,scheduled_end';
       const [monthly,open]=await Promise.all([
-        supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).gte('work_date',since).order('work_date',{ascending:false}),
-        supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).not('check_in_at','is',null).is('check_out_at',null).order('work_date',{ascending:false}),
+        workerQuery(read, supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).gte('work_date',since).order('work_date',{ascending:false})),
+        workerQuery(read, supabase.from('staff_attendances').select(fields).in('staff_id',linked.map(item=>item.id)).not('check_in_at','is',null).is('check_out_at',null).order('work_date',{ascending:false})),
       ]);
-      if(!active)return;
-    if(monthly.error||open.error)throw monthly.error??open.error;
+      if(!read.current())return;
+      if(monthly.error||open.error)throw monthly.error??open.error;
       setAttendance(currentStaffAttendance((monthly.data??[]) as AttendanceState[],(open.data??[]) as AttendanceState[],todayStr));
     }
     // 단기 근무도 QR 진입 여부와 관계없이 오늘 배정을 불러온다.
     // 그래야 워커가 앱을 직접 열어 GPS/Wi-Fi로 출퇴근할 수 있다.
     const today=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
-    const {data:worker,error:workerError}=await supabase.from('workers').select('id').eq('auth_user_id',user.id).maybeSingle();
-    if(!active)return;
-    if(workerError)throw workerError;
     if(worker){
       // 오늘 확정 근무 + 어제 시작한 야간 근무(아직 퇴근 전) + 오늘 완료한 근무(완료 문구용)
       const yesterday=new Date(Date.now()+9*60*60*1000-24*60*60*1000).toISOString().slice(0,10);
-      const {data:applications,error:applicationsError}=await supabase.from('shift_applications')
+      const {data:applications,error:applicationsError}=await workerQuery(read, supabase.from('shift_applications')
         .select('id,checked_in_at,checked_out_at,status,shift_attendances(checkout_requested_at),shifts!inner(shift_date,start_time,end_time,facilities!facility_id(id,name))')
-        .eq('worker_id',worker.id).in('status',['accepted','completed']).in('shifts.shift_date',[yesterday,today]);
-      if(!active)return;
-    if(applicationsError)throw applicationsError;
-      const {data:ongoing,error:ongoingError}=await supabase.from('shift_applications')
+        .eq('worker_id',worker.id).in('status',['accepted','completed']).in('shifts.shift_date',[yesterday,today]));
+      if(!read.current())return;
+      if(applicationsError)throw applicationsError;
+      const {data:ongoing,error:ongoingError}=await workerQuery(read, supabase.from('shift_applications')
         .select('id,checked_in_at,checked_out_at,status,shift_attendances(checkout_requested_at),shifts!inner(shift_date,start_time,end_time,facilities!facility_id(id,name))')
-        .eq('worker_id',worker.id).eq('status','accepted').not('checked_in_at','is',null).is('checked_out_at',null);
-      if(!active)return;
-    if(ongoingError)throw ongoingError;
+        .eq('worker_id',worker.id).eq('status','accepted').not('checked_in_at','is',null).is('checked_out_at',null));
+      if(!read.current())return;
+      if(ongoingError)throw ongoingError;
       const list=Array.from(new Map([...(applications??[]),...(ongoing??[])].map(row=>[row.id,row])).values()) as unknown as Array<ShiftTarget&{status:string}>;
       const application=selectWorkplaceShift(list,today,requestedFacility,requestedApplication);
       if(requestedApplication&&!application)throw new Error('선택한 근무를 확인하지 못했어요. 근무 목록에서 상태를 확인해 주세요.');
@@ -149,9 +158,9 @@ function WorkplaceContent() {
         const shift=Array.isArray(target.shifts)?target.shifts[0]:target.shifts;
         const facility=Array.isArray(shift.facilities)?shift.facilities[0]:shift.facilities;
         if(facility?.id){
-          const {data:setting,error:settingError}=await supabase.from('facility_attendance_settings').select('authentication_mode,check_in_after_minutes').eq('facility_id',facility.id).maybeSingle();
-          if(!active)return;
-    if(settingError)throw settingError;
+          const {data:setting,error:settingError}=await workerQuery(read, supabase.from('facility_attendance_settings').select('authentication_mode,check_in_after_minutes').eq('facility_id',facility.id).maybeSingle());
+          if(!read.current())return;
+          if(settingError)throw settingError;
           if(setting)setAttendanceModes(current=>({...current,[facility.id]:setting.authentication_mode as AttendanceMode}));
           if(typeof setting?.check_in_after_minutes==='number')setLateLimits(current=>({...current,[facility.id]:setting.check_in_after_minutes as number}));
         }
@@ -162,9 +171,11 @@ function WorkplaceContent() {
       // QR 정책 검증도 버튼에서 수행한다. 다른 현장을 기본 선택한 채 진행하지 않는다.
       setSelectedStaffId('');
     }
-    } catch {if(active)setLoadError('근태 정보를 확인하지 못했어요. 연결 상태를 확인하고 다시 불러와 주세요.');}
-    finally {if(active)setLoading(false);}
-  })();return()=>{active=false;};},[legacyToken,attendanceToken,requestedFacility,requestedStaff,requestedApplication,retry]);
+    setLoading(false);
+  }, ()=>{
+    setLoadError('근태 정보를 확인하지 못했어요. 연결 상태를 확인하고 다시 불러와 주세요.');
+    setLoading(false);
+  }),[legacyToken,attendanceToken,requestedFacility,requestedStaff,requestedApplication,retry]);
 
   async function requestLeave(formData:FormData){
     setMessage('');
@@ -199,26 +210,26 @@ function WorkplaceContent() {
   useEffect(()=>{
     let active=true;
     setLeaveStaffId('');setLeaveLoadError('');setLeaveMinutes(0);setLeaves([]);setCancelTarget('');
-    if(!selectedStaffId)return;
+    if(!selectedStaffId||!staffRead?.current())return;
     void (async()=>{
       try {
         const year=Number(new Date(Date.now()+9*60*60*1000).toISOString().slice(0,4));
         const [{data:balance,error:balanceError},{data:requests,error:requestsError}]=await Promise.all([
-          supabase.from('staff_leave_balances').select('granted_minutes,used_minutes').eq('staff_id',selectedStaffId).eq('leave_year',year).maybeSingle(),
-          supabase.from('staff_leave_requests').select('*').eq('staff_id',selectedStaffId).order('created_at',{ascending:false}).limit(5),
+          workerQuery(staffRead, supabase.from('staff_leave_balances').select('granted_minutes,used_minutes').eq('staff_id',selectedStaffId).eq('leave_year',year).maybeSingle()),
+          workerQuery(staffRead, supabase.from('staff_leave_requests').select('*').eq('staff_id',selectedStaffId).order('created_at',{ascending:false}).limit(5)),
         ]);
-        if(!active)return;
+        if(!active||!staffRead.current())return;
         if(balanceError||requestsError)throw balanceError??requestsError;
         setLeaveMinutes(Math.max(0,Number(balance?.granted_minutes??0)-Number(balance?.used_minutes??0)));
         setLeaves((requests??[]) as Leave[]);
       } catch {
-        if(active)setLeaveLoadError('연차 정보를 불러오지 못했어요. 연결 상태를 확인하고 다시 불러와 주세요.');
+        if(active&&staffRead.current())setLeaveLoadError('연차 정보를 불러오지 못했어요. 연결 상태를 확인하고 다시 불러와 주세요.');
       } finally {
-        if(active)setLeaveStaffId(selectedStaffId);
+        if(active&&staffRead.current())setLeaveStaffId(selectedStaffId);
       }
     })();
     return()=>{active=false;};
-  },[selectedStaffId,leaveRetry]);
+  },[selectedStaffId,staffRead,leaveRetry]);
 
   const staff=staffList.find(item=>item.id===selectedStaffId)??null;
   const staffFacility=staff ? facilityOf(staff) : null;
@@ -275,7 +286,7 @@ function WorkplaceContent() {
         </nav>
         {tab==='history'&&<section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-[18px] font-extrabold">내 근태 내역</h2>
-          <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey}/></div>
+          <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey} scope={staffRead}/></div>
           <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청하세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
         </section>}
         {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[12px] text-sub mt-1">승인된 연차·반차만 남은 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[11px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>

@@ -6,6 +6,7 @@ import { currentWeekRangeKST } from '../pay';
 import { readAllRows } from './read-all-rows';
 import { isShortWork, payReviewFlags } from '../gig-pay-review';
 import { effectiveBreakMinutes, isAttendanceCovered, type PayoutCoverage } from '../shared/gig-pay/calculation';
+import { isBankDecryptError, needsCheckBankMap, sharedBankMap, type SharedBankRpcRow, type SharedBankView } from '../gig-shared-bank';
 export { effectiveBreakMinutes } from '../shared/gig-pay/calculation';
 
 // 긱워커 지급 보드. 근무자별로 '마지막 지급 이후 완료된 근무'를 묶어 금액을 계산한다.
@@ -28,6 +29,8 @@ export type GigPayoutStaff = {
   payBasis: 'hourly' | 'daily' | 'monthly' | null; payRate: number | null;
   bankName: string | null; accountNumber: string | null; accountLast4: string | null;
   accountHolderName: string | null; bankSharedAt: string | null;
+  /** 계좌는 전달됐지만 전체 번호를 읽지 못했다(복호화 실패) — 그 근무자만 '계좌 확인 필요', 지급은 막는다 */
+  bankNeedsCheck: boolean;
   unpaidSince: string; unpaidUntil: string; unpaidMinutes: number; unpaidDays: number; unpaidAmount: number;
   /** 이번 미지급 계산에서 차감한 휴게 합계 */
   unpaidBreakMinutes: number;
@@ -125,8 +128,18 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
   const scoped = accessToken ? userClient(accessToken) : null;
   if (!scoped) throw new Error('관리자 로그인을 다시 확인해 주세요.');
   const { data: sharedBanks, error: bankError } = await scoped.rpc('get_gig_shared_bank_accounts', { p_facility_id: facilityId });
-  if (bankError) throw new Error(bankError.message.replace(/^.*?: /, '') || '근무자 지급 계좌를 불러오지 못했어요.');
-  const bankByStaff = new Map(((sharedBanks ?? []) as Array<{ staff_id: string; bank_name: string; account_number: string; account_last4: string; account_holder_name: string; shared_at: string }>).map((bank) => [bank.staff_id, bank]));
+  let bankByStaff: Map<string, SharedBankView>;
+  if (bankError) {
+    // 계좌 한 건을 풀지 못해 DB 함수 전체가 실패한 경우(예전 정의) — 화면은 그대로 열고, 계좌를 전달한 근무자만 '계좌 확인 필요'로 둔다.
+    // 권한 오류 등 다른 오류는 예전처럼 화면 오류로 둔다.
+    if (!isBankDecryptError(bankError.message)) throw new Error(bankError.message.replace(/^.*?: /, '') || '근무자 지급 계좌를 불러오지 못했어요.');
+    console.error('[gig-pay] 지급 계좌 복호화 실패 — 계좌 전달 근무자를 계좌 확인 필요로 표시', facilityId);
+    const { data: shares, error: shareError } = await sb.from('gig_bank_account_shares').select('staff_id').eq('facility_id', facilityId);
+    if (shareError) throw new Error('근무자 지급 계좌를 불러오지 못했어요.');
+    bankByStaff = needsCheckBankMap(((shares ?? []) as Array<{ staff_id: string }>).map((row) => row.staff_id));
+  } else {
+    bankByStaff = sharedBankMap(sharedBanks as SharedBankRpcRow[] | null);
+  }
   const byStaff = new Map<string, GigPayout[]>();
   for (const row of (payouts ?? []) as Array<Record<string, unknown>>) {
     const item: GigPayout = {
@@ -180,11 +193,12 @@ export async function getGigPayoutBoard(accessToken?: string, until?: string): P
       staffId, name: row.name as string, workerLinked: Boolean(row.worker_id),
       status: row.status as GigPayoutStaff['status'],
       payBasis: basis, payRate: rate,
-      bankName: sharedBank?.bank_name ?? null,
-      accountNumber: sharedBank?.account_number ?? null,
-      accountLast4: sharedBank?.account_last4 ?? null,
-      accountHolderName: sharedBank?.account_holder_name ?? null,
-      bankSharedAt: sharedBank?.shared_at ?? null,
+      bankName: sharedBank?.bankName ?? null,
+      accountNumber: sharedBank?.accountNumber ?? null,
+      accountLast4: sharedBank?.accountLast4 ?? null,
+      accountHolderName: sharedBank?.accountHolderName ?? null,
+      bankSharedAt: sharedBank?.sharedAt ?? null,
+      bankNeedsCheck: sharedBank?.needsCheck ?? false,
       unpaidSince: work.firstDate ?? since, unpaidUntil: work.lastDate ?? periodEnd, unpaidMinutes: work.minutes, unpaidDays: work.days,
       unpaidScheduledMinutes: work.scheduledMinutes, unpaidOverScheduleRows: work.overScheduleRows, unpaidNoBreakRows: work.noBreakRows, unpaidShortRows: work.shortRows, unpaidShortDailyRows: work.shortDailyRows,
       unpaidBreakMinutes: work.breakMinutes, weekMinutes: weekMinutesByStaff.get(staffId) ?? 0, weekHourlyRate, openToday: openTodayIds.has(staffId),

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BackButton } from '@/components/BackButton';
 import { useRouter } from 'next/navigation';
+import { watchWorkerQuery, workerQuery } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 import { enableShiftPush, disableShiftPush, forgetThisDevicePush, isShiftPushEnabled } from '@/lib/push-subscribe';
 import { PwaInstallSheet } from '@/components/PwaInstallSheet';
@@ -34,19 +35,24 @@ export default function GigSettingsPage() {
   }, []);
 
   useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
+    function clear() {
+      setName(''); setCanSwitch(false);
+    }
+    return watchWorkerQuery(supabase, clear, async (read) => {
+      const { user } = read;
       if (!user) { router.replace('/gig'); return; }
       setName(user.user_metadata?.profile_nickname ?? '사용자');
-      const [{ data: worker }, { data: staffLinks }] = await Promise.all([
-        supabase.from('workers').select('id,role,name').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle(),
-        supabase.from('facility_staff').select('worker_kind').neq('status', 'ended'),
-      ]);
+      const { data: worker } = await workerQuery(read, supabase.from('workers').select('id,role,name').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle());
+      if (!read.current()) return;
+      // 직장 연결은 본인 worker_id 로만 — 사업장 관리자를 겸해도 남의 연결로 셸 전환 판단이 바뀌지 않게(2026-12-21 2판 01)
+      const { data: staffLinks } = worker?.id
+        ? await workerQuery(read, supabase.from('facility_staff').select('worker_kind').eq('worker_id', worker.id).neq('status', 'ended'))
+        : { data: [] as Array<{ worker_kind: string | null }> };
+      if (!read.current()) return;
       // 등록된 근무자 이름이 있으면 그 이름 — 카카오 별명만 쓰면 초대의 '등록 이름'과 달라 남의 초대처럼 보였다(2026-12-08 QA2)
       if (worker?.name) setName(worker.name);
       setCanSwitch(hasMedicalContext(getLinkKinds(staffLinks), worker?.role));
-    }
-    void load();
+    }, clear);
   }, [router]);
 
   async function handlePushToggle() {

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { watchWorkerQuery, workerQuery } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 import type { AreaPref } from '@/components/onboarding/ActivityArea';
 import {
@@ -50,23 +51,32 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setLocationSaved(new URLSearchParams(window.location.search).get('locationSaved') === '1');
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
+    function clear() {
+      setName(''); setRole(''); setLocations([]); setProfileFilled(0); setGigworkerLinked(false); setStaffRole(null);
+    }
+    return watchWorkerQuery(supabase, clear, async (read) => {
+      const { user } = read;
       if (!user) { router.replace('/onboarding'); return; }
 
       const nickname = user.user_metadata?.profile_nickname as string | undefined;
       setName(nickname ?? '사용자');
 
-      const [{ data: locPref }, { data: workerProf }, { data: staffLinks }] = await Promise.all([
+      const [{ data: locPref }, { data: workerProf }] = await Promise.all([
         // 활동 지역 행이 없는 계정도 있다 — single()이면 406
-        supabase.from('worker_location_prefs').select('locations').maybeSingle(),
-        supabase.from('workers')
+        workerQuery(read, supabase.from('worker_location_prefs').select('locations').maybeSingle()),
+        workerQuery(read, supabase.from('workers')
           .select('id, name, role, license_number, license_photo_url, experience_years, last_workplace, department_tags')
           .eq('auth_user_id', user.id)
-          .maybeSingle(),
-        supabase.from('facility_staff').select('worker_id,worker_kind,role').neq('status', 'ended'),
+          .is('deleted_at', null)
+          .maybeSingle()),
       ]);
+      if (!read.current()) return;
+      // 직장 연결은 본인 worker_id 로만 읽는다 — 사업장 관리자를 겸하면 남의 직원 연결로 '초대 근무' 전환이 보였다(2026-12-21 2판 01)
+      const { data: staffLinks } = workerProf?.id
+        ? await workerQuery(read, supabase.from('facility_staff').select('worker_id,worker_kind,role').eq('worker_id', workerProf.id).neq('status', 'ended'))
+        : { data: [] as Array<{ worker_id: string | null; worker_kind?: string | null; role: string | null }> };
 
+      if (!read.current()) return;
       // 가입한 이름(계좌 예금주와 같은 이름)이 먼저, 카카오 닉네임은 이름이 없을 때만
       if (workerProf?.name) setName(workerProf.name);
       setGigworkerLinked(hasGigworkerLink(getLinkKinds(staffLinks)));
@@ -81,9 +91,7 @@ export default function SettingsPage() {
         // 면허 칸은 그 직군에서 필수일 때만 센다(lib/profile-fields.ts) — 치과위생사·요양보호사·기타 직군이 면허 때문에 미완성으로 남지 않게
         setProfileFilled(profileFilledCount(workerProf));
       }
-
-    }
-    load();
+    }, clear);
   }, [router]);
 
   async function handlePushToggle() {

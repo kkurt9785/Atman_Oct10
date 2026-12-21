@@ -63,6 +63,14 @@ export async function POST(request: NextRequest) {
       // 오늘 근태를 지금 시각 기준으로(아침 8시 반에 만든 '출근 전'이 낮 시연에 그대로 보이지 않게)
       await Promise.race([service.rpc('refresh_demo_dental_today'), new Promise((resolve) => setTimeout(resolve, 2500))]);
     }
+    // 단기·행사 시연(sales-demo-1): 선택 지급 예시 2명의 시연용 가상 계좌가 없거나 이 런타임 키로 안 풀리면 지금 만든다
+    // (2026-12-21 핫픽스 1 — 계좌는 마이그레이션이 아니라 런타임에만 암호화한다. 다음 되살리기를 기다리지 않게).
+    // 근태·지급 기록은 건드리지 않는다. 늦거나 실패해도 로그인은 그대로 진행한다.
+    if (service && data.user && !dental && email === 'sales-demo-1@demo.atman.co.kr') {
+      const accounts = Promise.resolve(service.rpc('ensure_gig_demo_payable_accounts')).catch(() => null);
+      after(() => accounts);
+      await Promise.race([accounts, new Promise((resolve) => setTimeout(resolve, 1500))]);
+    }
     // 시연 입구 → 홈이 5~7초 걸렸다(2026-12-08 QA1). 대화 준비는 응답 뒤에도 마저 하게(after) 하고, 응답 전에는 0.8초만 기다린다
     // — 그 안에 끝나면 홈의 '대화' 숫자가 바로 맞고, 못 끝나도 몇 초 뒤 대화 화면에서는 맞다.
     if (service && data.user) {

@@ -15,6 +15,7 @@ import { buildGigMonths } from '@/lib/gig-month';
 import { PayPeriodPanel } from './PayPeriodPanel';
 import type { PayoutStatement } from '@/lib/pay-statement';
 import { payoutBlocker, resolvePayUntil, todayKST, untilLabel } from '@/lib/gig-pay-period';
+import { maskedAccount } from '@/lib/gig-shared-bank';
 
 const PAY: Record<string, string> = { hourly: '시급', daily: '일급', monthly: '월급' };
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
@@ -88,7 +89,7 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
       {board.map((row) => (
         <section key={row.staffId} className="rounded-2xl bg-white p-4 shadow-card">
           <div className="flex items-start justify-between gap-3">
-            <div><div className="flex items-center gap-2"><p className="text-[1rem] font-extrabold text-ink">{row.name}</p>{row.status==='ended'&&<span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-bold text-sub">근무 종료</span>}</div><p className="mt-0.5 text-[0.75rem] text-sub">{row.payBasis && row.payRate ? `기본 계약 · ${PAY[row.payBasis]} ${won(row.payRate)}` : '급여 기준 미설정'} · {!row.workerLinked ? '앱 미연결' : row.accountNumber ? '지급 계좌 전달 완료' : '근무자 계좌 전달 대기'}</p></div>
+            <div><div className="flex items-center gap-2"><p className="text-[1rem] font-extrabold text-ink">{row.name}</p>{row.status==='ended'&&<span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-bold text-sub">근무 종료</span>}</div><p className="mt-0.5 text-[0.75rem] text-sub">{row.payBasis && row.payRate ? `기본 계약 · ${PAY[row.payBasis]} ${won(row.payRate)}` : '급여 기준 미설정'} · {!row.workerLinked ? '앱 미연결' : row.bankNeedsCheck ? '계좌 확인 필요' : row.accountNumber ? '지급 계좌 전달 완료' : '근무자 계좌 전달 대기'}</p></div>
             <span className="shrink-0 text-[1.125rem] font-extrabold text-primary">{row.rateReviewCount ? '급여 기준 확인 필요' : won(row.unpaidAmount)}</span>
           </div>
           <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[0.75rem] text-sub">{row.unpaidDays > 0 ? `${row.unpaidSince} ~ ${row.unpaidUntil} · ${row.unpaidDays}일 · ${hours(row.unpaidMinutes)}${row.unpaidBreakMinutes > 0 ? ` · 휴게 ${row.unpaidBreakMinutes}분 차감` : ''}${row.payBasis === 'hourly' && row.unpaidScheduledMinutes ? ` · 원래 예정 ${hours(row.unpaidScheduledMinutes)}` : ''}` : until < today ? `${untilLabel(until, today)}까지 지급할 근무가 없어요` : '마지막 지급 이후 완료된 근무가 없어요'}</p>
@@ -102,7 +103,8 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
           {row.openToday && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 완료되지 않은 근무가 있어요. 퇴근·승인 완료 뒤 지급하면 해당 근무도 포함돼요.</p>}
           {row.weekHourlyRate != null && row.weekMinutes >= WEEKLY_HOLIDAY_MIN_MINUTES && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[0.75rem] leading-5 text-sub">이번 주 기록 {hours(row.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(weeklyHolidayPay(row.weekMinutes, row.weekHourlyRate))}</b>. 계약한 시간·개근 여부에 따라 실제 대상과 금액이 달라요. 위 지급액에는 들어 있지 않아요. 확인한 뒤 따로 이체해 주세요.</p>}
           {row.accountNumber && <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2"><p className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-emerald-700">근무자가 전달한 지급 계좌</p><p className="mt-1 select-all text-[0.875rem] font-extrabold text-ink">{row.bankName} {row.accountNumber}</p><p className="mt-0.5 text-[0.6875rem] text-sub">예금주 {row.accountHolderName}</p></div>}
-          {row.workerLinked && row.unpaidDays > 0 && !row.accountNumber && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 지급 계좌를 받지 못했어요. 근무자에게 근무자 앱 [근태·지급]에서 계좌를 전달해 달라고 해 주세요.</p>}
+          {row.bankNeedsCheck && <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"><p className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-amber-800">계좌 확인 필요</p>{maskedAccount(row) && <p className="mt-1 text-[0.875rem] font-extrabold text-ink">{maskedAccount(row)}</p>}<p className="mt-0.5 text-[0.75rem] leading-5 text-amber-800">전달받은 계좌번호를 읽지 못했어요. 근무자에게 근무자 앱 [근태·지급]에서 계좌를 다시 전달해 달라고 해 주세요. 그 전에는 이 근무자 지급을 기록할 수 없어요.</p></div>}
+          {row.workerLinked && row.unpaidDays > 0 && !row.accountNumber && !row.bankNeedsCheck && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 지급 계좌를 받지 못했어요. 근무자에게 근무자 앱 [근태·지급]에서 계좌를 전달해 달라고 해 주세요.</p>}
           {!row.unpaidItems.length && (!row.payBasis || !row.payRate) ? (
             <WorkforceActionForm kind="set_staff_pay" values={{ staff_id: row.staffId }} className="mt-3 grid grid-cols-3 gap-2" successMessage="급여 기준을 저장했어요.">
               <select name="pay_basis" defaultValue="hourly" className="h-10 rounded-xl border border-line bg-white px-2 text-[0.75rem]"><option value="hourly">시급</option><option value="daily">일급</option></select>

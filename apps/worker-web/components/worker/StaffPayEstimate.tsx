@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { watchWorkerQuery, workerQuery } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 import { isGigLink } from '@/lib/worker-mode';
 import { estimateStaffPay, payBasisLine, payMonthKST, workedTimeLabel, type StaffPayAttendance, type StaffPayEstimate as Estimate } from '@/lib/staff-pay-estimate';
@@ -24,41 +25,36 @@ export function StaffPayEstimate() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
   const period = payMonthKST();
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      setState({ status: 'loading' });
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) { if (alive) setState({ status: 'none' }); return; }
-        const { data: worker, error: workerError } = await supabase.from('workers').select('id').eq('auth_user_id', user.id).maybeSingle();
-        if (workerError) throw workerError;
-        if (!worker) { if (alive) setState({ status: 'none' }); return; }
-        // RLS 가 본인 행만 주지만, 같은 계정이 사업장 관리자이기도 하면 다른 직원 행이 섞일 수 있어 worker_id 로 한 번 더 좁힌다
-        const { data: staffRows, error: staffError } = await supabase.from('facility_staff')
-          .select('id,worker_kind,pay_basis,pay_rate,contract_start,contract_end,facilities!facility_id(name)')
-          .eq('worker_id', worker.id).neq('status', 'ended').order('created_at', { ascending: false });
-        if (staffError) throw staffError;
-        const linked = ((staffRows ?? []) as unknown as StaffRow[]).filter((row) => !isGigLink(row));
-        if (!linked.length) { if (alive) setState({ status: 'none' }); return; }
-        const { periodMonth, endDate } = payMonthKST();
-        const { data: attendances, error: attendanceError } = await supabase.from('staff_attendances')
-          .select('staff_id,work_date,status,check_in_at,check_out_at,break_minutes')
-          .in('staff_id', linked.map((row) => row.id)).gte('work_date', periodMonth).lte('work_date', endDate);
-        if (attendanceError) throw attendanceError;
-        const byStaff = new Map<string, StaffPayAttendance[]>();
-        for (const row of (attendances ?? []) as Array<StaffPayAttendance & { staff_id: string }>) byStaff.set(row.staff_id, [...(byStaff.get(row.staff_id) ?? []), row]);
-        const cards = linked.map((row) => {
-          const facility = Array.isArray(row.facilities) ? row.facilities[0] : row.facilities;
-          return { staffId: row.id, facility: facility?.name ?? '내 사업장', estimate: estimateStaffPay(row, byStaff.get(row.id) ?? [], periodMonth, endDate) };
-        });
-        if (alive) setState({ status: 'ready', cards });
-      } catch {
-        if (alive) setState({ status: 'error' });
-      }
-    })();
-    return () => { alive = false; };
-  }, [retry]);
+  useEffect(() => watchWorkerQuery(supabase, () => setState({ status: 'loading' }), async (read) => {
+    setState({ status: 'loading' });
+    const { user } = read;
+    if (!user) { setState({ status: 'none' }); return; }
+    const { data: worker, error: workerError } = await workerQuery(read, supabase.from('workers').select('id').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle());
+    if (!read.current()) return;
+    if (workerError) throw workerError;
+    if (!worker) { setState({ status: 'none' }); return; }
+    // RLS 가 본인 행만 주지만, 같은 계정이 사업장 관리자이기도 하면 다른 직원 행이 섞일 수 있어 worker_id 로 한 번 더 좁힌다
+    const { data: staffRows, error: staffError } = await workerQuery(read, supabase.from('facility_staff')
+      .select('id,worker_kind,pay_basis,pay_rate,contract_start,contract_end,facilities!facility_id(name)')
+      .eq('worker_id', worker.id).neq('status', 'ended').order('created_at', { ascending: false }));
+    if (!read.current()) return;
+    if (staffError) throw staffError;
+    const linked = ((staffRows ?? []) as unknown as StaffRow[]).filter((row) => !isGigLink(row));
+    if (!linked.length) { setState({ status: 'none' }); return; }
+    const { periodMonth, endDate } = payMonthKST();
+    const { data: attendances, error: attendanceError } = await workerQuery(read, supabase.from('staff_attendances')
+      .select('staff_id,work_date,status,check_in_at,check_out_at,break_minutes')
+      .in('staff_id', linked.map((row) => row.id)).gte('work_date', periodMonth).lte('work_date', endDate));
+    if (!read.current()) return;
+    if (attendanceError) throw attendanceError;
+    const byStaff = new Map<string, StaffPayAttendance[]>();
+    for (const row of (attendances ?? []) as Array<StaffPayAttendance & { staff_id: string }>) byStaff.set(row.staff_id, [...(byStaff.get(row.staff_id) ?? []), row]);
+    const cards = linked.map((row) => {
+      const facility = Array.isArray(row.facilities) ? row.facilities[0] : row.facilities;
+      return { staffId: row.id, facility: facility?.name ?? '내 사업장', estimate: estimateStaffPay(row, byStaff.get(row.id) ?? [], periodMonth, endDate) };
+    });
+    setState({ status: 'ready', cards });
+  }, () => setState({ status: 'error' })), [retry]);
 
   if (state.status === 'none') return null;
   if (state.status === 'loading') return <section className="mx-5 mt-5 rounded-2xl bg-white p-5 text-[13px] text-sub shadow-card" role="status">이번 달 예상 급여를 계산하고 있어요…</section>;

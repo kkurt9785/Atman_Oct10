@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Fragment, useEffect, useSyncExternalStore } from 'react';
+import { workerAccount } from '@/lib/worker-account';
+import { supabase } from '@/lib/supabase';
 import { usePathname } from 'next/navigation';
 import { WorkerNav } from './WorkerNav';
 import { InstallBanner } from './InstallBanner';
@@ -21,6 +23,8 @@ const NAV_PREFIXES = ['/home', '/shifts', '/map', '/applications', '/cover', '/w
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const account = workerAccount(supabase);
+  const generation = useSyncExternalStore(account.subscribe, account.version, () => 0);
   // Capture install availability even before a role-specific button is mounted.
   usePwaInstall();
 
@@ -38,7 +42,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const gigNav = path.startsWith('/gig') && !path.startsWith('/gig/join') && !path.startsWith('/gig/demo');
   const showDemoBar = Boolean(demo) && !DEMO_BAR_HIDDEN.some((prefix) => path.startsWith(prefix)) && !DEMO_BAR_HIDDEN_EXACT.includes(path);
   return (
-    <>
+    // 개인 화면은 하위 카드·열린 입력창·셸 판정까지 계정과 함께 교체한다.
+    <Fragment key={guardMedical || gigNav ? generation : 0}>
       {guardMedical && <WorkerShellGuard shell="medical" />}
       <div className={showNav ? 'pb-[calc(var(--bottom-nav-height)+8px+env(safe-area-inset-bottom))]' : ''}>
         {children}
@@ -47,6 +52,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       {showNav && demo === false && <InstallBanner />}
       {showDemoBar && demo && <DemoBar kind={demo} aboveNav={showNav || gigNav} />}
       {showNav && <WorkerNav />}
-    </>
+    </Fragment>
   );
 }

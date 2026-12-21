@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 
 // 사장님이 지급 완료로 바꾼 단기 근무 지급을 초대 근무 첫 화면(/gig)에서 바로 확인한다(2026-12-09, 단기 지급 확인 2 → 1).
@@ -12,7 +13,7 @@ type Payout = { id: string; staff_id: string; net_amount: number | null; amount:
 function won(value: number) { return `₩${Math.round(value).toLocaleString('ko-KR')}`; }
 function md(value: string) { return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`; }
 
-export function GigPayConfirmCard({ staffIds, facilityNameOf }: { staffIds: string[]; facilityNameOf: (staffId: string) => string }) {
+export function GigPayConfirmCard({ read, staffIds, facilityNameOf }: { read: WorkerRead; staffIds: string[]; facilityNameOf: (staffId: string) => string }) {
   const [rows, setRows] = useState<Payout[]>([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -22,12 +23,14 @@ export function GigPayConfirmCard({ staffIds, facilityNameOf }: { staffIds: stri
   useEffect(() => {
     if (!staffIds.length) return;
     let alive = true;
-    void supabase.from('gig_payouts').select('id,staff_id,net_amount,amount,period_start,period_end,paid_at')
-      .in('staff_id', staffIds).eq('status', 'paid').is('worker_confirm_status', null).order('paid_at', { ascending: false }).limit(20)
-      .then(({ data, error: loadError }) => { if (alive && !loadError) setRows((data ?? []) as Payout[]); });
+    setRows([]); setDone(''); setError('');
+    void workerQuery(read, supabase.from('gig_payouts').select('id,staff_id,net_amount,amount,period_start,period_end,paid_at')
+      .in('staff_id', staffIds).eq('status', 'paid').is('worker_confirm_status', null).order('paid_at', { ascending: false }).limit(20))
+      .then(({ data, error: loadError }) => { if (alive && read.current() && !loadError) setRows((data ?? []) as Payout[]); })
+      .catch(() => { /* 조회하지 못한 건은 표시하지 않는다. */ });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, read]);
 
   async function confirm(item: Payout, received: boolean) {
     if (busy) return;

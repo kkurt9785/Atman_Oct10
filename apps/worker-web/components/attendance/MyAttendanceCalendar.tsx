@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { attendanceTime as timeOf, recordedShiftMinutes } from '@/lib/attendance-display';
 import { leaveTypeLabel } from '@/lib/leave-display';
+import { workerAccount, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 
 type Row = {
@@ -24,27 +25,31 @@ const worked = (r: Row) => r.recognizedMinutes !== undefined ? r.recognizedMinut
 const statusRank: Record<string, number> = { absent: 7, late: 6, checkout_pending: 5, working: 4, leave: 3, completed: 2, scheduled: 1 };
 type Settled = { attendance_id: string; worked_minutes: number; break_minutes: number };
 // 본인 공고 근무의 정산 분. RPC 우선, 없으면(마이그레이션 전) 직접 읽기, 둘 다 안 되면 null → 화면은 '정산 대기'
-async function loadSettledMinutes(ids: string[]): Promise<Map<string, Settled> | null> {
+async function loadSettledMinutes(read: WorkerRead, ids: string[]): Promise<Map<string, Settled> | null> {
   const map = new Map<string, Settled>();
   if (ids.length === 0) return map;
-  let res: { data: unknown; error: unknown } = await supabase.rpc('get_my_shift_settlement_minutes', { p_attendance_ids: ids });
-  if (res.error) res = await supabase.from('wage_calculations').select('attendance_id,worked_minutes,break_minutes').in('attendance_id', ids);
+  let res: { data: unknown; error: unknown } = await workerQuery(read, supabase.rpc('get_my_shift_settlement_minutes', { p_attendance_ids: ids }));
+  if (res.error) res = await workerQuery(read, supabase.from('wage_calculations').select('attendance_id,worked_minutes,break_minutes').in('attendance_id', ids));
   if (res.error) return null;
   for (const row of (res.data ?? []) as Settled[]) map.set(row.attendance_id, row);
   return map;
 }
 
-export function MyAttendanceCalendar({ staffId, refreshKey = 0, includeShiftAttendance = true, staffSourceLabel = '직원 근무' }: { staffId: string | null; refreshKey?: number; includeShiftAttendance?: boolean; staffSourceLabel?: string }) {
+export function MyAttendanceCalendar({ scope, staffId, refreshKey = 0, includeShiftAttendance = true, staffSourceLabel = '직원 근무' }: { scope?: WorkerRead | null; staffId: string | null; refreshKey?: number; includeShiftAttendance?: boolean; staffSourceLabel?: string }) {
   const today = kstToday(); const current = today.slice(0, 7);
   const [month, setMonth] = useState(current); const [rows, setRows] = useState<Row[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [retry, setRetry] = useState(0); const [selected, setSelected] = useState<string | null>(null); const [notice, setNotice] = useState(''); const [leaveDays, setLeaveDays] = useState<Record<string, LeaveDay>>({});
-  useEffect(() => { let active = true; void (async () => { try {
+  useEffect(() => {
+    let active = true;
+    void (async () => { try {
+    const read = scope ?? await workerAccount(supabase).begin();
+    if (!active || !read?.current()) return;
     setLoading(true); setError(''); setNotice(''); setRows([]); setLeaveDays({}); setSelected(null); let partial = ''; const [y, m] = month.split('-').map(Number); const end = `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
-    const { data: staffRows, error: staffError } = staffId ? await supabase.from('staff_attendances').select('work_date,check_in_at,check_out_at,status,break_minutes,late_minutes,early_leave_minutes,check_in_method,check_out_method,correction_reason').eq('staff_id', staffId).gte('work_date', `${month}-01`).lte('work_date', end) : { data: [], error: null };
+    const { data: staffRows, error: staffError } = staffId ? await workerQuery(read, supabase.from('staff_attendances').select('work_date,check_in_at,check_out_at,status,break_minutes,late_minutes,early_leave_minutes,check_in_method,check_out_method,correction_reason').eq('staff_id', staffId).gte('work_date', `${month}-01`).lte('work_date', end)) : { data: [], error: null };
     if (staffError) throw new Error('직원 근태를 불러오지 못했어요.');
     // 휴가를 신청·승인받아도 달력이 비어 보였다(2026-11-10 근태 화면 정리). 못 읽어도 근태는 그대로 보여 준다.
     const leaveMap: Record<string, LeaveDay> = {};
     if (staffId) {
-      const { data: leaveRows } = await supabase.from('staff_leave_requests').select('*').eq('staff_id', staffId).in('status', ['approved', 'pending']).lte('start_date', end);
+      const { data: leaveRows } = await workerQuery(read, supabase.from('staff_leave_requests').select('*').eq('staff_id', staffId).in('status', ['approved', 'pending']).lte('start_date', end));
       for (const leave of (leaveRows ?? []) as { leave_type: string; start_date: string; end_date: string | null; status: LeaveDay['status']; half_day_period?: string | null }[]) {
         const last = leave.end_date && leave.end_date > leave.start_date ? leave.end_date : leave.start_date;
         for (let date = leave.start_date < `${month}-01` ? `${month}-01` : leave.start_date; date <= last && date <= end; date = nextDay(date)) if (leaveMap[date]?.status !== 'approved') leaveMap[date] = { type: leave.half_day_period ? `${leave.leave_type}:${leave.half_day_period}` : leave.leave_type, status: leave.status };
@@ -52,28 +57,29 @@ export function MyAttendanceCalendar({ staffId, refreshKey = 0, includeShiftAtte
     }
     let workerRows: Row[] = [];
     const { data: userData, error: authError } = includeShiftAttendance ? await supabase.auth.getUser() : { data: { user: null }, error: null };
+    if (!active || !await read.check()) return;
     if (authError || (includeShiftAttendance && !userData.user)) throw new Error('로그인을 확인한 뒤 다시 시도해 주세요.');
-    if (includeShiftAttendance && userData.user) {
-      const { data: worker, error: workerError } = await supabase.from('workers').select('id').eq('auth_user_id', userData.user.id).maybeSingle();
+    if (includeShiftAttendance && userData.user && userData.user.id === read.user?.id) {
+      const { data: worker, error: workerError } = await workerQuery(read, supabase.from('workers').select('id').eq('auth_user_id', userData.user.id).maybeSingle());
       if (workerError) throw new Error('근무자 정보를 불러오지 못했어요.');
       if (worker) {
         // 정산 분은 따로 읽는다 — 한 조회로 묶었더니 정산 표 권한 오류 하나로 직원 근태까지 달력 전체가 사라졌다(2026-11-05 QA)
-        const { data: shifts, error: shiftError } = await supabase.from('shift_attendances').select('id,check_in_at,check_out_at,checkout_requested_at,check_in_method,check_out_method,late_minutes,early_leave_minutes,shifts!inner(shift_date)').eq('worker_id', worker.id).gte('shifts.shift_date', `${month}-01`).lte('shifts.shift_date', end);
+        const { data: shifts, error: shiftError } = await workerQuery(read, supabase.from('shift_attendances').select('id,check_in_at,check_out_at,checkout_requested_at,check_in_method,check_out_method,late_minutes,early_leave_minutes,shifts!inner(shift_date)').eq('worker_id', worker.id).gte('shifts.shift_date', `${month}-01`).lte('shifts.shift_date', end));
         if (shiftError) partial = '공고 근무 기록을 불러오지 못했어요. 지금은 직원 근무만 보여요.';
         else {
-          const settled = await loadSettledMinutes(((shifts ?? []) as any[]).map((r) => r.id as string));
+          const settled = await loadSettledMinutes(read, ((shifts ?? []) as any[]).map((r) => r.id as string));
           if (!settled) partial = '정산 시간을 불러오지 못해 공고 근무는 정산 대기로 보여요.';
           workerRows = ((shifts ?? []) as any[]).map((r) => { const s = Array.isArray(r.shifts) ? r.shifts[0] : r.shifts; return { recognizedMinutes: settled ? recordedShiftMinutes(settled.get(r.id)) : null, key: `shift-${r.id}`, work_date: s.shift_date, check_in_at: r.check_in_at, check_out_at: r.check_out_at, status: r.check_out_at ? 'completed' : r.checkout_requested_at ? 'checkout_pending' : r.check_in_at ? 'working' : 'scheduled', break_minutes: 0, late_minutes: Number(r.late_minutes??0), early_leave_minutes: Number(r.early_leave_minutes??0), check_in_method: r.check_in_method, check_out_method: r.check_out_method, source: '공고 근무' }; });
         }
       }
     }
     const list: Row[] = [ ...((staffRows ?? []) as any[]).map((r) => ({ ...r, key: `staff-${r.work_date}`, source: staffSourceLabel })), ...workerRows ];
-    if (!active) return;
+    if (!active || !read.current()) return;
     list.sort((a, b) => a.work_date.localeCompare(b.work_date));
     setRows(list); setLeaveDays(leaveMap); setNotice(partial); const dates = list.map((r) => r.work_date); setSelected(month === current && (dates.includes(today) || leaveMap[today]) ? today : dates[0] ?? Object.keys(leaveMap).sort()[0] ?? null); setLoading(false);
-  } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : '근태를 불러오지 못했어요. 다시 시도해 주세요.'); }
+  } catch (cause) { if (active && (scope?.current() ?? true)) setError(cause instanceof Error ? cause.message : '근태를 불러오지 못했어요. 다시 시도해 주세요.'); }
     finally { if (active) setLoading(false); }
-  })(); return () => { active = false; }; }, [staffId, month, current, today, retry, refreshKey, includeShiftAttendance, staffSourceLabel]);
+  })(); return () => { active = false; }; }, [scope, staffId, month, current, today, retry, refreshKey, includeShiftAttendance, staffSourceLabel]);
   const byDate = new Map<string, Row[]>(); rows.forEach((r) => byDate.set(r.work_date, [...(byDate.get(r.work_date) ?? []), r]));
   const [y, m] = month.split('-').map(Number); const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const cells: (string | null)[] = [...Array.from({ length: firstDow }, () => null), ...Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];

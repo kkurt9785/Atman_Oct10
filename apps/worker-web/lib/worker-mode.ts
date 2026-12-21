@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js';
+import { workerAccount, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 
 // 워커 앱은 두 제품을 한 도메인에서 서비스한다.
@@ -142,7 +143,12 @@ export type WorkerShellContext = {
   gigFacilityIds: string[];
 };
 
-let contextCache: { at: number; promise: Promise<WorkerShellContext | null> } | null = null;
+// 캐시는 계정별이다. 같은 앱에서 계정을 바꾸면 이전 사람의 직원 연결(gigStaffIds)이 15초 동안 남아
+// 알림·워크룸 분류가 틀어졌다(2026-12-21, 2판 01 검증 v2). 그래서
+//   · 캐시에 계정 ID 를 같이 두고, 지금 계정과 다르면 쓰지 않는다(인수 있는 호출·없는 호출 모두)
+//   · 로그아웃·계정 변경 알림(onAuthStateChange)이 오면 캐시를 버린다
+type ContextCacheEntry = { userId: string; signal: AbortSignal; at: number; promise: Promise<WorkerShellContext | null> };
+let contextCache: ContextCacheEntry | null = null;
 const CONTEXT_TTL_MS = 15_000;
 
 export function invalidateWorkerShellContext() {
@@ -151,18 +157,19 @@ export function invalidateWorkerShellContext() {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('atman:workplace-linked', invalidateWorkerShellContext);
+  workerAccount(supabase).subscribe(invalidateWorkerShellContext);
 }
 
-async function fetchWorkerShellContext(knownUser?: User | null): Promise<WorkerShellContext | null> {
-  const user = knownUser ?? (await supabase.auth.getUser()).data.user;
-  if (!user) return null;
-  const [{ data: staffLinks }, { data: worker }] = await Promise.all([
-    // 종료된 긱 근무도 정산·지급 알림을 계속 볼 수 있어야 한다. 직원의 종료 관계는 셸 판단에서 제외한다.
-    // facilities 임베드에 FK 힌트가 꼭 필요하다: gig_assignments·gig_bank_account_shares 가 두 테이블 모두를 참조해
-    // PostgREST 가 다대다 경로로도 해석하기 때문 (힌트 없이 쓰면 'more than one relationship' 으로 조회 전체가 실패한다)
-    supabase.from('facility_staff').select('id,status,worker_kind,facilities!facility_id(id)'),
-    supabase.from('workers').select('role').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle(),
-  ]);
+async function fetchWorkerShellContext(user: User, read: WorkerRead): Promise<WorkerShellContext | null> {
+  const { data: worker } = await workerQuery(read, supabase.from('workers').select('id,role').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle());
+  // 내 연결만 — RLS 는 내가 관리하는 사업장의 직원 연결도 허용해서, 관리자를 겸하는 근무자에게 남의 연결이 섞였다(2026-12-21, 2판 01).
+  // 근무자로 등록되지 않았으면 연결도 없다(남의 행으로 대신하지 않는다).
+  // 종료된 긱 근무도 정산·지급 알림을 계속 볼 수 있어야 한다. 직원의 종료 관계는 셸 판단에서 제외한다.
+  // facilities 임베드에 FK 힌트가 꼭 필요하다: gig_assignments·gig_bank_account_shares 가 두 테이블 모두를 참조해
+  // PostgREST 가 다대다 경로로도 해석하기 때문 (힌트 없이 쓰면 'more than one relationship' 으로 조회 전체가 실패한다)
+  const { data: staffLinks } = worker?.id
+    ? await workerQuery(read, supabase.from('facility_staff').select('id,status,worker_kind,facilities!facility_id(id)').eq('worker_id', worker.id))
+    : { data: [] as StaffLinkRelation[] };
   const links = ((staffLinks ?? []) as StaffLinkRelation[]).filter((link) => link.status !== 'ended' || isGigLink(link));
   const kinds = getLinkKinds(links);
   const role = worker?.role ?? null;
@@ -184,13 +191,22 @@ async function fetchWorkerShellContext(knownUser?: User | null): Promise<WorkerS
 }
 
 // 로그인한 워커의 셸 판단 재료를 한 번에 가져온다. 셸 안에서 화면을 옮길 때마다 다시 묻지 않도록 잠깐 캐시한다.
-export function loadWorkerShellContext(knownUser?: User | null) {
+// 호출자가 전달한 사용자도 오래된 값일 수 있다. 진행 중인 캐시를 기다린 호출도 반환 직전에 확인한다.
+export async function loadWorkerShellContext(knownUser?: User | null): Promise<WorkerShellContext | null> {
+  const read = await workerAccount(supabase).begin();
+  if (!read?.user || !read.current()) return null;
+  const user = read.user;
+  if (knownUser && knownUser.id !== user.id) return null;
   const now = Date.now();
-  if (contextCache && now - contextCache.at < CONTEXT_TTL_MS) return contextCache.promise;
-  const promise = fetchWorkerShellContext(knownUser).catch((error) => {
-    contextCache = null;
-    throw error;
-  });
-  contextCache = { at: now, promise };
-  return promise;
+  let cached = contextCache;
+  if (!cached || cached.signal.aborted || cached.userId !== user.id || now - cached.at >= CONTEXT_TTL_MS) {
+    const promise = fetchWorkerShellContext(user, read).catch((error) => {
+      if (contextCache?.promise === promise) contextCache = null;
+      if (error?.name === 'AbortError') return null;
+      throw error;
+    });
+    cached = contextCache = { userId: user.id, signal: read.signal, at: now, promise };
+  }
+  const context = await cached.promise;
+  return read.current() && await read.check() ? context : null;
 }

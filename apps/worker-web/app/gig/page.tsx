@@ -6,6 +6,7 @@ import { GigDemoPreview } from '@/components/gig/GigDemoPreview';
 import { GigPayConfirmCard } from '@/components/gig/GigPayConfirmCard';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { watchWorkerQuery, workerQuery, type WorkerRead } from '@/lib/worker-account';
 import { supabase } from '@/lib/supabase';
 import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { getSignedInUser } from '@/lib/auth-user';
@@ -137,7 +138,8 @@ function GigTodayContent() {
   const qrFacility = params.get('facility');
   const legacyToken = params.get('token');
   const [staffList, setStaffList] = useState<Staff[]>([]);
-  const [userId, setUserId] = useState('');
+  const [staffRead, setStaffRead] = useState<WorkerRead | null>(null);
+  const userId = staffRead?.user?.id ?? '';
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
   const [attendance, setAttendance] = useState<Record<string, AttendanceState>>({});
@@ -153,42 +155,51 @@ function GigTodayContent() {
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useEffect(() => { void (async () => {
+  useEffect(() => watchWorkerQuery(supabase, () => {
+    setStaffList([]); setSelectedStaffId(''); setSelectedAssignmentId(''); setStaffRead(null);
+    setAttendance({}); setPastPending({}); setWindowSettings({}); setAttendanceModes({});
+    setMessage(''); setHasMedicalLink(false); setUnreadCount(0); setSignedOut(false);
+    setLoading(true); setLoadError(false);
+  }, async (read) => {
     setLoading(true);setLoadError(false);
-    try {
     const user = await getSignedInUser();
+    if (!await read.check()) return;
     if (!user) { setSignedOut(true); setLoading(false); return; }
-    setUserId(user.id);
+    if (user.id !== read.user?.id) return;
     // 긱 셸 알림함은 탭에 없다 — 헤더 종 아이콘이 유일한 입구라 안 읽은 긱 알림 수를 같이 보여 준다
-    void Promise.all([supabase.rpc('get_my_notifications', { p_limit: 30 }), loadWorkerShellContext(user).catch(() => null)])
-      .then(([{ data: notices }, context]) => {
-        if (!context) return;
+    void Promise.all([workerQuery(read, supabase.rpc('get_my_notifications', { p_limit: 30 })), loadWorkerShellContext(user).catch(() => null)])
+      .then(async ([{ data: notices }, context]) => {
+        if (!context || !await read.check()) return;
         setUnreadCount(((notices ?? []) as Notice[]).filter((row) => !row.read_at && noticeBelongsTo(classifyNotice(row, context), 'gig')).length);
       }).catch(() => undefined);
-    const { data, error: staffError } = await supabase.from('facility_staff')
+    // 근무자 본인 행을 먼저 찾고, 근무지 연결은 본인 worker_id 로만 읽는다 — 사업장 관리자를 겸해도 남의 연결이 섞이지 않게(2026-12-21 2판 01)
+    const { data: workerRow, error: workerError } = await workerQuery(read, supabase.from('workers').select('id,role').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle());
+    if (!read.current()) return;
+    if(workerError)throw workerError;
+    const { data, error: staffError } = workerRow?.id ? await workerQuery(read, supabase.from('facility_staff')
       .select('id,name,worker_kind,pay_basis,pay_rate,default_start_time,default_end_time,contract_start,contract_end,work_weekdays,facilities!facility_id(id,name),gig_assignments(id,title,starts_on,ends_on,work_weekdays,start_time,end_time,pay_basis,pay_rate,status,source)')
-      .neq('status', 'ended').order('created_at', { ascending: false });
+      .eq('worker_id', workerRow.id).neq('status', 'ended').order('created_at', { ascending: false })) : { data: [], error: null };
+    if (!read.current()) return;
     if(staffError)throw staffError;
     const all = (data ?? []) as Staff[];
     const linked = all.filter(isGigLink);
-    setStaffList(linked);
+    setStaffRead(read); setStaffList(linked);
     const requested = linked.find(item=>facilityOf(item)?.id===qrFacility);
     const savedId = selectedGigStaff(user.id);
     const preferred = requested ?? linked.find(item => item.id === savedId);
     setSelectedStaffId(preferred?.id ?? linked[0]?.id ?? '');
     if (requested) rememberGigStaff(user.id, requested.id);
     if(qrFacility&&!requested)setMessage('이 QR 현장에 연결된 근무가 없어요. 현장 이름과 초대 수락 여부를 확인해 주세요.');
-    const { data: workerRow, error: workerError } = await supabase.from('workers').select('role').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle();
-    if(workerError)throw workerError;
     setHasMedicalLink(hasMedicalContext(getLinkKinds(all), workerRow?.role));
     if (linked.length) {
       const facilityIds = [...new Set(linked.map((item) => facilityOf(item)?.id).filter(Boolean))] as string[];
       const [{ data: settings, error: settingsError }, { data: records, error: recordsError }] = await Promise.all([
         // 출퇴근 가능 시간(분)도 같은 행에서 읽는다 — 서버 판정과 같은 값으로 버튼 위에 미리 보여 준다
-        supabase.from('facility_attendance_settings').select('facility_id,authentication_mode,check_in_before_minutes,check_in_after_minutes,check_out_before_minutes,check_out_after_minutes').in('facility_id', facilityIds),
-        supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at,gig_assignment_id,scheduled_start,scheduled_end,pay_basis_snapshot,pay_rate_snapshot,work_title_snapshot')
-          .in('staff_id', linked.map((item) => item.id)).gte('work_date', new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString().slice(0, 10)).order('work_date', { ascending: false }),
+        workerQuery(read, supabase.from('facility_attendance_settings').select('facility_id,authentication_mode,check_in_before_minutes,check_in_after_minutes,check_out_before_minutes,check_out_after_minutes').in('facility_id', facilityIds)),
+        workerQuery(read, supabase.from('staff_attendances').select('staff_id,check_in_at,check_out_at,work_date,status,break_minutes,missing_checkout_at,gig_assignment_id,scheduled_start,scheduled_end,pay_basis_snapshot,pay_rate_snapshot,work_title_snapshot')
+          .in('staff_id', linked.map((item) => item.id)).gte('work_date', new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString().slice(0, 10)).order('work_date', { ascending: false })),
       ]);
+      if (!read.current()) return;
       if(settingsError||recordsError)throw settingsError??recordsError;
       setAttendanceModes(Object.fromEntries((settings ?? []).map((row) => [row.facility_id, row.authentication_mode as AttendanceMode])));
       setWindowSettings(Object.fromEntries((settings ?? []).map((row) => [row.facility_id, row as AttendanceWindowSettings])));
@@ -199,9 +210,8 @@ function GigTodayContent() {
       if(!qrFacility&&!preferred){const next=linked.find(item=>currentRecords[item.id]?.check_in_at&&!currentRecords[item.id]?.check_out_at)??linked.find(item=>isScheduledToday(item));if(next)setSelectedStaffId(next.id);}
     }
     if (legacyToken) setMessage('이전 정적 QR은 운영 종료됐어요. 사장님 화면의 동적 QR을 다시 스캔해 주세요.');
-    } catch { setLoadError(true); }
-    finally { setLoading(false); }
-  })(); }, [attendanceToken, qrFacility, legacyToken, loadAttempt]);
+    setLoading(false);
+  }, () => { setLoadError(true); setLoading(false); }), [attendanceToken, qrFacility, legacyToken, loadAttempt]);
 
   const staff = staffList.find((item) => item.id === selectedStaffId) ?? staffList[0] ?? null;
   const facility = staff ? facilityOf(staff) : null;
@@ -249,7 +259,7 @@ function GigTodayContent() {
     </section>
     <LinkedNotice />
     {/* 지급 완료 건의 입금 확인을 첫 화면에서 바로(2026-12-09) — 받을 확인이 없으면 아무것도 그리지 않는다 */}
-    {staffList.length > 0 && <GigPayConfirmCard staffIds={staffList.map((item) => item.id)} facilityNameOf={(id) => { const row = staffList.find((item) => item.id === id); return row ? facilityOf(row)?.name ?? '' : ''; }} />}
+    {staffRead && staffList.length > 0 && <GigPayConfirmCard staffIds={staffList.map((item) => item.id)} read={staffRead} facilityNameOf={(id) => { const row = staffList.find((item) => item.id === id); return row ? facilityOf(row)?.name ?? '' : ''; }} />}
     {message && <p role="status" className="mt-3 rounded-xl border border-line bg-white p-3 text-[13px] font-bold">{message}</p>}
 
     {loading ? <div className="mt-3 rounded-2xl bg-white p-8 text-center text-sub">근무를 확인하고 있어요...</div>
@@ -304,7 +314,7 @@ function GigTodayContent() {
           {pastPending[staff.id] && <p className="mt-3 text-center text-[12px] font-bold leading-5 text-amber-700">지난 근무의 조기 퇴근은 사장님 승인을 기다리고 있어요.</p>}
         </section>
 
-        <GigReturnCards key={userId} />
+        {staffRead && <GigReturnCards key={userId} read={staffRead} />}
 
         {upcoming.length > 0 && <section aria-labelledby="upcoming-gig-title" className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
           <h2 id="upcoming-gig-title" className="text-[16px] font-extrabold text-ink">다음 근무</h2>
