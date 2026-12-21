@@ -113,7 +113,8 @@ export default function EarningsPage() {
   const pending = rows.filter((row) => ['draft','approved','exported'].includes(row.status)).reduce((sum, row) => sum + row.net_amount, 0);
   const paid = rows.filter((row) => ['paid','worker_confirmed'].includes(row.status)).reduce((sum, row) => sum + row.net_amount, 0);
 
-  return <main className="min-h-screen bg-bg pb-20">
+  // 지급 합계 두 칸은 글자가 커지면 한 줄에 하나씩 놓고 금액은 나누지 않는다.
+  return <main className="min-h-screen bg-bg pb-20 [&>section.grid]:grid-cols-[repeat(auto-fit,minmax(min(100%,10em),1fr))] [&>section.grid_p]:overflow-x-auto [&>section.grid_p]:whitespace-nowrap">
     <header className="bg-white px-5 pt-12 pb-5">
       {/* 설치 앱엔 브라우저 뒤로가기가 없고, 알림으로 바로 열리면 앞 화면도 없다 — 상위 화면(내 근무)으로 */}
       <div className="mb-2">{staffFirst ? <BackButton href="/workplace" label="출퇴근" /> : <BackButton href="/applications" label="내 근무" />}</div>
@@ -126,7 +127,7 @@ export default function EarningsPage() {
     <StaffPayEstimate />
     {staffFirst && <h2 className="px-5 pt-6 text-[14px] font-extrabold text-ink">공고 근무 지급</h2>}
 
-    {(!staffFirst || rows.length > 0) && <section className="grid grid-cols-2 gap-3 px-5 -mt-1 py-5">
+    {!loading && !loadError && (!staffFirst || rows.length > 0) && <section className="grid grid-cols-2 gap-3 px-5 -mt-1 py-5">
       <div className="bg-white rounded-2xl p-4 shadow-card"><p className="text-[12px] text-sub">지급 예정</p><p className="text-[20px] font-extrabold text-ink mt-1">{won(pending)}</p></div>
       <div className="bg-white rounded-2xl p-4 shadow-card"><p className="text-[12px] text-sub">지급 완료</p><p className="text-[20px] font-extrabold text-primary mt-1">{won(paid)}</p></div>
     </section>}
@@ -150,13 +151,13 @@ export default function EarningsPage() {
           <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">예상 세전액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">지급 예정액</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
           {row.status === 'paid' && <button disabled={busyId===row.id} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">내 계좌 입금 확인</button>}
           {row.status==='worker_confirmed'&&confirmedId===row.id&&<p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-3 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
-          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId===row.id} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
-          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 w-full py-2 text-[12px] font-bold text-primary">근무 사업장에 문의</button>}
+          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId===row.id} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
+          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">근무 사업장에 문의</button>}
           {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[11px] text-red-600">요청 내용: {row.dispute_reason}</p>}
         </article>;
       })}</div>}
     </section>
-    <p className="px-5 mt-5 text-[11px] leading-5 text-tertiary">표시 금액은 사업장의 최종 공제 판단 전 예상액일 수 있어요. 잇닿은 임금을 받거나 대신 지급하지 않아요.</p>
+    <p className="px-5 mt-5 text-[11px] leading-relaxed text-sub">표시 금액은 사업장의 최종 공제 판단 전 예상액일 수 있어요. 잇닿은 임금을 받거나 대신 지급하지 않아요.</p>
   
     {/* 이의제기 바텀시트 — window.prompt 대체 */}
     {disputeTarget && (

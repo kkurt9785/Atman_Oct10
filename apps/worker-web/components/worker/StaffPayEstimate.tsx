@@ -70,11 +70,11 @@ export function StaffPayEstimate() {
   </section>;
 
   return <>{state.cards.map(({ staffId, facility, estimate }) => (
-    <section key={staffId} aria-label={`${facility} 이번 달 예상 급여`} className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-card">
+    <section key={staffId} aria-label={`${facility} 이번 달 예상 급여`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
       <p className="text-[12px] font-bold text-primary">{facility} · 직원 급여</p>
       <h2 className="mt-1 text-[16px] font-extrabold text-ink">{period.label} 예상 급여 <span className="text-[13px] font-bold text-sub">(세전)</span></h2>
       {estimate.status === 'ready' ? <>
-        <p className="mt-2 text-[28px] font-extrabold tracking-[-0.5px] text-ink">{won(estimate.amount)}</p>
+        <p className="mt-2 overflow-x-auto whitespace-nowrap text-[28px] font-extrabold tracking-[-0.03em] text-ink">{won(estimate.amount)}</p>
         <p className="mt-1 text-[13px] leading-5 text-sub">{payBasisLine(estimate)}</p>
         {estimate.basis === 'monthly'
           ? <p className="mt-1 text-[12px] leading-5 text-sub">이번 달 확정 근무 {estimate.days}일 · {workedTimeLabel(estimate.minutes)}</p>

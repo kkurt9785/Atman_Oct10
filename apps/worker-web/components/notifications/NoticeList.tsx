@@ -106,7 +106,7 @@ export function NoticeList({ shell, eyebrow, title, emptyHint, back }: { shell: 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col items-start gap-1">
                   <p className="break-words text-[15px] font-extrabold text-ink">{row.title}</p>
-                  <time dateTime={row.created_at} className="text-[11px] text-tertiary">{formatDate(row.created_at)}</time>
+                  <time dateTime={row.created_at} className="text-[11px] text-sub">{formatDate(row.created_at)}</time>
                 </div>
                 <p className="mt-1 text-[13px] leading-relaxed text-sub">{row.body}</p>
               </div>

@@ -284,8 +284,12 @@ export default function SettingsPage() {
 
       {showPwaGuide && <PwaInstallSheet onClose={() => setShowPwaGuide(false)} />}
 
-      {/* 시연 계정이면 개인정보·로그아웃 대신 가입으로 잇는다 */}
-      {demo && <DemoSignupCard kind={demo} />}
+      {demo && <>
+        <Link href="/settings/withdraw" className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-white px-5 py-4 text-[14px] font-semibold text-sub shadow-sm">
+          <span>회원 탈퇴</span><span>시연에서는 안내만<span aria-hidden="true"> ›</span></span>
+        </Link>
+        <DemoSignupCard kind={demo} />
+      </>}
       {demo === false && <>
         <div className="mt-4"><PrivacySection /></div>
         <button

@@ -131,6 +131,37 @@ describe('월 급여 집계 및 상태 전환 무결성',()=>{
     setData({facility_staff:[{...staff,pay_basis:null,pay_rate:null}],staff_wage_payments:[{staff_id:'staff',status:'approved',pay_basis:'hourly',pay_rate:15000,worked_minutes:480,worked_days:1,gross_amount:120000,net_amount:120000}]});
     expect((await getStaffWagePayments('2026-09'))[0]).toMatchObject({payBasis:'hourly',payRate:15000,status:'approved',grossAmount:120000});
   });
+  // 2026-12-20 QA A-04(승-01): 단기 근무자는 '단기 근무 지급'에서만 정산 — 직원 월 급여에 기본 단가로 한 번 더 잡히지 않게
+  it('단기(gig) 근무자는 직원 월 급여에서 빠지고, 그 근태는 직원 판정·검사에도 쓰지 않는다(A-04)',async()=>{
+    const gig={...staff,id:'gig',name:'단기 근무자',worker_kind:'gig',pay_rate:12000};
+    const monthly={...staff,id:'monthly',name:'월급 직원',worker_kind:'staff',pay_basis:'monthly',pay_rate:3000000};
+    const gigDone={...attendance,staff_id:'gig'};
+    setData({facility_staff:[{...staff,worker_kind:'staff'},gig,monthly],staff_attendances:[gigDone]});
+    const rows=await getStaffWagePayments('2026-09');
+    expect(rows.map(r=>r.staffId).sort()).toEqual(['monthly','staff']);
+    // 근태를 쓰는 건 gig 뿐이라 직원 쪽에서는 '근태 안 쓰는 사업장' — 월급 직원에게 결근 확인을 띄우지 않는다
+    expect(rows.find(r=>r.staffId==='monthly')).toMatchObject({grossAmount:3000000,needsAttendanceCheck:false});
+    // gig 의 잘못된 완료 근태가 직원 급여 계산 전체를 멈추지 않는다
+    setData({facility_staff:[staff,gig],staff_attendances:[attendance,{...gigDone,check_out_at:null}]});
+    expect((await getStaffWagePayments('2026-09')).map(r=>[r.staffId,r.grossAmount])).toEqual([['staff',96000]]);
+    // 승인 전 임시 저장(draft)이 있어도 gig 는 다시 나오지 않는다
+    setData({facility_staff:[gig],staff_attendances:[gigDone],staff_wage_payments:[{staff_id:'gig',status:'draft',pay_basis:'hourly',pay_rate:12000,worked_minutes:480,worked_days:1,gross_amount:96000,net_amount:96000}]});
+    expect(await getStaffWageMonth('2026-09')).toMatchObject({rows:[],hiddenBeforeStart:0});
+  });
+  it.each(['approved','exported','paid'])('이미 %s 된 gig 의 월 급여 행은 기록·이체 처리용으로 그대로 보인다(A-04)',async status=>{
+    const gig={...staff,id:'gig',name:'단기 근무자',worker_kind:'gig'};
+    setData({facility_staff:[gig],staff_wage_payments:[{staff_id:'gig',status,pay_basis:'hourly',pay_rate:12000,worked_minutes:480,worked_days:1,gross_amount:96000,net_amount:96000}]});
+    expect(await getStaffWagePayments('2026-09')).toMatchObject([{staffId:'gig',status,grossAmount:96000,saved:true}]);
+  });
+  it('직원 월 급여 승인 함수가 gig 승인을 막고 저장된 gig draft 를 정리하는 마이그레이션이 있다(여러 번 돌려도 같음, A-04)',()=>{
+    const sql=readFileSync(new URL('../../../../supabase/migrations/20261221120000_staff_payroll_excludes_gig.sql',import.meta.url),'utf8');
+    expect(sql).toContain("IF p_action='approve' AND v_staff.worker_kind='gig' THEN");
+    expect(sql).toContain("position('v_staff.worker_kind=''gig''' IN v_def) > 0");
+    expect(sql).toContain("RAISE EXCEPTION 'transition_staff_wage_payment: 끼울 자리");
+    // 이미 저장된 gig draft 만 cancelled 로 정리하고 기록을 남긴다(사업장 종료·홈 대기에서 빠지게, 검증 반려 12-v1·v2)
+    expect(sql).toMatch(/SET status = 'cancelled'[\s\S]*fs\.worker_kind = 'gig' AND p\.status = 'draft'/);
+    expect(sql).toContain("'staff_wage_payment.cancel_gig_draft'");
+  });
   it.each(['regular','fixed_term','temporary','daily'])('기존 %s 직원도 월급·일급 급여 대상에 포함한다',async engagement=>{
     setData({facility_staff:[{...staff,engagement_type:engagement,pay_basis:engagement==='daily'?'daily':'monthly',pay_rate:engagement==='daily'?100000:3000000}],staff_attendances:[attendance]});
     expect((await getStaffWagePayments('2026-09'))[0]).toMatchObject({engagementType:engagement,grossAmount:engagement==='daily'?100000:3000000});

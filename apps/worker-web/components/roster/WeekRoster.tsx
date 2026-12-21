@@ -13,17 +13,17 @@ export function WeekRoster({ week, cells, selected, onSelect, compact = false, s
   compact?: boolean;
   slotNames?: Record<RosterSlot, string>;
 }) {
-  // 칸은 40px 높이로 고정 — 예전엔 작은 폰에서 32px로 줄여 33×32 칸을 눌러야 했다(2026-11-05 QA).
-  // 폭은 이름 칸·간격·바깥 여백을 줄여 375폭 37px·390폭 39px까지 넓히고, 누르는 범위는 간격 안쪽까지 넓힌다(아래 after:)
-  const cellHeight = compact ? 'h-8' : 'h-10';
+  // 390px 화면에서 (390 - 바깥 32 - 안쪽 12 - 이름 38) / 7 = 44px.
+  // 칸 사이 여백도 버튼 안에 두어 누르는 영역이 끊기지 않게 한다.
+  const cellHeight = compact ? 'min-h-9' : 'min-h-11';
   return (
-    <div className="rounded-2xl bg-bg px-2 py-3">
-      <div className="grid gap-1" style={{ gridTemplateColumns: `${compact ? 30 : 38}px repeat(7, minmax(0, 1fr))` }}>
+    <div className="rounded-2xl bg-bg px-1.5 py-3">
+      <div className="grid" style={{ gridTemplateColumns: `${compact ? 30 : 38}px repeat(7, minmax(0, 1fr))` }}>
         <span />
         {week.map((day) => (
-          <span key={day.date} className={`text-center text-[11px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend === 'sun' ? 'text-red-500' : day.isWeekend === 'sat' ? 'text-primary/70' : 'text-tertiary'}`}>
+          <span key={day.date} className={`text-center text-[11px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend === 'sun' ? 'text-warn' : day.isWeekend === 'sat' ? 'text-primary' : 'text-sub'}`}>
             {day.weekday}
-            {!compact && <b className={`mt-0.5 block text-[13px] ${day.isToday ? 'mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white' : 'text-ink'}`}>{day.dayNumber}</b>}
+            {!compact && <b className={`mt-0.5 text-[13px] ${day.isToday ? 'mx-auto flex aspect-square w-[1.5em] min-w-6 items-center justify-center rounded-full bg-primary text-white' : 'block text-ink'}`}>{day.dayNumber}</b>}
           </span>
         ))}
         {ROSTER_SLOTS.map((slot) => (
@@ -42,7 +42,7 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
     <>
       <span className="text-[11px] font-extrabold leading-tight text-sub">
         {slotName ?? slot}
-        {!compact && !slotName && <span className="block font-medium text-tertiary">{SLOT_LABEL[slot]}</span>}
+        {!compact && !slotName && <span className="block font-medium text-sub [overflow-wrap:anywhere]">{SLOT_LABEL[slot]}</span>}
       </span>
       {week.map((day) => {
         const cell = cells[cellKey(day.date, slot)];
@@ -69,9 +69,10 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
             aria-label={aria}
             aria-pressed={isSelected}
             onClick={() => onSelect?.(day.date, slot)}
-            className={`relative ${cellHeight} rounded-[10px] after:absolute after:-inset-0.5 after:content-[''] ${applied && count > 0 ? 'text-[11px] tracking-tight' : 'text-[12px]'} font-extrabold ${tone} ${(confirmed || applied) && isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bg' : ''} ${day.isToday && !isSelected && !confirmed ? 'ring-1 ring-primary/30' : ''}`}
-          >
-            {label}
+            className={`flex min-w-0 p-0.5 ${cellHeight}`}>
+            <span className={`flex min-w-0 flex-1 items-center justify-center rounded-[10px] ${applied && count > 0 ? 'text-[11px] tracking-tight' : 'text-[12px]'} font-extrabold ${tone} ${(confirmed || applied) && isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bg' : ''} ${day.isToday && !isSelected && !confirmed ? 'ring-1 ring-primary/30' : ''}`}>
+              {label}
+            </span>
           </button>
         );
       })}

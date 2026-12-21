@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceReviewCount, todayHeadcount } from '../../../admin-web/lib/today-headcount';
+import { attendanceReviewCount, attendanceRowsByFilter, todayHeadcount } from '../../../admin-web/lib/today-headcount';
 
 // 2026-11-05 병원 QA P1 — 홈 '오늘 근무 N명'과 근태 '오늘 근무자' 탭이 같은 함수로 같은 숫자를 낸다
 const staff = (id: string, attendanceStatus: string, over: Partial<{ workerId: string | null; scheduledToday: boolean }> = {}) =>
@@ -21,6 +21,27 @@ describe('오늘 근무 인원', () => {
   });
   it('휴가 중이어도 오늘 공고 근무를 하면 근무자로 센다', () => {
     expect(todayHeadcount([staff('s1', 'leave', { workerId: 'w1' })], [{ id: 'w1' }])).toEqual({ working: 1, onLeave: 0 });
+  });
+});
+
+describe('오늘 근태 필터', () => {
+  it('같은 사람이 근무 중이어도 다음 근무가 미출근이면 미출근 목록에 1건을 표시한다', () => {
+    const day = { workerId: 'w1', status: 'working' };
+    const evening = { workerId: 'w1', status: 'scheduled' };
+    const rows = attendanceRowsByFilter([day, evening]);
+    expect(rows.waiting).toHaveLength(1);
+    expect(rows.waiting).toEqual([evening]);
+    expect(rows.working).toEqual([day]);
+    expect(rows.all).toEqual([day, evening]);
+  });
+
+  it('지각·승인 대기는 근무 중, 결근은 미출근, 휴가는 전체와 별도로 표시한다', () => {
+    const rows = attendanceRowsByFilter(['late', 'checkout_pending', 'absent', 'completed', 'leave'].map(status => ({ status })));
+    expect(rows.working).toHaveLength(2);
+    expect(rows.waiting).toEqual([{ status: 'absent' }]);
+    expect(rows.completed).toHaveLength(1);
+    expect(rows.leave).toHaveLength(1);
+    expect(rows.all).toHaveLength(4);
   });
 });
 

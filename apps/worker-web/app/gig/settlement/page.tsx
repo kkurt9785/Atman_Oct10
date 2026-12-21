@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { GigArchive } from '@/components/gig/GigArchive';
 import { calculateRecordedPay, withLedgerTerms, type PayItem } from '@/lib/shared/gig-pay/recorded-pay';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { GigInviteAction } from '@/components/invite/GigInviteAction';
 import { rememberGigStaff, selectedGigStaff } from '@/lib/gig-site-selection';
 import { isGigLink } from '@/lib/worker-mode';
+import { useDemoSession } from '@/lib/demo-session';
 import { BankAccount, type BankAccountValue } from '@/components/onboarding/BankAccount';
 import { MyAttendanceCalendar } from '@/components/attendance/MyAttendanceCalendar';
 import { PayoutDetail } from '@/components/gig/PayoutDetail';
@@ -14,7 +16,7 @@ import { summarizeAttendancePeriod, payoutDateKST, hoursText, weeklyHolidayPay, 
 
 type FacilityRef = { id: string; name: string };
 type Staff = {
-  id: string; name: string; status: string; worker_kind?: string | null; facilities: FacilityRef | FacilityRef[];
+  id: string; worker_id: string | null; name: string; status: string; worker_kind?: string | null; facilities: FacilityRef | FacilityRef[];
   // 내 근무 조건 — 초대 수락 뒤에도 다시 볼 수 있게(시급·시간·휴게·기간)
   pay_basis?: string | null; pay_rate?: number | null; default_break_minutes?: number | null;
   default_start_time?: string | null; default_end_time?: string | null; work_weekdays?: number[] | null;
@@ -59,6 +61,8 @@ export default function GigSettlementPage() {
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [bankOpen, setBankOpen] = useState(false);
+  // 공용 시연 계정은 계좌를 저장·변경하지 않는다(DB 도 막는다, 20261221010000) — 다음 방문자에게 남기 때문
+  const demo = useDemoSession();
   const [bankSaving, setBankSaving] = useState(false);
   const [bankError, setBankError] = useState('');
   const [sharing, setSharing] = useState(false);
@@ -79,19 +83,24 @@ export default function GigSettlementPage() {
     if (!active) return;
     if (authError) throw new Error('로그인 상태를 확인하지 못했어요. 다시 시도해 주세요.');
     if (!user) { window.location.replace('/gig'); return; }
-    const [{ data: worker, error: workerError }, { data: staffRows, error: staffError }] = await Promise.all([
-      supabase.from('workers').select('id,name').eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle(),
-      supabase.from('facility_staff').select('id,name,status,worker_kind,pay_basis,pay_rate,default_break_minutes,default_start_time,default_end_time,work_weekdays,contract_start,contract_end,terms_snapshot,terms_snapshot_at,facilities!facility_id(id,name)').order('created_at', { ascending: false }),
-    ]);
+    const { data: worker, error: workerError } = await supabase.from('workers').select('id,name')
+      .eq('auth_user_id', user.id).is('deleted_at', null).maybeSingle();
     if (!active) return;
-    if (workerError || staffError) throw new Error('근무지 정보를 불러오지 못했어요. 다시 시도해 주세요.');
-    const linked = ((staffRows ?? []) as Staff[]).filter(isGigLink);
+    if (workerError) throw new Error('근무자 정보를 불러오지 못했어요. 다시 시도해 주세요.');
+    if (!worker?.id) { setStaffList([]); setLoading(false); return; }
+    // 사업장 관리 권한도 있는 계정은 본인 연결만 조회해요.
+    const { data: staffRows, error: staffError } = await supabase.from('facility_staff')
+      .select('id,worker_id,name,status,worker_kind,pay_basis,pay_rate,default_break_minutes,default_start_time,default_end_time,work_weekdays,contract_start,contract_end,terms_snapshot,terms_snapshot_at,facilities!facility_id(id,name)')
+      .eq('worker_id', worker.id).eq('worker_kind', 'gig').order('created_at', { ascending: false });
+    if (!active) return;
+    if (staffError || (staffRows?.length ?? 0) >= 1000) throw new Error('근무지 정보를 모두 불러오지 못했어요. 다시 시도해 주세요.');
+    const linked = ((staffRows ?? []) as Staff[]).filter(row => row.worker_id === worker.id && isGigLink(row));
     setStaffList(linked);
     setUserId(user.id);
     const savedId = selectedGigStaff(user.id);
     setSelectedStaffId(linked.find(item => item.id === savedId)?.id ?? linked[0]?.id ?? '');
     setWorkerName(worker?.name ?? user.user_metadata?.profile_nickname ?? '');
-    if (!worker?.id || linked.length === 0) { setLoading(false); return; }
+    if (linked.length === 0) { setLoading(false); return; }
     const staffIds = linked.map((item) => item.id);
     const [{ data: bankRow, error: bankLoadError }, { data: shareRows, error: sharesError }, { data: payoutRows, error: payoutsError }] = await Promise.all([
       supabase.from('worker_bank_accounts').select('id,bank_name,account_number_last4')
@@ -226,6 +235,7 @@ export default function GigSettlementPage() {
           <PayoutDetail key={confirmFirst.id} defaultOpen statement={toStatement(confirmFirst, confirmFirstOwner)} confirm={{ status: confirmFirst.worker_confirm_status, onConfirm: (received) => confirmPayout(confirmFirst.id, received) }} right={<span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-600">지급 완료</span>} />
         </section>}
 
+        <a href="#gig-archive" className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-white px-3 text-sm font-bold text-primary">모든 사업장 지급 {payouts.length}건 · 수락 조건 보기 ↓</a>
         {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => { rememberGigStaff(userId, event.target.value); setSelectedStaffId(event.target.value); }} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
@@ -256,11 +266,13 @@ export default function GigSettlementPage() {
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div><p className="text-[11px] font-extrabold text-primary">지급 계좌</p><h2 className="mt-1 text-[18px] font-extrabold text-ink">{bank?.bank_name && bank.account_number_last4 ? `${bank.bank_name} · ****${bank.account_number_last4}` : '계좌를 먼저 등록해 주세요'}</h2></div>
-            {bank && <button type="button" onClick={() => setBankOpen((open) => !open)} className="min-h-11 min-w-11 shrink-0 rounded-lg bg-bg px-3 py-2 text-[12px] font-extrabold text-sub">{bankOpen ? '닫기' : '변경'}</button>}
+            {bank && demo === false && <button type="button" onClick={() => setBankOpen((open) => !open)} className="min-h-11 min-w-11 shrink-0 rounded-lg bg-bg px-3 py-2 text-[12px] font-extrabold text-sub">{bankOpen ? '닫기' : '변경'}</button>}
           </div>
-          <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>
+          {demo
+            ? <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-ink">시연에서는 시연용 가상 계좌만 써요.</b> 시연 계정은 여러 사람이 같이 써서 계좌를 저장하거나 바꿀 수 없어요. 내 계좌는 시연을 끝내고 내 계정으로 등록해 주세요.</p>
+            : <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>}
 
-          {bankOpen && <div className="mt-3 rounded-xl bg-bg p-3"><BankAccount compact onNext={(value) => void saveBank(value)} submitting={bankSaving} submitError={bankError} /></div>}
+          {bankOpen && demo === false && <div className="mt-3 rounded-xl bg-bg p-3"><BankAccount compact onNext={(value) => void saveBank(value)} submitting={bankSaving} submitError={bankError} /></div>}
 
           {bank && !bankOpen && (currentShare
             ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-[13px] font-extrabold text-emerald-700">{facility?.name}에 전달됨 ✓</p><p className="mt-1 text-[11px] leading-4 text-emerald-700/80">이 근무지의 지급 권한이 있는 담당자만 계좌를 확인할 수 있어요.</p></div>
@@ -275,12 +287,17 @@ export default function GigSettlementPage() {
           <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 대화 탭에서 사장님께 요청해 주세요.</p>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-[18px] font-extrabold text-ink">지급 현황</h2>
-          {selectedPayouts.length === 0
-            ? <p className="mt-3 text-[13px] leading-5 text-sub">아직 지급 기록이 없어요. 사장님이 지급을 기록하면 여기에 바로 남아요.</p>
-            : <div className="mt-3 divide-y divide-line">{selectedPayouts.map((item) => <PayoutDetail key={item.id} statement={toStatement(item)} confirm={{ status: item.worker_confirm_status, onConfirm: (received) => confirmPayout(item.id, received) }} right={<span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${item.status === 'paid' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-700'}`}>{item.status === 'paid' ? '지급 완료' : `${item.pay_at ?? ''} 지급 예정`}</span>} />)}</div>}
-        </section>
+        <GigArchive
+          sites={staffList.map(owner => ({
+            staffId: owner.id, facilityId: facilityOf(owner)?.id ?? null, name: facilityOf(owner)?.name ?? '근무지',
+            active: owner.status === 'active', snapshot: owner.terms_snapshot ?? null,
+          }))}
+          entries={payouts.flatMap(item => {
+            const owner = staffList.find(site => site.id === item.staff_id);
+            return owner ? [{ id: item.id, staffId: owner.id, statement: toStatement(item, owner), confirmation: item.worker_confirm_status }] : [];
+          })}
+          onConfirm={confirmPayout}
+        />
       </>}
   </main>;
 }

@@ -143,8 +143,8 @@ export function ActivityArea({
                 <PinIcon color="#4E5968" />
                 <span className="text-[13px] font-medium text-sub">{second.label}</span>
               </div>
-              <button onClick={() => setSecond(null)}
-                className="w-6 h-6 rounded-full bg-line flex items-center justify-center flex-shrink-0">
+              <button type="button" aria-label={`추가 지역 ${second.label} 삭제`} onClick={() => setSecond(null)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-line">
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path d="M1 1l8 8M9 1L1 9" stroke="#6B7684" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>

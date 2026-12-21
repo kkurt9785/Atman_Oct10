@@ -10,6 +10,8 @@ import { minimumHourlyWage, weeklyHolidayPay, WEEKLY_HOLIDAY_MIN_MINUTES } from 
 import { AttendanceTermsForm } from './AttendanceTermsForm';
 import { payItemLabel, type PayItem } from '@/lib/shared/gig-pay/recorded-pay';
 import { PayoutDetail } from './PayoutDetail';
+import { MonthSheetPanel } from './MonthSheetPanel';
+import { buildGigMonths } from '@/lib/gig-month';
 import { PayPeriodPanel } from './PayPeriodPanel';
 import type { PayoutStatement } from '@/lib/pay-statement';
 import { payoutBlocker, resolvePayUntil, todayKST, untilLabel } from '@/lib/gig-pay-period';
@@ -62,6 +64,8 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
     <ManageBackLink href={shop.mode === 'gig' ? '/' : '/staff?view=contract'} label={shop.mode === 'gig' ? '오늘' : '직원 관리'} />
     <div className="mt-3 mb-4 px-1"><p className="text-label font-bold text-primary">근무 끝나면 바로, 또는 날짜를 정해서</p><h1 className="text-display font-extrabold text-ink">지급 관리</h1><p className="mt-1 text-label leading-5 text-sub">완료된 출퇴근 기록으로 금액을 계산해요. 송금은 사장님이 직접 하고, 여기서 기록하면 근무자 앱에서 지급 내역을 확인할 수 있어요.</p></div>
 
+    {!query && !params.staff && <MonthSheetPanel facility={shop.name} initialMonth={today.slice(0, 7)}
+      {...buildGigMonths(allPaid, today.slice(0, 7))} />}
     <form action="/gig-pay" className="mb-4 flex flex-wrap gap-2">
       {until !== today && <input type="hidden" name="until" value={until} />}
       <label className="w-full text-sm font-bold text-sub">{shop.name} · 근무자 검색
@@ -93,6 +97,8 @@ export default async function GigPayPage({ searchParams }: { searchParams: Promi
           {/* 금액은 실제 출퇴근 시각 기준 — 예정보다 길게 찍혔거나 긴 근무인데 휴게 기록이 없으면 지급 전에 한 번 보게 한다(2026-11-11 단기 근로 QA) */}
           {row.payBasis === 'hourly' && row.unpaidOverScheduleRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">예정보다 30분 넘게 길게 찍힌 근무가 {row.unpaidOverScheduleRows}건 있어요. 금액은 실제 출퇴근 시각으로 계산해요. 더 일한 게 아니라면 시각을 고쳐 주세요. <Link href="/attendance-history" className="underline">근태 내역에서 확인</Link></p>}
           {row.payBasis === 'hourly' && row.unpaidNoBreakRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">4시간 이상인데 휴게 기록이 없는 근무가 {row.unpaidNoBreakRows}건 있어요. 쉬는 시간이 있었다면 <Link href="/attendance-history" className="underline">근태 내역에서 휴게를 넣어</Link> 주세요. 넣지 않으면 그 시간도 지급액에 들어가요.</p>}
+          {/* 0분·몇 초짜리 완료 기록도 일급은 1일로 센다 — 금액 규칙은 그대로 두고 지급 전에 한 번 보게 한다(2026-12-20 QA A-11) */}
+          {row.unpaidShortRows > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-700">출근~퇴근이 30분이 안 되는 짧은 근무가 {row.unpaidShortRows}건 있어요.{row.unpaidShortDailyRows > 0 ? ` 이 가운데 일급으로 계산하는 ${row.unpaidShortDailyRows}건은 짧아도 1일로 계산해요.` : ''} 잘못 찍힌 기록이면 지급 전에 <Link href="/attendance-history" className="underline">근태 내역에서 확인</Link>해 주세요.</p>}
           {row.openToday && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold text-amber-700">아직 완료되지 않은 근무가 있어요. 퇴근·승인 완료 뒤 지급하면 해당 근무도 포함돼요.</p>}
           {row.weekHourlyRate != null && row.weekMinutes >= WEEKLY_HOLIDAY_MIN_MINUTES && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[0.75rem] leading-5 text-sub">이번 주 기록 {hours(row.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(weeklyHolidayPay(row.weekMinutes, row.weekHourlyRate))}</b>. 계약한 시간·개근 여부에 따라 실제 대상과 금액이 달라요. 위 지급액에는 들어 있지 않아요. 확인한 뒤 따로 이체해 주세요.</p>}
           {row.accountNumber && <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2"><p className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-emerald-700">근무자가 전달한 지급 계좌</p><p className="mt-1 select-all text-[0.875rem] font-extrabold text-ink">{row.bankName} {row.accountNumber}</p><p className="mt-0.5 text-[0.6875rem] text-sub">예금주 {row.accountHolderName}</p></div>}

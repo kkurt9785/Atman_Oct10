@@ -1,3 +1,6 @@
+import { getAdminContext } from '@/lib/admin-auth';
+import { nextGigDraft } from '@/lib/gig-return';
+import { todayKST } from '@/lib/date';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getShop } from '@/lib/db/shop';
@@ -17,6 +20,8 @@ export default async function GigProjectPage({ params }: { params: Promise<{ id:
   const [project, candidates] = await Promise.all([getGigProject(id), listGigCandidates(id)]);
   if (!project) notFound();
   const workerOrigin = process.env.NEXT_PUBLIC_WORKER_WEB_URL ?? (process.env.NODE_ENV === 'production' ? 'https://itdot.co.kr' : 'http://localhost:3003');
+  const context = await getAdminContext();
+  const canRepeat = shop.mode === 'gig' && context?.canViewPayroll && context.accessRole !== 'sales' && nextGigDraft(project, todayKST());
   const filled = project.participants.length;
   const cancelled = project.status === 'cancelled';
 
@@ -30,6 +35,7 @@ export default async function GigProjectPage({ params }: { params: Promise<{ id:
       <p className="mt-3 text-[0.75rem] text-white/60">{project.payRate ? `${project.payBasis === 'daily' ? '일급' : '시급'} ${won(project.payRate)}` : '시급 미정'} · 휴게 {project.breakMinutes}분{project.note ? ` · ${project.note}` : ''}</p>
     </section>
 
+    {canRepeat && <Link href={`/gig-work/new?repeat=${project.id}`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-white text-sm font-bold text-primary">이 조건으로 다음 근무 만들기</Link>}
     {!cancelled && <GigParticipantsPanel project={project} candidates={candidates} workerOrigin={workerOrigin} />}
 
     {!cancelled && <details className="mt-4 rounded-2xl bg-white shadow-card">

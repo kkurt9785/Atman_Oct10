@@ -4,12 +4,30 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BackButton } from '@/components/BackButton';
 import { getGigworkerModePreference, setGigworkerModePreference } from '@/lib/worker-mode';
+import { useDemoSession } from '@/lib/demo-session';
 import { withdrawWorkerAccount } from '@/lib/withdraw-account';
 import { supabase } from '@/lib/supabase';
 import { withdrawMentionsLicense } from '@/lib/profile-fields';
 
-// 회원 탈퇴 — 무엇이 지워지고 무엇이 남는지 먼저 보여 주고, 확인 한 번으로 끝낸다
 export default function WithdrawPage() {
+  const demo = useDemoSession();
+  if (demo === null) return <main className="p-5 text-sub" role="status">계정을 확인하고 있어요.</main>;
+  if (demo === false) return <WithdrawForm />;
+
+  const settings = demo === 'gig' ? '앱 설정' : '내 정보';
+  return (
+    <main className="min-h-screen bg-bg px-5 pb-28 pt-6">
+      <BackButton href={demo === 'gig' ? '/gig/settings' : '/settings'} label={settings} />
+      <h1 className="mt-3 text-[24px] font-extrabold text-ink">회원 탈퇴</h1>
+      <p className="mt-2 text-[14px] leading-6 text-sub">여러 사람이 함께 쓰는 시연 계정은 탈퇴할 수 없어요.</p>
+      <p className="mt-4 text-[14px] leading-6 text-sub">{settings} 화면으로 돌아가 ‘처음 화면으로’를 눌러 시연을 끝내세요. 본인 계정으로 로그인한 뒤 내 정보 또는 초대 근무의 앱 설정에서 ‘회원 탈퇴’를 선택해 주세요.</p>
+      <Link href="/account-deletion" className="mt-2 inline-flex min-h-11 items-center text-[14px] font-bold text-primary underline">웹에서 계정 삭제 방법과 보관되는 기록 확인하기</Link>
+    </main>
+  );
+}
+
+// 일반 계정으로 확인된 뒤에만 개인정보를 조회하고 탈퇴 절차를 연다.
+function WithdrawForm() {
   const router = useRouter();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,16 +84,22 @@ export default function WithdrawPage() {
       <section className="mt-5 rounded-2xl bg-white p-5 shadow-sm">
         <p className="text-[15px] font-bold text-ink">탈퇴하면 삭제돼요</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-6 text-sub">
-          <li>로그인 계정, 연락처, 생년월일, {mentionsLicense ? '면허번호·면허 사진, ' : ''}프로필 사진</li>
-          <li>활동 지역, 지급 계좌번호, 알림 설정</li>
-          <li>답하지 않은 근무 요청·지원, 진행 중인 대타 요청</li>
+          <li>로그인 계정, 연락처, 생년월일 중 월·일, 프로필 사진, 최근 근무지</li>
+          <li>활동 지역, 전체 계좌번호와 예금주 정보, 알림 설정</li>
+          {mentionsLicense && <li>면허·자격번호와 면허증·자격증·이력서 파일(사진·PDF)</li>}
         </ul>
-        {mentionsLicense && <p className="mt-2 text-[12px] leading-5 text-sub">면허 사진 파일은 탈퇴가 승인된 뒤 서버에서 순차 삭제해요. 일시적으로 실패하면 자동으로 다시 처리해요.</p>}
-        <p className="mt-4 text-[15px] font-bold text-ink">3년 동안 보관돼요</p>
+        {mentionsLicense && <p className="mt-2 text-[12px] leading-5 text-sub">서류 파일은 탈퇴 후 서버에서 순차 삭제해요. 일시적으로 실패하면 자동으로 다시 처리해요.</p>}
+        <p className="mt-4 text-[15px] font-bold text-ink">근무 요청과 지원은 취소돼요</p>
+        <p className="mt-2 text-[14px] leading-6 text-sub">아직 답변이 없는 근무 요청과 지원, 내가 올린 진행 중인 대타 요청은 취소돼요. 내가 맡기로 한 다른 사람의 대타 요청은 다시 모집 상태로 돌아가요.</p>
+        <p className="mt-4 text-[15px] font-bold text-ink">탈퇴 후 3년이 지나면 이렇게 처리해요</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-6 text-sub">
-          <li>이미 한 근무의 출퇴근·지급 기록과 근무 관련 대화(이름·직군과 함께) — 사업장의 근로관계 기록이라 법에서 보관을 정하고 있어요. 3년이 지나면 이름 등을 지워 익명으로 바꿔요</li>
-          <li>동의·철회 기록</li>
+          <li>근무·지급 이력 확인을 위해 보관한 근무자 프로필의 이름, 출생연도, 경력 연수, 근무 부서와 계좌번호 끝 4자리를 지우거나 가려요. 동의·철회 기록은 삭제해요. 직군과 근무·출퇴근·지급 내역은 남아요.</li>
+          <li>공고 지원 대화에서는 시스템 안내를 제외하고 양쪽이 보낸 메시지 본문을 삭제 안내 문구로 바꿔요.</li>
+          <li>워크룸에서는 내가 보낸 글만 본문을 삭제 안내 문구로, 발신자명을 ‘탈퇴한 회원’으로 바꿔요.</li>
         </ul>
+        <p className="mt-4 text-[15px] font-bold text-ink">3년 뒤에도 따로 남는 기록이 있어요</p>
+        <p className="mt-2 text-[14px] leading-6 text-sub">워크룸의 관리자 답글과 시스템 안내는 그대로 남아요. 사업장 직원 명부와 워크룸 참여 알림에 적힌 이름도 따로 보관해요.</p>
+        <p className="mt-2 text-[14px] leading-6 text-sub">친구 초대 코드와 연결 내역, 보상 기록은 초대·보상 이력 관리를 위해 보관하며 3년 뒤에도 자동으로 삭제되지 않아요.</p>
         <p className="mt-4 rounded-xl bg-bg px-3 py-2.5 text-[13px] leading-5 text-sub">앞으로 확정된 근무가 남아 있으면 탈퇴할 수 없어요. 내 근무에서 대타를 구하거나 사업장과 먼저 정리해 주세요.</p>
       </section>
 

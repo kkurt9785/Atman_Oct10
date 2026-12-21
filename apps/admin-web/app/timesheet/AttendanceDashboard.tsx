@@ -8,10 +8,10 @@ import type { ClinicStaff } from '@/lib/db/clinic-workforce';
 import type { StaffRow } from '@/lib/db/staff';
 import type { UpcomingShiftRow } from '@/lib/db/staff';
 import { AttendanceRealtime } from './AttendanceRealtime';
-import { todayHeadcount } from '@/lib/today-headcount';
+import { attendanceRowsByFilter, todayHeadcount } from '@/lib/today-headcount';
 import { STAFF_ROLE_LABEL } from '@/lib/constants';
 
-type Filter='all'|'working'|'waiting'|'completed'|'leave';
+type Filter=keyof ReturnType<typeof attendanceRowsByFilter>;
 type Failure={
   id:string; target_type:string; action:string; authentication_method:string|null;
   distance_meters:number|null; gps_accuracy_meters:number|null; failure_reason:string|null;
@@ -42,14 +42,6 @@ const fmt=(iso:string|null|undefined)=>iso?new Date(iso).toLocaleTimeString('ko-
 
 // 지각은 이미 출근한 사람 — '확인 필요'에 가두지 않고 근무 중 목록에서 뱃지로 보여준다(수동 처리 버튼도 거기 있음)
 const isIssue=(status:string)=>['absent','checkout_pending'].includes(status);
-// 숫자 칸 하나에 한 묶음: 근무 중(지각·퇴근 승인 대기 포함) · 미출근(출근 예정·결근) · 퇴근 · 휴가
-function bucket(status:string):Filter{
-  if(['working','late','checkout_pending'].includes(status))return 'working';
-  if(['scheduled','absent'].includes(status))return 'waiting';
-  if(status==='completed')return 'completed';
-  if(status==='leave')return 'leave';
-  return 'all';
-}
 
 export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAlerts,facilityId,summaryHref,isGigworker=false}:{staff:ClinicStaff[];matched:StaffRow[];upcoming:UpcomingShiftRow[];failures:Failure[];arrivalAlerts:ArrivalAlert[];facilityId:string|null;summaryHref:string;isGigworker?:boolean}){
   const [filter,setFilter]=useState<Filter>('all');
@@ -64,35 +56,18 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
     ...matched.map((s):Person=>({kind:'shift',key:`shift-${s.shiftId}`,name:s.name,subtitle:`${s.job} · ${s.startTime&&s.endTime?`${s.startTime.slice(0,5)}~${s.endTime.slice(0,5)} 확정 근무`:'오늘 확정 근무'}`,employment:'단기 근무',status:s.todayStatus==='근무중'?'working':s.todayStatus==='승인대기'?'checkout_pending':s.todayStatus==='퇴근'?'completed':s.todayStatus==='결근'?'absent':'scheduled',checkInAt:s.checkInAt??null,checkOutAt:s.checkOutAt??null,method:s.checkOutMethod??s.checkInMethod??null,distance:s.checkOutDistanceM??s.checkInDistanceM??null,shift:s})),
   ],[staff,matched,isGigworker]);
   const people=useMemo(()=>rawPeople.map(p=>{const next=p.status==='checkout_pending'?decided[decisionKey(p)]:undefined;return next?{...p,status:next}:p;}),[rawPeople,decided]);
-  // 홈 '오늘 근무 N명'과 같은 함수 — 휴가 제외·확인 필요 포함·같은 사람의 여러 기록은 1명. 휴가자는 목록에서 빼지 않고 '휴가' 칩으로 따로
   const head=todayHeadcount(staff,matched);
-  const leavePeople=people.filter(p=>p.status==='leave');
-  const workPeople=people.filter(p=>p.status!=='leave');
-  // 숫자 칸은 사람 기준 — 한 사람이 직원 근태와 단기 근무를 같이 가져도 1명으로 세어 '전체'와 합이 맞는다(근무 중 > 미출근 > 퇴근 순으로 한 칸에만)
-  const personKey=(p:Person)=>p.kind==='staff'?(p.staff.workerId?`worker:${p.staff.workerId}`:`staff:${p.staff.id}`):`worker:${p.shift.id}`;
-  const rank:Record<Filter,number>={working:3,waiting:2,completed:1,all:0,leave:0};
-  const personBucket=new Map<string,Filter>();
-  for(const p of workPeople){const next=bucket(p.status);const prev=personBucket.get(personKey(p));if(!prev||rank[next]>rank[prev])personBucket.set(personKey(p),next);}
-  const countOf=(key:Filter)=>[...personBucket.values()].filter(value=>value===key).length;
-  const counts={
-    working:countOf('working'),
-    waiting:countOf('waiting'),
-    completed:countOf('completed'),
-    issue:people.filter(p=>isIssue(p.status)).length+failures.length+arrivalAlerts.length,
-  };
-  const visible=filter==='leave'?leavePeople:filter==='all'?workPeople:workPeople.filter(p=>bucket(p.status)===filter);
+  const rows=attendanceRowsByFilter(people);
+  const visible=rows[filter];
   const issuePeople=people.filter(person=>isIssue(person.status));
-
-  // 탭 셋(확인 필요·오늘 근무자·7일 일정)을 한 화면으로 폈다 — 확인할 기록이 있으면 '오늘 근무자' 숫자를 보려고 탭을 한 번 더 눌러야 했다(2026-11-10 근태 화면 정리).
-  // 확인 필요는 있을 때만 맨 위 카드로, 그 아래 숫자 칸(누르면 그 상태만)과 오늘 근무자, 7일 일정은 맨 아래 접어 둔다.
-  const todayCount=head.working;
-  const tiles=([['all','전체',todayCount],['working','근무 중',counts.working],['waiting','미출근',counts.waiting],['completed','퇴근',counts.completed],['leave','휴가',head.onLeave]] as [Filter,string,number][]);
+  const issueCount=issuePeople.length+failures.length+arrivalAlerts.length;
+  const tiles:[Filter,string][]=[['all','전체'],['working','근무 중'],['waiting','미출근'],['completed','퇴근'],['leave','휴가']];
 
   return <>
     <AttendanceRealtime facilityId={facilityId}/>
     {decidedNotice&&<p role="status" className="mt-3 rounded-xl bg-success/10 px-3 py-2 text-[0.75rem] font-bold text-success">{decidedNotice}</p>}
-    <div id="approvals" className="scroll-mt-32">{counts.issue>0&&<section aria-labelledby="attendance-issue-title">
-      <h2 id="attendance-issue-title" className="mt-4 flex items-center gap-2 px-1 text-[0.9375rem] font-extrabold text-ink">확인 필요<span className="rounded-full bg-red-100 px-2 py-0.5 text-[0.75rem] text-red-600">{counts.issue}건</span></h2>
+    <div id="approvals" className="scroll-mt-32">{issueCount>0&&<section aria-labelledby="attendance-issue-title">
+      <h2 id="attendance-issue-title" className="mt-4 flex items-center gap-2 px-1 text-[0.9375rem] font-extrabold text-ink">확인 필요<span className="rounded-full bg-red-100 px-2 py-0.5 text-[0.75rem] text-red-600">{issueCount}건</span></h2>
       <div className="mt-2 space-y-3">{arrivalAlerts.map(alert=><Card key={`arrival-${alert.shiftId??alert.staffId}`} className="border border-red-200 bg-red-50/40 p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[0.75rem] font-extrabold text-red-600">시작 시간 지남 · 출근 확인 필요</p><p className="mt-1 text-body font-extrabold text-ink">{alert.personName}</p><p className="mt-1 text-[0.75rem] leading-5 text-sub">{alert.employment==='staff'?'기존 직원':'단기 근무'} · {alert.startTime.slice(0,5)} 시작{alert.department?` · ${alert.department}`:''}</p></div><span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[0.6875rem] font-extrabold text-red-600">미출근</span></div><p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-[0.75rem] leading-5 text-sub">출근 기록이 들어오면 이 항목은 자동으로 사라져요. 연락하거나 {isGigworker?'사장님이':'관리자가'} 직접 처리한 뒤 근태를 확정해 주세요.</p></Card>)}{issuePeople.map(person=>{
         const staffRow=person.kind==='staff'?person.staff:null;const shiftRow=person.kind==='shift'?person.shift:null;const state=STATUS[person.status]??STATUS.scheduled;
         const requestedAt=staffRow?.checkoutRequestedAt??shiftRow?.checkoutRequestedAt;
@@ -100,12 +75,12 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
       })}{failures.length>0&&<details className="rounded-2xl border border-red-100 bg-white p-4"><summary className="cursor-pointer list-none font-extrabold">인증 실패 {failures.length}건 <span className="float-right text-[0.75rem] text-sub">확인 ›</span></summary><div className="mt-3 divide-y divide-line">{failures.map(row=><div key={row.id} className="py-3"><b className="text-[0.75rem]">{row.worker_name??'근무자'} · {FAIL[row.failure_reason??'']??row.failure_reason}</b><p className="mt-1 text-[0.6875rem] text-sub">{AUTH[row.authentication_method??'']??row.authentication_method} · {fmt(row.created_at)}</p></div>)}</div></details>}</div>
     </section>}</div>
 
-    <h2 className="mt-5 px-1 text-[0.9375rem] font-extrabold text-ink">오늘 근무자</h2>
-    <div role="group" aria-label="상태별 인원 · 누르면 그 상태만 보여요" className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1 shadow-sm">
-      {tiles.map(([key,label,count])=><button key={key} type="button" onClick={()=>setFilter(key)} aria-pressed={filter===key} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center rounded-xl ${filter===key?'bg-ink text-white':'text-sub active:bg-bg'}`}><b className={`text-[1.375rem] leading-7 ${filter===key?'text-white':count===0?'text-tertiary':key==='waiting'?'text-warn':key==='leave'?'text-purple-600':'text-ink'}`}>{count}</b><span className="text-[0.6875rem] font-bold">{label}</span></button>)}
+    <h2 className="mt-5 px-1 text-[0.9375rem] font-extrabold text-ink">오늘 근무자 {head.working}명</h2>
+    <div role="group" aria-label="상태별 건수 · 누르면 그 상태만 보여요" className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1 shadow-sm">
+      {tiles.map(([key,label])=><button key={key} type="button" onClick={()=>setFilter(key)} aria-pressed={filter===key} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center rounded-xl ${filter===key?'bg-ink text-white':'text-sub active:bg-bg'}`}><b className={`text-[1.375rem] leading-7 ${filter===key?'text-white':rows[key].length===0?'text-tertiary':key==='waiting'?'text-warn':key==='leave'?'text-purple-600':'text-ink'}`}>{rows[key].length}<span className="text-[0.6875rem]">건</span></b><span className="text-[0.6875rem] font-bold">{label}</span></button>)}
     </div>
 
-    {visible.length===0?<Card className="mt-3 py-9 text-center"><p className="font-bold">{people.length?(filter==='all'?'오늘 근무할 사람이 없어요':'해당 상태의 근무자가 없어요'):'오늘 관리할 근무자가 없어요'}</p>{filter==='all'&&leavePeople.length>0&&<p className="mt-1 text-label text-sub">휴가 {head.onLeave}명은 '휴가'에서 볼 수 있어요.</p>}{people.length===0&&(isGigworker?<Link href="/staff?view=contract&entry=gigworker" className="mt-2 inline-block text-label font-bold text-primary">근무자 초대·수락 확인하기 →</Link>:<Link href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</Link>)}</Card>:
+    {visible.length===0?<Card className="mt-3 py-9 text-center"><p className="font-bold">{people.length?(filter==='all'?'오늘 근무할 사람이 없어요':'해당 상태의 근무자가 없어요'):'오늘 관리할 근무자가 없어요'}</p>{filter==='all'&&rows.leave.length>0&&<p className="mt-1 text-label text-sub">휴가 {rows.leave.length}건은 '휴가'에서 볼 수 있어요.</p>}{people.length===0&&(isGigworker?<Link href="/staff?view=contract&entry=gigworker" className="mt-2 inline-block text-label font-bold text-primary">근무자 초대·수락 확인하기 →</Link>:<Link href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</Link>)}</Card>:
       <div className="mt-3 space-y-3">{visible.map(person=>{
         const state=STATUS[person.status]??STATUS.scheduled;
         const staffRow=person.kind==='staff'?person.staff:null;

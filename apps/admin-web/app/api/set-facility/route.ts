@@ -9,7 +9,7 @@ const GIGWORKER_DEMO_ADMIN = 'sales-demo-1@demo.atman.co.kr';
 const GIGWORKER_DEMO_BRN = 'DEMO-GIGWORKER-2026';
 
 // 긱워커 시연 근무지(팝업스토어 데모)에 대한 시연 관리자의 접근 권한을 보장한다.
-// 운영 DB 에서 이 접근 행이 사라진 적이 있어 '긱워커 근태 시연'이 W여성병원으로 떨어졌다. 시연은 반복돼야 하므로 매번 여기서 되살린다.
+// 운영 DB 에서 이 접근 행이 사라진 적이 있어 '긱워커 근태 시연'이 병원 시연으로 떨어졌다. 시연은 반복돼야 하므로 매번 여기서 되살린다.
 async function ensureGigworkerDemoAccess(userId: string) {
   const sb = adminClient();
   if (!sb) return;
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   const demoTarget = gigworkerDemoTarget ?? (isDentalDemo
     ? facilities.find((facility)=>facility.name===DENTAL_DEMO_NAME&&facility.is_demo===true)
     : session.user.email==='sales-demo-1@demo.atman.co.kr'
-    ? facilities.find((facility)=>facility.name==='W여성병원'&&facility.is_demo===true)
+    ? facilities.find((facility)=>facility.is_demo===true&&!isGigworkerFacility(facility))
     : session.user.email==='sales-demo-2@demo.atman.co.kr'
       ? facilities.find((facility)=>facility.facility_type==='pharmacy'&&facility.is_demo===true)
       : session.user.email==='sales-demo-3@demo.atman.co.kr'

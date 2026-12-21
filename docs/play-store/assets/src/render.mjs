@@ -22,7 +22,7 @@ const only = process.argv[2];
 
 // 스크린샷 순서·캡션 — 캡션은 한 줄, 해요체·짧은 명사구(사용자 시작 화면 문구와 같은 결)
 export const PHONES = [
-  { name: 'phone-1', shot: 'screens/notifications.png', caption: '가만히 있어도 새 근무 알림' },
+  { name: 'phone-1', shot: 'screens/notifications.png', caption: '알림 켜면 직군·지역별 새 공고' },
   { name: 'phone-2', shot: 'screens/shifts.png', caption: '내 지역 근무를 한눈에' },
   { name: 'phone-3', shot: 'screens/apply-sheet.png', caption: '지원 전에 예상 금액부터' },
   { name: 'phone-4', shot: 'screens/schedule.png', caption: '근무표 보고 바로 출퇴근' },

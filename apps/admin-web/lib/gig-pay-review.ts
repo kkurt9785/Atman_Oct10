@@ -6,6 +6,8 @@
 export const OVER_SCHEDULE_MINUTES = 30;
 /** 이만큼 이상 일했는데 휴게 기록이 0이면 확인 대상(4시간 근무에 휴게 30분이 법정 최소) */
 export const LONG_WORK_MINUTES = 240;
+/** 출근~퇴근이 이만큼 안 되는 완료 근무는 확인 대상(2026-12-20 QA A-11: 0분·몇 초 기록도 일급은 1일로 센다). 금액 규칙은 그대로 */
+export const SHORT_WORK_MINUTES = 30;
 
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -24,4 +26,9 @@ export function payReviewFlags(rawMinutes: number, breakMinutes: number, schedul
     overSchedule: scheduled !== null && rawMinutes > scheduled + OVER_SCHEDULE_MINUTES,
     noBreak: rawMinutes >= LONG_WORK_MINUTES && breakMinutes <= 0,
   };
+}
+
+/** elapsedMinutes: 출근~퇴근 경과 분(휴게 빼기 전, 반올림하지 않은 값 — 29.5분도 짧은 근무). 30분 미만이면 지급 전에 한 번 볼 근무 */
+export function isShortWork(elapsedMinutes: number): boolean {
+  return Number.isFinite(elapsedMinutes) && elapsedMinutes >= 0 && elapsedMinutes < SHORT_WORK_MINUTES;
 }

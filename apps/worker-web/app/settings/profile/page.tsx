@@ -222,7 +222,7 @@ export default function ProfileEditPage() {
             <input
               ref={fileRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
               className="hidden"
               onChange={handleFileChange}
             />
@@ -236,7 +236,7 @@ export default function ProfileEditPage() {
                 placeholder={credential.numberPlaceholder ?? '번호 입력'}
                 value={licenseNumber}
                 onChange={(e) => setLicenseNumber(e.target.value)}
-                className="flex-1 bg-transparent text-[16px] text-ink focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-[16px] text-ink focus:outline-none"
               />
               <span className="text-[15px] text-sub whitespace-nowrap">호</span>
             </div>

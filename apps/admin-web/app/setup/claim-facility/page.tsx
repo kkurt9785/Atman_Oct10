@@ -202,7 +202,7 @@ export default function ClaimFacilityPage() {
               : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2.4"/><path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/></svg>}
           </button>
         </div>
-        {canSearch&&<p className="-mt-4 px-1 text-[0.75rem] text-sub">예: 수원 온누리약국, 아주대학교병원 — 지역과 이름을 함께 넣으면 정확해요</p>}
+        {canSearch&&<p className="-mt-4 px-1 text-[0.75rem] text-sub">지역과 사업장 이름을 함께 입력해 주세요. 예) 수원 ○○약국, 수원 ○○병원</p>}
         {mapSearchUnavailable&&<p role="status" className="-mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] text-amber-700">지도 검색이 잠시 불가해 잇닿에 등록된 사업장만 보여요. 없으면 아래 등록 요청을 이용해 주세요.</p>}
 
         {/* 유형 필터 칩 — 결과를 거르기만 하고, 기본 '전체'라 아무것도 숨기지 않는다 */}

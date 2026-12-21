@@ -40,13 +40,19 @@ export default function ShiftMapPage(){
   const [applyTarget,setApplyTarget]=useState<Shift|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
-  const [locationOk,setLocationOk]=useState(true);
+  const [locationOk,setLocationOk]=useState(false);
+  const [locating,setLocating]=useState(false);
+  const active=useRef(false);
 
-  useEffect(()=>{void (async()=>{
+  useEffect(()=>{
+    active.current=true;
+    let cancelled=false;
+    void (async()=>{
     const {data:{user}}=await supabase.auth.getUser();
+    if(cancelled)return;
     if(!user){window.localStorage.setItem('atman_auth_next','/map');window.location.href='/';return;}
     // 위치는 '내 위치'를 누를 때만 가져온다(위치정보 이용약관) — 처음엔 등록한 활동 지역 기준 공고
-    void isLocationAllowed().then(setLocationOk);
+    void isLocationAllowed().then(allowed=>{if(!cancelled)setLocationOk(allowed);});
     const {data:rows,error:shiftError}=await supabase.rpc('get_nearby_open_shifts_secure',{
       p_lat:null,p_lng:null,p_pref_labels:null,
     });
@@ -76,7 +82,9 @@ export default function ShiftMapPage(){
       else setPoints((coords??[]) as Point[]);
     }
     setLoading(false);
-  })();},[]);
+    })();
+    return ()=>{cancelled=true;active.current=false;};
+  },[]);
 
   useEffect(()=>{
     if(loading||!mapEl.current)return;
@@ -121,11 +129,26 @@ export default function ShiftMapPage(){
   },[loading,points,position,shifts]);
 
   async function moveToMe(){
-    const here=position??await getPosition();
-    if(!here){setError('위치를 가져올 수 없어요. 휴대폰 설정에서 위치 권한을 허용해 주세요.');return;}
-    setError('');
-    if(!position)setPosition(here);
-    if(mapRef.current)mapRef.current.panTo(new window.kakao.maps.LatLng(here.lat,here.lng));
+    if(!locationOk||locating)return;
+    setLocating(true);
+    try{
+      const allowed=await isLocationAllowed();
+      if(!active.current)return;
+      if(!allowed){
+        setLocationOk(false);
+        setPosition(null);
+        setError('위치정보 이용 동의를 확인할 수 없어요. 내 정보에서 동의 상태를 확인해 주세요.');
+        return;
+      }
+      const here=position??await getPosition();
+      if(!active.current)return;
+      if(!here){setError('위치를 가져올 수 없어요. 휴대폰 설정에서 위치 권한을 허용해 주세요.');return;}
+      setError('');
+      if(!position)setPosition(here);
+      if(mapRef.current)mapRef.current.panTo(new window.kakao.maps.LatLng(here.lat,here.lng));
+    }finally{
+      if(active.current)setLocating(false);
+    }
   }
 
   return <main className="min-h-screen bg-bg pb-24">
@@ -133,7 +156,7 @@ export default function ShiftMapPage(){
     <div className="relative">
       <div ref={mapEl} className="h-[calc(100vh-190px)] min-h-[480px] bg-[#eef2f5]"/>
       {loading&&<div className="absolute inset-0 z-20 bg-white/80 flex items-center justify-center text-sub">지도를 준비하고 있어요...</div>}
-      {locationOk&&<button onClick={moveToMe} className="absolute right-4 top-4 z-10 w-11 h-11 rounded-full bg-white shadow-card text-xl" aria-label="현재 위치">◎</button>}
+      {locationOk&&<button disabled={locating} onClick={moveToMe} className="absolute right-4 top-4 z-10 w-11 h-11 rounded-full bg-white shadow-card text-xl" aria-label="현재 위치">◎</button>}
       <div className="absolute left-4 top-4 z-10 rounded-full bg-white/95 shadow px-3 py-2 text-[12px] font-bold">공고 {shifts.length}건</div>
     </div>
     {error&&<p role="alert" className="mx-4 mt-3 rounded-xl bg-red-50 text-red-600 p-3 text-[13px] font-bold">{error}</p>}

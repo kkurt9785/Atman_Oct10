@@ -20,14 +20,17 @@ export default async function ApplicationsPage({ searchParams }: { searchParams?
       || (filter === 'needs_check' && applicant.credentialReviewStatus === 'pending_facility_check')
       || (filter === 'confirmed' && ['facility_confirmed', 'platform_verified'].includes(applicant.credentialReviewStatus))),
   })).filter((group) => group.applicants.length > 0);
-  const total = filteredGroups.reduce((s, g) => s + g.applicants.length, 0);
+  const total = groups.reduce((s, g) => s + g.applicants.length, 0);
+  const filteredTotal = filteredGroups.reduce((s, g) => s + g.applicants.length, 0);
 
   return (
     <main className="px-4 pb-6">
       <div className="px-1 mt-2 mb-4">
         <h1 className="text-display font-extrabold text-ink">지원 현황</h1>
         <p className="text-body text-sub mt-1">
-          {total > 0 ? `대기 중 ${total}건` : '대기 중인 지원이 없어요'}
+          {total === 0 ? '대기 중인 지원이 없어요'
+            : filter === 'all' ? `대기 중 ${total}건`
+            : `전체 ${total}건 중 ${filteredTotal}건`}
         </p>
       </div>
       <div className="mb-4"><OperationsFlow active="applications"/></div>

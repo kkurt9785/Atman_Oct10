@@ -153,7 +153,7 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
   const pharmacy=await req<Facility[]>('GET','/rest/v1/facilities?business_registration_number=eq.DEMO-TARGET-PHARMACY&select=id,name,business_registration_number,facility_type');
   const gigworker=await req<Facility[]>('GET','/rest/v1/facilities?business_registration_number=eq.DEMO-GIGWORKER-2026&select=id,name,business_registration_number,facility_type');
   const demoTargets:Record<string,Facility|undefined>={
-    'sales-demo-1@demo.atman.co.kr':facilities.find(f=>f.name==='W여성병원'),
+    'sales-demo-1@demo.atman.co.kr':facilities.find(f=>f.business_registration_number==='DEMO-TARGET-0001'),
     'sales-demo-2@demo.atman.co.kr':pharmacy.data?.[0],
     'sales-demo-3@demo.atman.co.kr':facilities.find(f=>f.business_registration_number==='DEMO-TARGET-0026'&&f.facility_type==='care_hospital'),
   };

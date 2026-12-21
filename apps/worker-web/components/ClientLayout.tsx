@@ -17,7 +17,7 @@ const DEMO_BAR_HIDDEN = ['/demo', '/gig/demo', '/map', '/store', '/earnings', '/
 const DEMO_BAR_HIDDEN_EXACT = ['/settings', '/gig/settings'];
 
 // 의료 워커 셸의 하단 탭이 붙는 경로. /gig 아래는 app/gig/layout.tsx 가 긱워커 셸(GigNav)을 따로 단다.
-const NAV_PREFIXES = ['/home', '/shifts', '/map', '/applications', '/cover', '/workplace', '/workroom', '/earnings', '/store', '/rewards', '/settings', '/notifications'];
+const NAV_PREFIXES = ['/home', '/shifts', '/map', '/applications', '/cover', '/workplace', '/workroom', '/earnings', '/store/credits', '/rewards', '/settings', '/notifications'];
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -42,7 +42,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       {guardMedical && <WorkerShellGuard shell="medical" />}
       <div className={showNav ? 'pb-[calc(var(--bottom-nav-height)+8px+env(safe-area-inset-bottom))]' : ''}>
         {children}
-        {showDemoBar && <div aria-hidden="true" className="h-20" />}
+        {showDemoBar && <div aria-hidden="true" className="h-[max(5rem,var(--demo-bar,0px))]" />}
       </div>
       {showNav && demo === false && <InstallBanner />}
       {showDemoBar && demo && <DemoBar kind={demo} aboveNav={showNav || gigNav} />}

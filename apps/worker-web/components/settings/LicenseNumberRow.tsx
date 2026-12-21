@@ -46,7 +46,7 @@ export function LicenseNumberRow({ role }: { role: string }) {
   return <section aria-label="면허 번호" data-license-row="1" className="mb-4 rounded-2xl bg-white p-5 shadow-sm">
     <div className="flex items-center justify-between gap-3">
       <p className="text-[15px] font-bold text-ink">면허 번호</p>
-      <Link href="/settings/profile" className="shrink-0 text-[12px] font-bold text-primary">사진은 프로필에서 →</Link>
+      <Link href="/settings/profile" className="inline-flex min-h-11 shrink-0 items-center text-[12px] font-bold text-primary">사진은 프로필에서 →</Link>
     </div>
     {current === undefined ? <p className="mt-1.5 text-[13px] text-tertiary">확인하고 있어요...</p>
       : current ? <p className="mt-1.5 text-[13px] text-sub">등록됨 · {masked}</p>

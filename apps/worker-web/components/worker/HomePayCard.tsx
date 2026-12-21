@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { paymentDueDates } from '@/lib/payment-due-dates';
 import { supabase } from '@/lib/supabase';
 
 // 받을 돈을 홈 맨 위 가까이에 — 접힌 '지원·근무 상세 내역'과 '급여 지급 현황 →'을 지나지 않는다(2026-12-09, 지급 확인 3 → 1).
@@ -50,7 +51,7 @@ export function HomePayCard() {
   const paid = rows.filter((row) => row.status === 'paid');
   const upcoming = rows.filter((row) => UPCOMING.includes(row.status));
   const upcomingSum = upcoming.reduce((sum, row) => sum + row.net_amount, 0);
-  const nextDue = upcoming.map((row) => row.due_date).filter((due): due is string => Boolean(due)).sort()[0];
+  const { overdue, nextDue } = paymentDueDates(upcoming);
   if (!paid.length && !upcoming.length && !confirmed && !error) return null;
 
   return <section aria-label="받을 돈" className="mt-4 rounded-2xl border border-line bg-white p-4">
@@ -58,17 +59,21 @@ export function HomePayCard() {
       <h2 className="text-base font-extrabold">받을 돈</h2>
       <Link href="/earnings" className="-mr-1 flex min-h-11 items-center px-1 text-sm font-bold text-primary">지급 현황 →</Link>
     </div>
-    {upcoming.length > 0 && <p className="text-sm text-sub">지급 예정 <b className="text-ink">{won(upcomingSum)}</b> · {upcoming.length}건{nextDue ? ` · 가장 빠른 지급일 ${shortDate(nextDue)}` : ''}</p>}
+    {upcoming.length > 0 && <p className="text-sm text-sub">
+      지급 예정 <b className="text-ink">{won(upcomingSum)}</b> · {upcoming.length}건
+      {overdue && <span className="whitespace-nowrap"> · 예정일 지남 {shortDate(overdue)}</span>}
+      {nextDue && <span className="whitespace-nowrap"> · 다음 지급일 {shortDate(nextDue)}</span>}
+    </p>}
     {paid.slice(0, SHOWN).map((row) => <div key={row.id} className="mt-3 rounded-xl bg-bg p-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 break-words text-sm font-bold">{row.shifts?.facilities?.name ?? '근무한 사업장'}{row.shifts?.shift_date ? ` · ${shortDate(row.shifts.shift_date)} 근무` : ''}</p>
-        <p className="shrink-0 text-base font-extrabold">{won(row.net_amount)}</p>
+        <p className="min-w-0 break-words text-sm font-bold leading-normal">{row.shifts?.facilities?.name ?? '근무한 사업장'}{row.shifts?.shift_date ? ` · ${shortDate(row.shifts.shift_date)} 근무` : ''}</p>
+        <p className="shrink-0 text-base font-extrabold leading-normal">{won(row.net_amount)}</p>
       </div>
-      <p className="mt-1 text-xs leading-5 text-sub">사업장이 보냈다고 알려 왔어요. 계좌에 들어왔으면 눌러 주세요.</p>
-      <button type="button" disabled={busyId !== null} onClick={() => void confirm(row.id)} className="mt-2 h-11 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-50">{busyId === row.id ? '확인 중…' : '내 계좌 입금 확인'}</button>
+      <p className="mt-1 text-xs leading-relaxed text-sub">사업장이 보냈다고 알려 왔어요. 계좌에 들어왔으면 눌러 주세요.</p>
+      <button type="button" disabled={busyId !== null} onClick={() => void confirm(row.id)} className="mt-2 min-h-11 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-50">{busyId === row.id ? '확인 중…' : '내 계좌 입금 확인'}</button>
     </div>)}
     {paid.length > SHOWN && <Link href="/earnings" className="mt-2 flex min-h-11 items-center text-sm font-bold text-primary">입금 확인할 건 {paid.length - SHOWN}건 더 →</Link>}
-    {paid.length > 0 && <p className="mt-2 text-xs leading-5 text-sub">금액이 다르거나 아직 안 들어왔으면 지급 현황에서 확인 요청을 남겨 주세요.</p>}
+    {paid.length > 0 && <p className="mt-2 text-xs leading-relaxed text-sub">금액이 다르거나 아직 안 들어왔으면 지급 현황에서 확인 요청을 남겨 주세요.</p>}
     {confirmed && <p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
     {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600">{error}</p>}
   </section>;

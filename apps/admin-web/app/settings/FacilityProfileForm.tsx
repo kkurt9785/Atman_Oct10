@@ -85,7 +85,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
         <p className="text-[0.8125rem] font-bold text-sub mb-4">기본 정보</p>
 
         <div className="mb-4">
-          <label className="block text-[0.8125rem] text-sub mb-1.5">운영 기준 총원</label>
+          <label className="block text-[0.8125rem] text-sub mb-1.5">상시 근로자 수</label>
           <input
             type="number"
             name="employee_count"
@@ -96,7 +96,8 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
             className="w-full border border-line rounded-xl px-4 py-3 text-[0.9375rem] outline-none focus:border-primary"
           />
           <p className="mt-1.5 text-[0.6875rem] leading-5 text-tertiary">
-            {isGig?'한 번에 함께 일하는 근무자 수예요. 비워 둬도 돼요.':'상시 근무가 필요한 전체 인원 기준이에요. 등록 직원 수와 비교해 부족 인원과 요금제 한도를 계산해요.'}
+            {/* 이 값으로 5인 이상(is_5plus)을 정한다 — 비우면 5인 미만으로 계산돼 가산이 빠진다(2026-12-20 QA A-02, 계산 규칙은 H10 결정 대기) */}
+            5인 이상이면 공고 정산에 야간·연장·휴일 가산을 계산해요. 비워 두면 5인 미만으로 봐요.{isGig?'':' 등록 직원 수와 비교해 부족 인원과 요금제 한도도 계산해요.'}
           </p>
         </div>
 

@@ -18,7 +18,7 @@ export const WORKER_SHELL_HOME: Record<WorkerShell, string> = { gig: '/gig', med
 
 // 로그인이 필요한 의료 워커 셸 경로. 긱워커만 쓰는 사람이 오면 /gig 로 보낸다.
 // /shifts /map /jobs 는 비로그인 둘러보기 페이지라 가드하지 않고, /workplace/join 은 초대 수락이라 JoinInvite 가 스스로 라우팅한다.
-const MEDICAL_SHELL_PREFIXES = ['/home', '/applications', '/earnings', '/rewards', '/settings', '/notifications', '/workplace', '/workroom', '/chat', '/store'];
+const MEDICAL_SHELL_PREFIXES = ['/home', '/applications', '/earnings', '/rewards', '/settings', '/notifications', '/workplace', '/workroom', '/chat', '/store/credits'];
 
 export function isMedicalShellPath(path: string) {
   // Account deletion belongs to every worker, including gig-only accounts.

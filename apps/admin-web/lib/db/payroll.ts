@@ -2,6 +2,7 @@ import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { summarizeAttendancePeriod, type RecordedAttendance } from '../shared/gig-pay/calculation';
 import { roundPay } from '../shared/gig-pay/shift-pay';
+import { belowMinimumHourlyWage } from '../shared/gig-pay/minimum-wage';
 import { readAllRows } from './read-all-rows';
 import { loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
 import { staffInPayrollMonth } from '../staff-start';
@@ -29,11 +30,21 @@ export type StaffWagePaymentRow = {
   excludedRecords:number;
   /** 월급 직원인데 이 달 근태가 하나도 없음 — 기록 누락인지 결근인지 사업장이 확인해야 한다(2026-11-05 결정: 전액 유지 + 확인 필요) */
   needsAttendanceCheck:boolean;
+  /** 시급 직원의 시급이 이 달(근무 연도) 최저시급보다 낮으면 그 최저시급, 아니면 null — 표시 전용, 금액·저장은 그대로(2026-12-20 QA A-01) */
+  minimumWageBelow:number|null;
 };
 
 function validMonth(value?:string){
   if(!value||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))return null;
   return value;
+}
+
+const FROZEN_STAFF_PAYMENT=['approved','exported','paid'];
+
+/** 직원 월 급여 대상 — 단기(gig) 근무자는 빼되, 그 달 이미 확정된 월 급여 행이 있으면 기록·이체 처리용으로 남긴다 */
+export function excludeGigFromStaffPayroll<T extends {id:string;worker_kind?:string|null}>(staff:T[],payments:Array<{staff_id:string;status:string}>):T[]{
+  const frozen=new Set(payments.filter(row=>FROZEN_STAFF_PAYMENT.includes(row.status)).map(row=>row.staff_id));
+  return staff.filter(row=>row.worker_kind!=='gig'||frozen.has(row.id));
 }
 
 export async function getStaffWagePayments(requestedMonth?:string):Promise<StaffWagePaymentRow[]>{
@@ -64,7 +75,8 @@ export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:St
   let staff:any[], attendance:any[], payments:any[], excluded:any[];
   try {
     [{data:staff},{data:attendance},{data:payments},{data:excluded}]=await Promise.all([
-      readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,created_at,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id').eq('facility_id',facilityId)),
+      // worker_kind 를 같이 읽는다 — 단기(gig) 근무자는 아래에서 직원 월 급여에서 뺀다(단기 근무 지급에서만 처리, 2026-12-20 A-04·승-01)
+      readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,created_at,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id,worker_kind').eq('facility_id',facilityId)),
       readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,work_date,check_in_at,check_out_at,break_minutes,status').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).eq('status','completed')),
       readAllRows(()=>sb.from('staff_wage_payments').select('id,staff_id,pay_basis,pay_rate,worked_minutes,worked_days,gross_amount,net_amount,status').eq('facility_id',facilityId).eq('period_month',periodMonth)),
       // 완료가 아닌 기록 — 퇴근까지 찍힌 것(지각·승인 대기)은 급여에 안 들어가므로 건수를 안내하고,
@@ -74,6 +86,12 @@ export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:St
   } catch {
     throw new Error('급여 자료 전체를 확인하지 못했어요. 일부 금액으로 처리하지 않도록 계산을 중단했어요.');
   }
+  // 단기(gig) 근무자는 근무별 단가로 '단기 근무 지급'에서만 정산한다 — 직원 월 급여에 넣으면 같은 근태가 기본 단가로 한 번 더 잡혀
+  // 두 지급 화면에 다른 금액으로 뜨고 승인 양식까지 나온다(2026-12-20 A-04). 이미 확정된(승인·이체·완료) 월 급여 행만 기록으로 남긴다
+  staff=excludeGigFromStaffPayroll(staff??[],payments??[]);
+  const keptStaff=new Set(staff.map((row:any)=>row.id));
+  attendance=(attendance??[]).filter((row:any)=>keptStaff.has(row.staff_id));
+  excluded=(excluded??[]).filter((row:any)=>keptStaff.has(row.staff_id));
   // 커서가 id 순이라 이름순은 여기서 맞춘다(기존 화면 순서 유지)
   const workerBanks=await loadWorkerBanks(sb,staff.map((row:any)=>row.worker_id));
   staff.sort((a,b)=>String(a.name??'').localeCompare(String(b.name??''),'ko'));
@@ -109,11 +127,14 @@ export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:St
     const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
     const rate=Number(row.pay_rate)||null;
     const calculated=!rate?0:row.pay_basis==='monthly'?rate:row.pay_basis==='daily'?work.days*rate:roundPay(work.minutes,rate);
-    const frozen=saved&&['approved','exported','paid'].includes(saved.status);
+    const frozen=saved&&FROZEN_STAFF_PAYMENT.includes(saved.status);
     const startsMidMonth=Boolean(row.contract_start&&row.contract_start>periodMonth&&row.contract_start<=endDate);
     const endsMidMonth=Boolean(row.contract_end&&row.contract_end>=periodMonth&&row.contract_end<endDate);
     const needsProration=row.pay_basis==='monthly'&&(startsMidMonth||endsMidMonth);
     const needsAttendanceCheck=!frozen&&monthClosed&&row.pay_basis==='monthly'&&Boolean(rate)&&facilityUsesAttendance&&work.days===0&&(excludedMap.get(row.id)??0)===0&&(openMap.get(row.id)??0)===0;
+    const shownBasis=frozen?saved.pay_basis:row.pay_basis;
+    const shownRate=frozen?saved.pay_rate:rate;
+    const minimumWageBelow=shownBasis==='hourly'?belowMinimumHourlyWage(shownRate==null?null:Number(shownRate),periodMonth,endDate):null;
     const prorationReason=startsMidMonth&&endsMidMonth?'입·퇴사일이 모두 급여기간 안에 있어요':startsMidMonth?'급여기간 중 계약이 시작됐어요':endsMidMonth?'급여기간 중 계약이 종료됐어요':null;
     return {staffId:row.id,workerName:row.name,engagementType:row.engagement_type,periodMonth,
       payBasis:frozen?saved.pay_basis:row.pay_basis,payRate:frozen?saved.pay_rate:rate,workedMinutes:frozen?saved.worked_minutes:work.minutes,
@@ -121,7 +142,7 @@ export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:St
       netAmount:frozen?saved.net_amount:calculated,status:frozen?saved.status:!rate?'config_required':saved?.status??(selectedMonth===now.toISOString().slice(0,7)?'collecting':'draft'),
       bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerLinked:Boolean(row.worker_id),
       needsProration,prorationReason,accountReady:bank.source!=='none',
-      saved:Boolean(saved),excludedRecords:excludedMap.get(row.id)??0,needsAttendanceCheck};
+      saved:Boolean(saved),excludedRecords:excludedMap.get(row.id)??0,needsAttendanceCheck,minimumWageBelow};
   });
   return {rows,hiddenBeforeStart};
 }

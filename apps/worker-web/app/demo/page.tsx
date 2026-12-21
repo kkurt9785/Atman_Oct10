@@ -38,15 +38,15 @@ export default function WorkerDemoPage() {
         <div className="mt-10 flex flex-col items-center text-center">
           <BrandMark size={64} />
           <h1 className="mt-5 text-[26px] font-extrabold leading-tight tracking-[-0.8px] text-ink">잇닿 근무자 앱 시연</h1>
-          <p className="mt-2 text-[14px] leading-6 text-sub">직군 하나를 고르면 그 시연 계정으로 바로 로그인돼요.<br />근무표 홈 → 근무 찾기·지원 → 출퇴근 흐름을 볼 수 있어요.</p>
+          <p className="mt-2 text-[14px] leading-6 text-sub">직군 하나를 고르면 그 시연 계정으로 바로 로그인돼요.<br />직군에 따라 홈과 하단 메뉴가 달라요.</p>
         </div>
 
         <div className="mt-6 rounded-2xl bg-bg px-4 py-3" aria-label="시연에서 눌러볼 것">
           <p className="text-[12px] font-extrabold text-ink">시연에서 이것만 눌러보세요</p>
           <ol className="mt-1.5 space-y-1 text-[12px] leading-5 text-sub">
-            <li><b className="text-primary">①</b> 근무 찾기 → <b className="text-ink">지원하기</b></li>
-            <li><b className="text-primary">②</b> 내 근무 → 확정 근무 → <b className="text-ink">사업장 채팅</b></li>
-            <li><b className="text-primary">③</b> 홈 → <b className="text-ink">출근하기</b> <span className="text-sub">(화면에 표시된 근무 시간·인증 안내 확인)</span></li>
+            <li><b className="text-primary">①</b> 간호사·약국 전산·사무직은 홈 아래 <b className="text-ink">다른 근무도 찾아보기</b>를 펼치고, 간호조무사·약사는 하단 메뉴에서 바로 <b className="text-ink">근무 찾기</b>를 선택해요. 공고의 지원하기를 누르면 예상 지급액이 보여요.</li>
+            <li><b className="text-primary">②</b> 공고 근무가 확정됐다면 내 근무의 지원 내역을 펼쳐 <b className="text-ink">확정 근무 → 사업장 채팅</b>을 열어 보세요.</li>
+            <li><b className="text-primary">③</b> 근무 일정과 출퇴근 상태에 따라 출근하기·퇴근하기 버튼이 보여요. 가로 버튼은 한 번 누르고 원형 버튼은 1초 길게 눌러요. 화면의 시간·인증 안내를 확인하세요.</li>
           </ol>
           <p className="mt-2 text-[12px] leading-5 text-sub">여러 사람이 함께 쓰는 공용 시연이에요. 실제 개인정보는 입력하지 마세요.</p>
           <Link href="/worker-intro#demo" className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-primary">먼저 1분 영상으로 보기 →</Link>
@@ -76,7 +76,7 @@ export default function WorkerDemoPage() {
 
         {!ENABLED && <p className="mt-4 rounded-2xl bg-bg p-4 text-center text-[13px] text-sub">지금은 시연을 열 수 없어요.</p>}
         {error && <p role="alert" className="mt-3 text-center text-[12px] font-bold text-red-600">{error}</p>}
-        <Link href="/" className="mt-4 flex h-10 items-center justify-center text-[13px] font-bold text-tertiary">일반 로그인으로 가기</Link>
+        <Link href="/" className="mt-4 flex min-h-11 items-center justify-center text-[13px] font-bold text-tertiary">일반 로그인으로 가기</Link>
       </div>
     </main>
   );

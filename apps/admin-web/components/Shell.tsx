@@ -74,7 +74,7 @@ export function Shell({ children, facilityMode, gigBetaLocked = false, initialFa
           </button>
         </header>
         {children}
-        <AdminDemoBar />
+        <AdminDemoBar isGig={facilityMode === 'gig'} />
         <BottomNav mode={facilityMode} canPay={canPay} />
       </div>
     </AuthGuard>

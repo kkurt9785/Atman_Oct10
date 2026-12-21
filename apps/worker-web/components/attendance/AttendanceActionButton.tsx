@@ -220,12 +220,12 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
       onClick={(event)=>{if(event.detail===0)void run();}}
       onContextMenu={(event)=>event.preventDefault()}
       style={{background:`conic-gradient(${ringColor} ${Math.round(progress*360)}deg, ${props.dark?'rgba(255,255,255,0.16)':'rgba(49,130,246,0.18)'} 0deg)`,touchAction:'none',WebkitUserSelect:'none',userSelect:'none'}}
-      className="flex h-[168px] w-[168px] select-none items-center justify-center rounded-full p-[7px] shadow-btn transition-transform active:scale-[0.97] disabled:opacity-70"
+      className="flex aspect-square w-[max(168px,7em)] max-w-full select-none items-center justify-center rounded-full p-[7px] shadow-btn transition-transform active:scale-[0.97] disabled:opacity-70"
     >
       <span className={`flex h-full w-full flex-col items-center justify-center gap-1 rounded-full ${fill} ${text}`}>
         <BrandMark size={36} tone={checkingIn?'onPrimary':'light'}/>
         <span className="text-[19px] font-extrabold tracking-[-0.3px]">{loading?'확인 중':checkingIn?'출근하기':'퇴근하기'}</span>
-        <span className={`text-[11px] ${checkingIn?'text-white/85':'text-sub'}`}>{loading?MODE_LABEL[mode]:'길게 눌러 주세요'}</span>
+        <span className={`text-[11px] ${checkingIn?'text-white':'text-sub'}`}>{loading?MODE_LABEL[mode]:'길게 눌러 주세요'}</span>
       </span>
     </button>
     {tapHint&&!loading&&<p role="status" className={`mt-3 rounded-xl px-3 py-2 text-center text-[13px] font-bold leading-5 ${props.dark?'bg-white/10 text-white':'bg-amber-50 text-amber-800'}`}>아직 기록되지 않았어요. 테두리가 다 찰 때까지 1초 동안 꾹 눌러 주세요.</p>}

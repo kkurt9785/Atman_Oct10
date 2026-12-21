@@ -1,3 +1,7 @@
+import { getAdminContext } from '../admin-auth';
+import { attendanceHistory, nextGigDraft, type ReturnHistory } from '../gig-return';
+import { addDays } from '../gig-pay-period';
+import { readAllRows } from './read-all-rows';
 import { adminClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
 import { todayKST } from '../date';
@@ -13,7 +17,7 @@ export type GigProject = {
   headcount: number; note: string | null; status: 'active' | 'completed' | 'cancelled';
   participants: GigProjectParticipant[];
 };
-export type GigCandidate = { staffId: string; name: string; workerLinked: boolean };
+export type GigCandidate = { staffId: string; name: string; workerLinked: boolean; history?: ReturnHistory | null };
 
 export const WEEKDAY_LABEL = ['', '월', '화', '수', '목', '금', '토', '일'];
 export function weekdayText(days: number[]) {
@@ -101,8 +105,42 @@ export async function listGigCandidates(projectId: string): Promise<GigCandidate
   if (!sb || !facilityId) return [];
   const [{ data: staff }, { data: taken }] = await Promise.all([
     sb.from('facility_staff').select('id,name,worker_id').eq('facility_id', facilityId).eq('worker_kind', 'gig').neq('status', 'ended').order('name'),
-    sb.from('gig_assignments').select('staff_id').eq('project_id', projectId).neq('status', 'cancelled'),
+    sb.from('gig_assignments').select('staff_id').eq('facility_id', facilityId).eq('project_id', projectId).neq('status', 'cancelled'),
   ]);
   const takenSet = new Set((taken ?? []).map((row) => row.staff_id as string));
-  return (staff ?? []).filter((row) => !takenSet.has(row.id as string)).map((row) => ({ staffId: row.id as string, name: row.name as string, workerLinked: Boolean(row.worker_id) }));
+  const candidates = (staff ?? []).filter((row) => !takenSet.has(row.id as string)).map((row) => ({ staffId: row.id as string, name: row.name as string, workerLinked: Boolean(row.worker_id) }));
+  const context = await getAdminContext();
+  if (!candidates.length || !context || context.facilityId !== facilityId || context.accessRole === 'sales') return candidates;
+  const today = todayKST();
+  try {
+    const { data } = await readAllRows(() => sb.from('staff_attendances')
+      .select('id,staff_id,work_date,check_in_at,check_out_at,facility_staff!inner(worker_kind)')
+      .eq('facility_id', facilityId).eq('facility_staff.worker_kind', 'gig').eq('status', 'completed')
+      .gte('work_date', addDays(today, -89)).lte('work_date', today));
+    const history = attendanceHistory(data, new Set(candidates.map(row => row.staffId)));
+    return candidates.map(candidate => ({ ...candidate, history: history.get(candidate.staffId) ?? null }));
+  } catch {
+    // 이력 조회가 실패해도 기존 근무자 선택은 유지해요. 실패를 근무 0일로 표시하지 않아요.
+    return candidates;
+  }
+}
+
+
+// 최근 근무의 제목과 날짜만 목록으로 보여 줘요. 참여자나 초대 정보는 조회하지 않아요.
+export async function recentGigTemplates() {
+  const context = await getAdminContext();
+  const sb = adminClient();
+  if (!sb || !context?.canViewPayroll || context.accessRole === 'sales') return [];
+  const { data, error } = await sb.from('gig_projects').select('id,title,starts_on,ends_on,work_weekdays,start_time,end_time,break_minutes,pay_basis,pay_rate,headcount,status')
+    .eq('facility_id', context.facilityId).eq('pay_basis', 'hourly').neq('status', 'cancelled')
+    .lte('starts_on', todayKST()).order('starts_on', { ascending: false }).limit(10);
+  if (error) return [];
+  return (data ?? []).flatMap(row => {
+    const draft = nextGigDraft({
+      title: row.title, startsOn: row.starts_on, endsOn: row.ends_on, workWeekdays: row.work_weekdays,
+      startTime: row.start_time, endTime: row.end_time, breakMinutes: row.break_minutes, payRate: row.pay_rate,
+      headcount: row.headcount, status: row.status, payBasis: row.pay_basis,
+    }, todayKST());
+    return draft ? [{ id: String(row.id), title: String(row.title), startsOn: String(row.starts_on) }] : [];
+  }).slice(0, 3);
 }

@@ -69,7 +69,7 @@ if not account:
     raise RuntimeError("Demo 1 account not found after scanning all auth user pages")
 auth_id = account["id"]
 worker = first("/rest/v1/workers?auth_user_id=eq." + auth_id + "&select=id,license_photo_url", "Demo 1 worker")
-facility = first("/rest/v1/facilities?name=eq." + urllib.parse.quote("W여성병원") + "&is_demo=eq.true&select=id", "W facility")
+facility = first("/rest/v1/facilities?business_registration_number=eq.DEMO-TARGET-0001&is_demo=eq.true&select=id", "W facility")
 
 # Keep onboarding complete and pre-fill the three pieces needed for the test.
 req("PATCH", "/rest/v1/profiles?id=eq." + auth_id, {"role": "worker", "onboarding_done": True})

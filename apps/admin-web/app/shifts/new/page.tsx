@@ -1,16 +1,18 @@
 import Link from 'next/link';
 import { getShop } from '@/lib/db/shop';
+import { getRepeatInvite } from '@/lib/db/repeat-invite';
 import NewShiftForm from './NewShiftForm';
 import { adminClient } from '@/lib/supabase';
 import { getCurrentFacilityId } from '@/lib/facility';
 import { OperationsFlow } from '@/components/OperationsFlow';
 import { publicPostingBlockReason, type PostingFacility } from '@/lib/posting-gate';
 
-export default async function NewShiftPage({searchParams}:{searchParams:Promise<{copy?:string}>}) {
-  const requestedCopy=(await searchParams).copy;
+export default async function NewShiftPage({searchParams}:{searchParams:Promise<{copy?:string;workerId?:string;workerName?:string}>}) {
+  const {copy:requestedCopy,workerId,workerName}=await searchParams;
+  const privateRequest = workerId !== undefined || workerName !== undefined;
   const [shop,facilityId]=await Promise.all([getShop(),getCurrentFacilityId()]);
   const sb=adminClient();
-  let query=sb&&facilityId?sb.from('shifts')
+  let query=!privateRequest&&sb&&facilityId?sb.from('shifts')
     .select('required_role,start_time,end_time,hourly_wage,description,department,notes')
     .eq('facility_id',facilityId).neq('status','cancelled'):null;
   if(query)query=requestedCopy?query.eq('id',requestedCopy):query.order('created_at',{ascending:false});
@@ -46,5 +48,13 @@ export default async function NewShiftPage({searchParams}:{searchParams:Promise<
         </div>
       </section></main>;
   }
-  return <><div className="px-4 pt-2"><OperationsFlow active="recruit" compact/></div><NewShiftForm facilityType={shop?.facilityType ?? 'clinic'} recentShift={recent as any} copiedShift={Boolean(requestedCopy&&recent)} /></>;
+  const invite = privateRequest && typeof workerId === 'string' && shop?.mode === 'medical'
+    ? await getRepeatInvite(workerId).catch(() => null) : null;
+  if (privateRequest && (!invite || invite.facilityId !== facilityId)) {
+    return <main className="p-5">
+      <p role="alert" className="font-bold">요청할 근무자를 확인할 수 없어요. 근무 이력과 자격 상태를 확인해 주세요.</p>
+      <Link href="/workforce" className="flex min-h-12 items-center font-bold text-primary">함께한 근무자 보기 →</Link>
+    </main>;
+  }
+  return <><div className="px-4 pt-2"><OperationsFlow active="recruit" compact/></div><NewShiftForm key={JSON.stringify([facilityId,invite?.id,requestedCopy])} invitedWorker={invite} facilityType={shop?.facilityType ?? 'clinic'} recentShift={recent as any} copiedShift={Boolean(requestedCopy&&recent)} /></>;
 }

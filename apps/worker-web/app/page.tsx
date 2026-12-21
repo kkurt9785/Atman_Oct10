@@ -10,6 +10,7 @@ import { Wordmark } from '@/components/brand/BrandMark';
 import { KakaoGlyph, startKakaoLogin } from '@/lib/kakao-login';
 import { DEMO_LOGIN_ENABLED, MEDICAL_DEMOS, openDemoSession } from '@/lib/demo-session';
 import { InviteLinkPaste } from '@/components/invite/InviteLinkPaste';
+import { BusinessInfo } from '@/components/legal/BusinessInfo';
 
 // 첫 화면은 가입 버튼 하나. 두 쓰임새(근무 찾기 = 병원·약국 직군, 초대 근무 = 단기·행사 근무) 카드는 누르면 그 시연이 바로 열린다.
 // 시연 로그인이 꺼진 배포에서는 카드가 설명만 남는다.
@@ -68,13 +69,13 @@ function RootInner() {
 
   if (!signedOut) return <WorkerEntrySkeleton />;
 
-  return <main className="min-h-screen bg-white px-5 pb-8 pt-[max(32px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
+  return <main className="min-h-screen bg-white px-5 pb-5 pt-[max(32px,env(safe-area-inset-top))] [@media(max-height:700px)]:pb-4 [@media(max-height:700px)]:pt-[max(16px,env(safe-area-inset-top))]">
     <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-md flex-col">
       <div className="flex flex-col items-center pt-3 text-center [@media(max-height:700px)]:pt-0">
         <Wordmark size={34} />
         <h1 className="mt-7 [@media(max-height:700px)]:mt-4 [@media(max-height:700px)]:text-[24px] text-[26px] font-extrabold leading-[1.3] tracking-[-0.8px] text-ink">일한 시간,<br />받을 금액까지<br />내 폰에서 바로</h1>
         {/* 2026-12-07 사용자 결정: 공개 공고가 쌓이기 전까지는 첫날부터 맞는 말로. 옛 제목 '내가 일 찾는 시대는 끝. 한 번 등록으로 원하는 일은 바로'(10/05)는 공고가 쌓이면 되돌린다. */}
-        <p className="mt-3 text-[14px] leading-6 text-sub">출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요.<br /><b className="text-[15px] text-ink">근무자는 무료예요.</b></p>
+        <p className="mt-3 text-[14px] leading-relaxed text-sub">출근하기·퇴근하기만 누르면 시간과 금액이 계산돼요.<br /><b className="text-[15px] text-ink">근무자는 무료예요.</b></p>
       </div>
 
       {/* 두 쓰임새는 같은 앱의 기능이다 — 고르게 하지 않고, 눌러서 써 보게 한다 */}
@@ -86,7 +87,7 @@ function RootInner() {
             <div className="grid grid-cols-4 gap-1.5">
               {MEDICAL_DEMOS.map((demo) => (
                 <button key={demo.email} type="button" disabled={Boolean(demoLoading)} onClick={() => void tryDemo({ email: demo.email })}
-                  className="h-11 rounded-lg border border-line bg-white text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
+                  className="min-h-11 rounded-lg border border-line bg-white text-[12px] font-extrabold text-ink active:bg-bg disabled:opacity-60">
                   {demoLoading === demo.email ? '여는 중' : demo.short}
                 </button>
               ))}
@@ -100,7 +101,7 @@ function RootInner() {
       </ul>
       {DEMO_LOGIN_ENABLED && <p className="mt-2 text-center text-[11px] text-tertiary">직군이나 써보기를 누르면 로그인 없이 바로 열려요</p>}
       {/* 일을 찾지 않는 사람(병원·의원에 이미 다니는 직원)도 이 화면에 온다 — 위 두 카드에는 그 사람 얘기가 없었다(2026-11-10 치과 QA) */}
-      <p className="mt-2 text-center text-[12px] leading-5 text-sub [word-break:keep-all]"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
+      <p className="mt-2 text-center text-[12px] leading-relaxed text-sub [word-break:keep-all]"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
       {demoError && <p role="alert" className="mt-2 text-center text-[12px] font-bold text-red-600">{demoError}</p>}
 
       <div className="min-h-7 [@media(max-height:700px)]:min-h-3 flex-grow" />
@@ -110,9 +111,12 @@ function RootInner() {
       </button>
       {/* 누르면 복사해 둔 링크로 바로 열린다 — 키보드가 올라와 화면이 밀리지 않게 */}
       <div className="mt-2 text-center">
-        <InviteLinkPaste triggerClassName="h-11 w-full text-[13px] font-bold text-sub" trigger={<>초대 링크를 복사해 두셨나요? <span className="text-primary">붙여넣고 열기 →</span></>} />
+        <InviteLinkPaste triggerClassName="min-h-11 w-full text-[13px] font-bold text-sub" trigger={<>초대 링크를 복사해 두셨나요? <span className="text-primary">붙여넣고 열기 →</span></>} />
       </div>
-      <p className="mt-4 [@media(max-height:700px)]:mt-2 text-center text-[11px] text-tertiary">계속하면 <Link href="/legal/terms" className="underline">이용약관</Link>과 <Link href="/legal/privacy" className="underline">개인정보처리방침</Link>에 동의하게 돼요</p>
+      <p className="mt-4 [@media(max-height:700px)]:mt-2 text-center text-[11px] text-tertiary">계속하면 <Link href="/legal/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">이용약관</Link>과 <Link href="/legal/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">개인정보처리방침</Link>에 동의하게 돼요</p>
+      {/* 주소만 치고 들어온 사람(심사자 포함)도 누가 운영하는지 이 화면에서 보게 — 누를 곳은 늘리지 않고 글자만.
+          세 줄(42px)이 들어가도 390×844 에서 스크롤이 생기지 않게 아래 여백을 32 → 20 으로 줄였다. */}
+      <BusinessInfo className="mt-2 text-center text-[10.5px] leading-[1.35] text-tertiary [word-break:keep-all]" />
     </div>
   </main>;
 }
@@ -137,7 +141,7 @@ function FeatureCard({ icon, title, tag, desc, action }: {
           {action.label}{action.expanded === undefined ? ' →' : action.expanded ? ' ▴' : ' ▾'}
         </span>}
       </span>
-      <span className="mt-1 block text-[13px] leading-5 text-sub [word-break:keep-all]">{desc}</span>
+      <span className="mt-1 block text-[13px] leading-relaxed text-sub [word-break:keep-all]">{desc}</span>
     </span>
   </>;
   if (!action) return <div className="flex items-start gap-3 p-4">{body}</div>;

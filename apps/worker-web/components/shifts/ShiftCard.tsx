@@ -33,7 +33,7 @@ export function ShiftCard({ shift, onApply, onFacility, showRole = false, flags 
         <p className="text-[16px] font-extrabold text-ink truncate">{facilityName(shift)}</p>
         <button
           onClick={(e) => { e.stopPropagation(); onFacility(); }}
-          className="shrink-0 ml-2 -my-3 -mr-2 min-h-11 px-2 text-[12px] font-semibold text-primary"
+          className="shrink-0 ml-2 -my-3 -mr-2 min-h-11 min-w-11 px-2 text-[12px] font-semibold text-primary"
         >
           정보 ›
         </button>

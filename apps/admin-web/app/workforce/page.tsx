@@ -58,7 +58,7 @@ export default async function WorkforcePage() {
       ) : (
         <div className="space-y-3">
           {members.map((member) => {
-            const inviteHref = `/shifts/new?workerId=${encodeURIComponent(member.workerId)}&workerName=${encodeURIComponent(member.name)}`;
+            const inviteHref = `/shifts/new?workerId=${encodeURIComponent(member.workerId)}`;
             return (
               <Card key={member.poolId} className="shadow-sm">
                 <div className="flex items-start justify-between gap-3">

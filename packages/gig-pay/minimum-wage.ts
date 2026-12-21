@@ -48,3 +48,12 @@ export function staffPayPeriod(start?: string | null, end?: string | null, today
   const from = start && start > today ? start : today;
   return { start: from, end: end && end > from ? end : from };
 }
+
+// 표시 전용(저장·계산은 그대로, 2026-12-20 QA A-01): 근무 기간 연도의 최저시급보다 낮은 시급이면 그 기준액을,
+// 아니면 null 을 돌려준다. 저장일 기준 가드를 통과한 시급이 해가 바뀐 뒤 미달이 되는 경우를 급여 화면에서 알린다.
+// 기준이 등록되지 않은 연도는 판정하지 않는다(null).
+export function belowMinimumHourlyWage(rate: number | null | undefined, start: string, end = start): number | null {
+  if (rate == null || !Number.isFinite(rate)) return null;
+  const minimum = minimumHourlyWage(start, end);
+  return minimum !== null && rate < minimum ? minimum : null;
+}

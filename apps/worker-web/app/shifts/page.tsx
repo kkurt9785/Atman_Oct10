@@ -9,7 +9,7 @@ import { ShiftCard } from '@/components/shifts/ShiftCard';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
 import { compareShifts, type ShiftSort } from '@/lib/shift-discovery';
 import { WeekRoster } from '@/components/roster/WeekRoster';
-import { PHARMACY_SLOT_NAME, addCount, slotOf, upcomingWeek, type RosterCells, type RosterSlot } from '@/lib/roster';
+import { PHARMACY_SLOT_NAME, SLOT_LABEL, addCount, matchesRosterTime, slotOf, upcomingWeek, type RosterCells, type RosterSlot } from '@/lib/roster';
 import { dateKST } from '@/lib/date';
 import { estimatedShiftPay } from '@/lib/shared/gig-pay/shift-pay';
 import { dateLabel, facilityName, hasStarted } from '@/lib/shift-display';
@@ -36,7 +36,7 @@ export type Shift = {
 };
 
 type DateFilter = 'today' | 'week' | 'all' | 'custom';
-type TimeFilter = 'all' | 'day' | 'evening' | 'night';
+type TimeFilter = 'all' | RosterSlot;
 
 const DATE_FILTERS: Array<{ value: DateFilter; label: string }> = [
   { value: 'today', label: '오늘' },
@@ -45,19 +45,12 @@ const DATE_FILTERS: Array<{ value: DateFilter; label: string }> = [
   { value: 'custom', label: '날짜 선택' },
 ];
 
-const TIME_FILTERS: Array<{ value: TimeFilter; label: string }> = [
+const TIME_FILTERS: Array<{ value: TimeFilter; label: string; range?: string }> = [
   { value: 'all', label: '전체 시간' },
-  { value: 'day', label: '오전/주간' },
-  { value: 'evening', label: '오후' },
-  { value: 'night', label: '야간' },
+  { value: 'D', label: '오전/주간', range: SLOT_LABEL.D },
+  { value: 'E', label: '오후', range: SLOT_LABEL.E },
+  { value: 'N', label: '야간', range: SLOT_LABEL.N },
 ];
-
-function timeBucket(shift: Shift) {
-  const hour = parseInt(shift.start_time.slice(0, 2), 10);
-  if (hour >= 22 || hour < 6) return { key: 'night', label: '야간' };
-  if (hour >= 14) return { key: 'evening', label: '오후' };
-  return { key: 'day', label: '오전/주간' };
-}
 
 function matchesDate(shift: Shift, filter: DateFilter) {
   const today = dateKST();
@@ -66,17 +59,12 @@ function matchesDate(shift: Shift, filter: DateFilter) {
   return true;
 }
 
-function matchesTime(shift: Shift, filter: TimeFilter) {
-  if (filter === 'all') return true;
-  return timeBucket(shift).key === filter;
-}
-
 function ChipRow<T extends string>({
   options,
   value,
   onChange,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; range?: string }>;
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -92,6 +80,7 @@ function ChipRow<T extends string>({
           }`}
         >
           {option.label}
+          {option.range && <span className="block text-[11px] font-medium"><span className="sr-only">시작 시각 </span>{option.range}</span>}
         </button>
       ))}
     </div>
@@ -279,7 +268,7 @@ export default function ShiftsPage() {
 
   const invalidDates=dateFilter==='custom'&&(!fromDate||!toDate||toDate<fromDate);
   const filtered = shifts
-    .filter(shift => matchesDate(shift,dateFilter)&&matchesTime(shift,timeFilter)
+    .filter(shift => matchesDate(shift,dateFilter)&&matchesRosterTime(shift.start_time,timeFilter)
       &&(dateFilter!=='custom'||(!invalidDates&&shift.shift_date>=fromDate&&shift.shift_date<=toDate))
       &&(!rosterPick||(shift.shift_date===rosterPick.date&&slotOf(shift.start_time)===rosterPick.slot)))
     .sort((a,b)=>compareShifts(a,b,sort));
@@ -323,7 +312,7 @@ export default function ShiftsPage() {
         {areaLabels.length>0?<ChipRow options={[{value:'all',label:areaLabels.length>1?'두 지역 함께':'설정한 지역'},...areaLabels.map(label=>({value:label,label}))]} value={selectedArea} onChange={value=>{setSelectedArea(value);setVisibleLimit(10);}}/>:<p className="text-sm text-sub">원하는 근무 지역을 설정해 보세요.</p>}
       </div>}
       {shifts.length>0&&<div className="mb-4">
-        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold text-ink">앞으로 7일 근무표</p><p className="text-[11px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'칸을 누르면 그 시간대만 봐요'}</p></div>
+        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold leading-snug text-ink">앞으로 7일 근무표</p><p className="text-[11px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'칸을 누르면 그 시간대만 봐요'}</p></div>
         <WeekRoster week={week} cells={rosterCells} selected={rosterPick} onSelect={pickCell} slotNames={workerRole==='pharmacist'||workerRole==='pharmacy_staff'?PHARMACY_SLOT_NAME:undefined} />
       </div>}
       <div className="flex flex-col gap-2 mb-5">
@@ -367,7 +356,7 @@ export default function ShiftsPage() {
           <section aria-label="근무 공고">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-bold">{sort==='date'?'날짜별 근무':sort==='distance'?'가까운 근무':'시급이 높은 근무'}</h2><span className="text-xs text-sub">{visibleCount}/{filtered.length}건 표시</span></div>
             {sort==='date'?grouped.map(group=><div key={group.title} className="mb-5"><h3 className="mb-2 px-1 text-sm font-bold text-sub">{group.title}</h3>{group.shifts.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}</div>):visible.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}
-            {visibleLimit<filtered.length&&<button type="button" onClick={()=>setVisibleLimit(value=>value+10)} className="h-12 w-full rounded-xl border border-line bg-white text-base font-bold">10건 더 보기</button>}
+            {visibleLimit<filtered.length&&<button type="button" onClick={()=>setVisibleLimit(value=>value+10)} className="h-12 w-full rounded-xl border border-line bg-white text-base font-bold">{Math.min(10, filtered.length - visibleCount)}건 더 보기</button>}
           </section>
         </>
       )}
