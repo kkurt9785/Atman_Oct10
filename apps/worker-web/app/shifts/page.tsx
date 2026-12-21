@@ -9,7 +9,7 @@ import { ShiftCard } from '@/components/shifts/ShiftCard';
 import { FacilitySheet } from '@/components/shifts/FacilitySheet';
 import { compareShifts, type ShiftSort } from '@/lib/shift-discovery';
 import { WeekRoster } from '@/components/roster/WeekRoster';
-import { PHARMACY_SLOT_NAME, SLOT_LABEL, addCount, matchesRosterTime, slotOf, upcomingWeek, type RosterCells, type RosterSlot } from '@/lib/roster';
+import { PHARMACY_SLOT_NAME, SLOT_LABEL, addCount, cellKey, matchesRosterTime, slotOf, upcomingWeek, type RosterCells, type RosterSlot } from '@/lib/roster';
 import { dateKST } from '@/lib/date';
 import { estimatedShiftPay } from '@/lib/shared/gig-pay/shift-pay';
 import { dateLabel, facilityName, hasStarted } from '@/lib/shift-display';
@@ -112,7 +112,7 @@ export default function ShiftsPage() {
   useSheetBackClose(Boolean(selected || facilityInfo), () => { setSelected(null); setFacilityInfo(null); });
   const [isGuest, setIsGuest] = useState(false);
   // 앞으로 7일 D·E·N 근무표 — 칸을 누르면 그 날·그 시간대 공고만. 간호사가 매일 보는 근무표 문법을 근무 찾기 입구로 쓴다
-  const [rosterPick, setRosterPick] = useState<{ date: string; slot: RosterSlot } | null>(null);
+  const [pickedCell, setRosterPick] = useState<{ date: string; slot: RosterSlot } | null>(null);
   const [workerRole, setWorkerRole] = useState<string | null>(null);
   const week = useMemo(() => upcomingWeek(), []);
   const rosterCells = useMemo(() => {
@@ -120,8 +120,15 @@ export default function ShiftsPage() {
     for (const shift of shifts) if (shift.shift_date >= week[0].date && shift.shift_date <= week[6].date) addCount(cells, shift.shift_date, shift.start_time);
     return cells;
   }, [shifts, week]);
+  // 자료가 바뀐 첫 화면부터 목록·선택 표시·안내가 같은 칸을 보도록 한다.
+  const rosterPick = pickedCell && rosterCells[cellKey(pickedCell.date, pickedCell.slot)]?.count > 0 ? pickedCell : null;
+  useEffect(() => {
+    // 공고가 다시 올라와도 이전 선택이 저절로 되살아나지 않게 한다.
+    if (pickedCell && !rosterPick) setRosterPick(null);
+  }, [pickedCell, rosterPick]);
+
   function pickCell(date: string, slot: RosterSlot) {
-    if (!(rosterCells[`${date}|${slot}`]?.count)) return;
+    if (!rosterCells[cellKey(date, slot)]?.count) return;
     const same = rosterPick?.date === date && rosterPick.slot === slot;
     setRosterPick(same ? null : { date, slot });
     setDateFilter('all'); setTimeFilter('all'); setVisibleLimit(10);
@@ -275,6 +282,12 @@ export default function ShiftsPage() {
   const visible = filtered.slice(0,visibleLimit);
   const grouped = groupShifts(visible);
   const visibleCount = visible.length;
+  const slotNames = workerRole === 'pharmacist' || workerRole === 'pharmacy_staff' ? PHARMACY_SLOT_NAME : undefined;
+  const filterTitle = isGuest ? '7일 근무표' : shifts.length ? '지역·7일 근무표' : '활동 지역';
+  const filterSummary = [
+    !isGuest && (selectedArea === 'all' ? areaLabels.join(' · ') : selectedArea),
+    rosterPick && `${dateLabel(rosterPick.date)} ${slotNames?.[rosterPick.slot] ?? rosterPick.slot}`,
+  ].filter(Boolean).join(' · ');
 
   if (loading) {
     return (
@@ -287,11 +300,11 @@ export default function ShiftsPage() {
   return (
     <div className="px-4 pb-10">
       {/* 헤더 */}
-      <div className="pt-14 pb-6 flex items-end justify-between gap-3">
+      <div className="pt-7 pb-4 flex items-end justify-between gap-3">
         <div>
-        <p className="text-[14px] text-sub mb-1">내 조건에 맞는 근무</p>
+        <p className="text-[14px] text-sub mb-1">근무 찾기</p>
         <h1 className="text-[28px] font-extrabold text-ink leading-tight">
-          근무 {filtered.length}건
+          공고 {filtered.length}건
         </h1>
         {isGuest && (
           <>
@@ -304,17 +317,38 @@ export default function ShiftsPage() {
           </>
         )}
         </div>
-        {!isGuest&&<Link href="/map" className="h-11 px-4 rounded-xl bg-primary/10 text-primary flex items-center text-[13px] font-bold whitespace-nowrap">🗺 지도 보기</Link>}
+        {!isGuest&&<Link href="/map" className="h-11 px-4 rounded-xl bg-primary/10 text-primary flex items-center text-[13px] font-bold whitespace-nowrap">지도 보기</Link>}
       </div>
 
+      {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-primary-light">
+        <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-bold text-primary">
+          {filterTitle}
+          {filterSummary && <span className="ml-2 text-xs font-medium text-sub"> {filterSummary}</span>}
+        </summary>
       {!isGuest&&<div className="mb-4 rounded-xl bg-bg p-3">
         <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-ink">활동 지역</p><Link href="/settings/location" className="inline-flex min-h-11 items-center text-sm font-bold text-primary">지역 설정</Link></div>
         {areaLabels.length>0?<ChipRow options={[{value:'all',label:areaLabels.length>1?'두 지역 함께':'설정한 지역'},...areaLabels.map(label=>({value:label,label}))]} value={selectedArea} onChange={value=>{setSelectedArea(value);setVisibleLimit(10);}}/>:<p className="text-sm text-sub">원하는 근무 지역을 설정해 보세요.</p>}
       </div>}
       {shifts.length>0&&<div className="mb-4">
-        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold leading-snug text-ink">앞으로 7일 근무표</p><p className="text-[11px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'칸을 누르면 그 시간대만 봐요'}</p></div>
+        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold leading-snug text-ink">앞으로 7일 근무표</p><p className="text-[11px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'숫자가 있는 칸을 누르면 그 시간대만 봐요'}</p></div>
         <WeekRoster week={week} cells={rosterCells} selected={rosterPick} onSelect={pickCell} slotNames={workerRole==='pharmacist'||workerRole==='pharmacy_staff'?PHARMACY_SLOT_NAME:undefined} />
       </div>}
+      <div className="flex flex-col gap-2 mb-5">
+        <button
+          type="button"
+          className="min-h-11 rounded-xl text-sm font-bold text-primary"
+          onClick={event => {
+            const panel = event.currentTarget.closest('details');
+            if (panel) {
+              panel.open = false;
+              panel.querySelector('summary')?.focus();
+            }
+          }}
+        >
+          {filterTitle} 접기
+        </button>
+      </div>
+      </details>}
       <div className="flex flex-col gap-2 mb-5">
         <ChipRow options={DATE_FILTERS} value={dateFilter} onChange={handleDateFilter} />
         {dateFilter==='custom'&&<div className="grid grid-cols-2 gap-2 rounded-xl bg-bg p-3">
@@ -343,6 +377,7 @@ export default function ShiftsPage() {
             onClick={() => {
               setDateFilter('all');
               setTimeFilter('all');
+              setRosterPick(null);
               setSelectedArea('all');
               setVisibleLimit(10);
             }}
@@ -355,7 +390,7 @@ export default function ShiftsPage() {
         <>
           <section aria-label="근무 공고">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-bold">{sort==='date'?'날짜별 근무':sort==='distance'?'가까운 근무':'시급이 높은 근무'}</h2><span className="text-xs text-sub">{visibleCount}/{filtered.length}건 표시</span></div>
-            {sort==='date'?grouped.map(group=><div key={group.title} className="mb-5"><h3 className="mb-2 px-1 text-sm font-bold text-sub">{group.title}</h3>{group.shifts.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}</div>):visible.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}
+            {sort==='date'?grouped.map(group=><div key={group.title} className="mb-3"><h3 className="sr-only">{group.title}</h3>{group.shifts.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}</div>):visible.map(s=><ShiftCard key={s.id} shift={s} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)}/>)}
             {visibleLimit<filtered.length&&<button type="button" onClick={()=>setVisibleLimit(value=>value+10)} className="h-12 w-full rounded-xl border border-line bg-white text-base font-bold">{Math.min(10, filtered.length - visibleCount)}건 더 보기</button>}
           </section>
         </>

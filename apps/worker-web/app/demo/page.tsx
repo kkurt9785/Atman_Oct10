@@ -44,7 +44,7 @@ export default function WorkerDemoPage() {
         <div className="mt-6 rounded-2xl bg-bg px-4 py-3" aria-label="시연에서 눌러볼 것">
           <p className="text-[12px] font-extrabold text-ink">시연에서 이것만 눌러보세요</p>
           <ol className="mt-1.5 space-y-1 text-[12px] leading-5 text-sub">
-            <li><b className="text-primary">①</b> 간호사·약국 전산·사무직은 홈 아래 <b className="text-ink">다른 근무도 찾아보기</b>를 펼치고, 간호조무사·약사는 하단 메뉴에서 바로 <b className="text-ink">근무 찾기</b>를 선택해요. 공고의 지원하기를 누르면 예상 지급액이 보여요.</li>
+            <li><b className="text-primary">①</b> 간호사·약국 전산·사무직은 홈 아래에서, 간호조무사·약사는 하단 메뉴에서 <b className="text-ink">근무 찾기</b>를 선택해요. 공고의 지원하기를 누르면 예상 지급액이 보여요.</li>
             <li><b className="text-primary">②</b> 공고 근무가 확정됐다면 내 근무의 지원 내역을 펼쳐 <b className="text-ink">확정 근무 → 사업장 채팅</b>을 열어 보세요.</li>
             <li><b className="text-primary">③</b> 근무 일정과 출퇴근 상태에 따라 출근하기·퇴근하기 버튼이 보여요. 가로 버튼은 한 번 누르고 원형 버튼은 1초 길게 눌러요. 화면의 시간·인증 안내를 확인하세요.</li>
           </ol>

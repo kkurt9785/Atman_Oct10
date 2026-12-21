@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ClipboardEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 
 const BANKS = [
@@ -16,6 +16,22 @@ const BANKS = [
 
 export type BankAccountValue = { bankCode: string; bankName: string; accountNumber: string };
 
+// 목록 표기와 번호 한 묶음이 정확히 일치할 때만 은행까지 바꾼다.
+function accountPair(text: string) {
+  const match = /^(\S+)\s+(\d+(?:-\d+)*)$/.exec(text.trim());
+  if (!match) return null;
+  const bank = BANKS.find(item => item.name === match[1]);
+  const digits = match[2].replace(/-/g, '');
+  if (!bank || digits.length < 8 || digits.length > 20) return null;
+  // 하이픈 양쪽이 각각 온전한 번호일 수 있으면 은행을 자동 선택하지 않는다.
+  let offset = 0;
+  for (const group of match[2].split('-')) {
+    offset += group.length;
+    if (offset >= 8 && digits.length - offset >= 8) return null;
+  }
+  return { bank, digits };
+}
+
 // 자주 쓰는 은행은 펼쳐 둔 버튼으로 바로 고른다 — 목록을 여는 한 번을 없앴다(2026-12-09, 계좌 등록 6 → 3). 나머지는 '다른 은행'에서
 const QUICK_BANK_CODES = ['090', '092', '004', '088', '081', '020', '011', '003'] as const;
 
@@ -28,6 +44,16 @@ export function BankAccount({ onNext, onSkip, submitting, submitError, compact =
   const [account, setAccount] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const selected = BANKS.find((bank) => bank.code === bankCode);
+
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pair = accountPair(event.clipboardData.getData('text/plain'));
+    // 나머지는 기본 붙여넣기와 onChange에 맡겨 선택 영역 교체와 숫자 20자리 제한을 유지한다.
+    if (!pair) return;
+    event.preventDefault();
+    setBankCode(pair.bank.code);
+    setAccount(pair.digits);
+    setShowDropdown(false);
+  }
 
   return (
     <div className={compact ? 'flex flex-col' : 'flex flex-col min-h-screen px-6 pt-14 pb-10'}>
@@ -44,7 +70,12 @@ export function BankAccount({ onNext, onSkip, submitting, submitError, compact =
         {showDropdown && <div id="bank-options" role="listbox" aria-labelledby="bank-label" className="absolute top-full left-0 right-0 mt-1 bg-white rounded-card shadow-card border border-line z-10 overflow-hidden">{BANKS.map((bank) => <button type="button" role="option" aria-selected={bank.code === bankCode} key={bank.code} onClick={() => { setBankCode(bank.code); setShowDropdown(false); }} className="w-full px-4 py-3.5 text-left text-[16px] text-ink hover:bg-bg border-b border-line last:border-0">{bank.name}</button>)}</div>}
       </div>
       <label htmlFor="account-number" className="text-[13px] font-bold text-ink mb-2">계좌번호</label>
-      <input id="account-number" type="tel" inputMode="numeric" autoComplete="off" aria-describedby="account-help" placeholder="숫자만 입력" value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, '').slice(0, 20))} className="w-full h-[52px] px-4 bg-white rounded-card border border-line text-[16px] text-ink placeholder:text-tertiary focus:border-primary outline-none mb-2" />
+      <input id="account-number" type="tel" inputMode="numeric" autoComplete="off" aria-describedby="account-paste account-help"
+        placeholder="숫자만 입력" value={account} onPaste={handlePaste}
+        onChange={(e) => setAccount(e.target.value.replace(/\D/g, '').slice(0, 20))} className="w-full h-[52px] px-4 bg-white rounded-card border border-line text-[16px] text-ink placeholder:text-tertiary focus:border-primary outline-none mb-2" />
+      <p id="account-paste" className="mb-3 text-[13px] leading-5 text-sub">
+        목록의 은행명과 계좌번호를 띄어 써서 붙여넣으면 은행도 선택돼요. 그 외에는 숫자만 입력돼요. 저장 전에 두 칸을 확인해 주세요.
+      </p>
       <div className={`bg-primary/5 border border-primary/15 rounded-xl p-3 ${compact ? "mb-4" : "mb-10"}`}>
         <p id="account-help" className="text-[13px] text-sub leading-5">{shareOnInviteAccept
           ? '계좌번호는 서버에서 암호화해요. 다음 화면에서 초대를 수락하면 해당 근무지의 지급 담당자에게만 전달돼요.'

@@ -16,8 +16,12 @@ describe('근무마다 드는 이동 — 홈에서 지원·출퇴근·입금 확
     expect(home).toContain('<HomePayCard />');
     expect(home).toMatch(/<HomeShiftPicks onApplied=\{\(\) => setRevision\(/);
     expect(home).toContain('<WorkAgenda compact revision={String(revision)} />');
-    // 직원 연결이 있는 사람의 홈은 그대로 '다른 근무도 찾아보기'를 접어 둔다
-    expect(home).toContain('다른 근무도 찾아보기');
+  });
+
+  it('직원 홈의 직장 메뉴 다음에 근무 찾기와 대타 요청 바로가기가 있다', () => {
+    const staff = home.split('{staffFirst === true &&')[1].split('{staffFirst === false &&')[0];
+    expect(staff).toMatch(/내 직장 바로가기[\s\S]*다른 근무도 찾아보기[\s\S]*href="\/shifts"[\s\S]*href="\/cover"/);
+    expect(staff).not.toContain('<details');
   });
 
   it('나에게 맞는 근무: 근무 찾기와 같은 목록·거름, 카드의 지원하기가 바로 지원 시트를 연다', () => {

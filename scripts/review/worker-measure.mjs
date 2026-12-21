@@ -72,6 +72,11 @@ const has=async(page,text)=>(await page.getByText(text).count())>0;
 function stepper(run,flow){
  run.flows[flow]=[];
  return async function step(name,{page,taps,performed=0,cta,note,anchorMs,extra,shotName,saveShot=true}){
+  if(name==='apply'){
+   // 공표 정보를 확인하는 동안에는 버튼에 ‘지원하기’가 아직 표시되지 않는다.
+   cta='이 공고에 지원하기';
+   await page.getByRole('dialog',{name:'근무 지원'}).getByRole('button',{name:cta,exact:true}).waitFor({timeout:15000});
+  }
   const s=await stats(page,cta).catch(()=>({}));
   const basis=performed>=taps?'실측':performed===0?'코드 기준':'실측+코드';
   const rec={step:name,path:new URL(page.url()).pathname+new URL(page.url()).search.replace(/token=[^&]+/,'token=…'),taps,performed,basis,...s,anchorMs:anchorMs??null,note:note??null,...(extra??{})};
@@ -104,7 +109,7 @@ async function flowSignup(run){
   await page.getByPlaceholder('홍길동').fill('시연');
   await page.getByPlaceholder('010-0000-0000').fill('01000000000');
   await step('info',{page,taps:3,performed:2,cta:'가입 완료',anchorMs:ms,note:'이름 1 + 휴대폰 1 + 가입 완료 1 → 바로 /home. 가입 완료는 누르지 않음(쓰기). 휴대폰은 형식만 검사(문자 인증 없음)',extra:{licenseStepShown,defaultAreaNote:await has(page,'활동 지역은 수원 팔달구')}});
-  run.flows.signup.push({step:'area',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'지역 화면 없음 — 기본 지역(수원 팔달구·5km)으로 시작하고 근무 찾기 > 지역 설정에서 바꾼다(lib/default-area.ts)'});
+  run.flows.signup.push({step:'area',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'지역 화면 없음 — 기본 지역(수원 팔달구·5km)으로 시작하고 근무 찾기 > 지역·7일 근무표 > 지역 설정에서 바꾼다(lib/default-area.ts)'});
   run.flows.signup.push({step:'notification',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입에서 묻지 않음 — 홈의 알림 줄과 첫 지원 완료 화면에서 권한다(components/worker/PushNudge.tsx)'});
   run.flows.signup.push({step:'approval',path:'(없음)',taps:0,performed:0,basis:'코드 기준',inputs:0,note:'가입 완료 안내 화면 없음 — 가입 완료를 누르면 바로 /home(app/onboarding/page.tsx finishOnboarding)'});
  }catch(e){run.errors.push(`signup: ${e.message.split('\n')[0]}`);await shot(page,`signup-error-r${run.index+1}`);}
@@ -126,7 +131,10 @@ async function flowMedical(run){
   // 홈에 '나에게 맞는 근무' 묶음이 있으면 새 흐름(홈에서 끝냄)으로, 없으면 옛 흐름(근무 찾기 → 내 근무 → 지급 현황)으로 잰다.
   const homePicks=page.getByRole('region',{name:'나에게 맞는 근무'});
   const homeFlow=(await homePicks.count())>0;
-  const homeApply=homePicks.getByRole('button',{name:'지원하기',exact:true});
+  // 공고 카드는 상세만 연다. 시트의 실제 지원 버튼을 누르지 않는다.
+  const detailCta='공고 상세';
+  const detailButtons=scope=>scope.getByRole('button',{name:detailCta,exact:true});
+  const homeApply=detailButtons(homePicks);
   const homeApplyButtons=homeFlow?await homeApply.count():0;
   const homeCheckIn=await page.getByRole('group',{name:'오늘 출퇴근'}).getByRole('button',{name:/출근하기|퇴근하기/}).count();
   const homePay=page.getByRole('region',{name:'받을 돈'});
@@ -134,20 +142,20 @@ async function flowMedical(run){
   const homeConfirmButtons=homePayShown?await homePay.getByRole('button',{name:'내 계좌 입금 확인'}).count():0;
   if(homeFlow&&homeApplyButtons>0){
    const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
-   await step('find',{page,taps:0,performed:0,cta:'지원하기',note:'홈의 나에게 맞는 근무 카드에서 바로 지원 — 근무 찾기 메뉴를 거치지 않음',extra:{applyButtons:homeApplyButtons,repeatHint,navLabels,fromHome:true}});
+   await step('find',{page,taps:0,performed:0,cta:detailCta,note:'홈의 나에게 맞는 근무 카드에서 공고 상세 열기 — 근무 찾기 메뉴를 거치지 않음',extra:{applyButtons:homeApplyButtons,repeatHint,navLabels,fromHome:true}});
    ms=await timed(async()=>{await homeApply.first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
    const licenseNotice=await has(page,'면허 미등록 상태여도');
-   await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'홈 카드의 지원하기 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice,fromHome:true}});
+   await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'홈 카드의 공고 상세 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice,fromHome:true}});
    await page.getByRole('button',{name:'취소',exact:true}).click().catch(()=>page.keyboard.press('Escape'));
   }else{
     ms=await timed(async()=>{if(viaTab)await findTab.first().click();else await page.goto(BASE+'/shifts');await page.getByLabel('공고 정렬').waitFor({timeout:30000});await settle(page);});
-    const applyButtons=await page.getByRole('button',{name:'지원하기',exact:true}).count();
+    const applyButtons=await detailButtons(page).count();
     const repeatHint={};for(const t of ['즐겨','다시 일','일했던','단골','관심 사업장'])repeatHint[t]=await has(page,t);
-    await step('find',{page,taps:1,performed:viaTab?1:0,cta:'지원하기',anchorMs:ms,note:viaTab?'하단 메뉴 근무 찾기 1':'이 시연 계정은 직원 메뉴라 근무 찾기 탭이 없어 /shifts 로 감(일반 근무자 메뉴에선 탭 1)',extra:{applyButtons,repeatHint,navLabels}});
+    await step('find',{page,taps:1,performed:viaTab?1:0,cta:detailCta,anchorMs:ms,note:viaTab?'하단 메뉴 근무 찾기 1':'이 시연 계정은 직원 메뉴라 근무 찾기 탭이 없어 /shifts 로 감(일반 근무자 메뉴에선 탭 1)',extra:{applyButtons,repeatHint,navLabels}});
     if(applyButtons>0){
-     ms=await timed(async()=>{await page.getByRole('button',{name:'지원하기',exact:true}).first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
+     ms=await timed(async()=>{await detailButtons(page).first().click();await page.getByText('지원 전 확인').waitFor({timeout:15000});});
      const licenseNotice=await has(page,'면허 미등록 상태여도');
-     await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'카드의 지원하기 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice}});
+     await step('apply',{page,taps:2,performed:1,cta:'지원하기',anchorMs:ms,note:'카드의 공고 상세 1(실측) + 시트의 지원하기 1(누르지 않음·쓰기)',extra:{licenseNotice}});
      await page.getByRole('button',{name:'취소',exact:true}).click().catch(()=>page.keyboard.press('Escape'));
     }else run.flows.medical.push({step:'apply',path:'/shifts',taps:2,performed:0,basis:'코드 기준',note:'이번 실행엔 지원할 공고 없음'});
   }

@@ -169,6 +169,11 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
     p_keep_staff: '20260922-0000-4000-8000-000000000004', p_keep_invite: '20260922-0000-4000-8000-000000000005',
   });
   if (gigCleanup.status >= 300) console.warn('[revive] gig demo cleanup skipped', gigCleanup.status, JSON.stringify(gigCleanup.data));
+  // 정리가 방문자 근무자를 지우므로 그 뒤에 '지급 가능한 시연 근무자 2명'을 다시 둔다 — 선택 지급 시연(2026-12-20 점검)
+  // (정리 함수도 끝에서 같은 함수를 부른다 — 근무자 초대 시연 입구의 정리 뒤에도 2명이 남게. 여기서 한 번 더 불러도 같은 결과)
+  // 이 함수는 2명의 정정 기록·지급·근태·계좌 전달을 전부 지우고 새로 만든다 — 위 정리가 다른 까닭으로 실패해도 2명은 돌아온다(DEMOc 반려)
+  const gigPayable = await req('POST', '/rest/v1/rpc/seed_gig_demo_payable_examples', {}).catch(() => null);
+  if (!gigPayable || gigPayable.status !== 200) console.warn('[revive] gig payable demo seed skipped', gigPayable?.status, JSON.stringify(gigPayable?.data));
   // sales-demo-1은 병원 시연과 긱 시연을 모두 전환해 보여 준다. 재시드가 기존 권한을 전부 지우므로
   // 긱 접근도 같은 배치에 넣지 않으면 매일 다시 사라진다.
   accessRows.push({user_id:adminIds['sales-demo-1@demo.atman.co.kr'],facility_id:gigworkerTarget.id,access_role:'super',can_view_payroll:true});
@@ -364,6 +369,11 @@ export async function reviveDemoShowcase(): Promise<ReviveSummary> {
     });
   }
   await req('POST', '/rest/v1/shift_applications', openApps);
+
+  // ── 7-1. 내일·모레 모집 공고 — 오늘 공고는 07·15·23시라 23시가 지나면 근무자 시연 목록이 비었다(2026-12-20 점검).
+  // 4단계 청소가 DEMO-SHOWCASE-NEXT-* 도 지우므로 여기서 다시 채운다. 매시 5분 크론도 같은 함수로 채운다.
+  const upcoming = await req('POST', '/rest/v1/rpc/ensure_demo_upcoming_open_shifts', {}).catch(() => null);
+  if (!upcoming || upcoming.status !== 200) console.warn('[revive] upcoming demo shifts skipped', upcoming?.status, JSON.stringify(upcoming?.data));
 
   // ── 8. 병원·약국 근태와 demo-1 지원을 순서대로 재생성 (RPC) ─────────────────
   const clinicWorkforce = await req('POST', '/rest/v1/rpc/refresh_demo_clinic_workforce', {});

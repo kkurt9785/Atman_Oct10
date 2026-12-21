@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { WorkerStart } from '@/components/onboarding/WorkerStart';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { BusinessInfo } from '@/components/legal/BusinessInfo';
 import { DEFAULT_AREA_TEXT } from '@/lib/default-area';
@@ -36,10 +37,7 @@ export default function WorkerIntroPage() {
       </h1>
       <p className="mt-3 text-[15px] leading-relaxed text-sub">공고 확인부터 지원, 사업장 채팅, 출퇴근과 지급 확인까지 한 앱에서 이어져요.</p>
       <div className="mt-5 flex flex-wrap gap-2">{ROLES.map((role) => <span key={role} className="rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-primary shadow-card">{role}</span>)}</div>
-      <div className="mt-7 grid grid-cols-2 gap-2">
-        <Link href="/onboarding" className="flex min-h-12 items-center justify-center py-2 text-center rounded-btn bg-primary text-[15px] font-extrabold text-white">근무자로 시작하기</Link>
-        <Link href="/demo" className="flex min-h-12 items-center justify-center py-2 text-center rounded-btn border border-primary/30 bg-white text-[15px] font-extrabold text-primary">시연 먼저 보기</Link>
-      </div>
+      <WorkerStart />
     </header>
 
     <section className="px-6 py-9">
@@ -83,7 +81,14 @@ export default function WorkerIntroPage() {
       </ul>
     </section>
 
-    <section className="px-6"><div className="rounded-card bg-ink px-5 py-7 text-center"><p className="text-[17px] font-extrabold text-white">내 지역 근무를 받아볼까요?</p><p className="mt-2 text-[13px] leading-relaxed text-white/70">프로필을 등록하면 조건에 맞는 새 공고와 근무 상태를 한 곳에서 확인할 수 있어요.</p><div className="mt-5"><InstallAppButton label="잇닿 근무자 앱 설치" dark /></div><Link href="/onboarding" className="mt-2 flex min-h-12 items-center justify-center py-2 text-center rounded-btn bg-primary text-[15px] font-extrabold text-white">설치 없이 근무자로 시작하기</Link><Link href="/demo" className="mt-2 flex min-h-11 items-center justify-center py-2 text-center rounded-btn bg-white/10 text-[14px] font-bold text-white">가입 없이 시연으로 둘러보기</Link></div></section>
+    <section className="px-6">
+      <div className="rounded-card bg-ink px-5 py-7 text-center">
+        <p className="text-[17px] font-extrabold text-white">내 지역 근무를 받아볼까요?</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-white/70">프로필을 등록하면 조건에 맞는 새 공고와 근무 상태를 한 곳에서 확인할 수 있어요.</p>
+        <div className="mt-5"><InstallAppButton label="잇닿 근무자 앱 설치" dark /></div>
+        <WorkerStart dark />
+      </div>
+    </section>
 
     <footer className="px-6 pb-4 pt-9 text-[11px] leading-relaxed text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공합니다.</p></footer>
   </main>;

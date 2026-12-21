@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { GigReturnCards } from '@/components/gig/GigReturnCard';
+import { GigDemoPreview } from '@/components/gig/GigDemoPreview';
 import { GigPayConfirmCard } from '@/components/gig/GigPayConfirmCard';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -257,11 +258,11 @@ function GigTodayContent() {
           <b className="text-[16px] text-ink">근무 찾기로 이동 중이에요</b>
           <p className="mt-2 text-[13px] leading-5 text-sub">초대를 받으면 이 화면에서 바로 연결돼요.</p>
         </section>
-      : !staff ? <section className="mt-3 rounded-2xl bg-white p-8 text-center shadow-sm">
+      : !staff ? <><section className="mt-3 rounded-2xl bg-white p-8 text-center shadow-sm">
           <b className="text-[16px] text-ink">아직 연결된 근무가 없어요</b>
           <p className="mt-2 text-[13px] leading-5 text-sub">사장님이 보낸 초대 링크나 QR을 열어 초대를 수락하면 근무·대화·지급이 한 번에 연결돼요.</p>
           <GigInviteAction />
-        </section>
+        </section><GigDemoPreview /></>
       : <>
         {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => {rememberGigStaff(userId, event.target.value);setSelectedStaffId(event.target.value);setMessage('');}} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 

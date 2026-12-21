@@ -58,7 +58,7 @@ export default function BankSettingsPage() {
       <p className="mt-1 text-[13px] leading-5 text-sub">근무를 마친 뒤 사업장이 급여를 보낼 계좌예요. 예금주는 가입한 이름({name || '본인'})이어야 해요.</p>
 
       <section className="mt-5 rounded-2xl bg-white p-5 shadow-sm">
-        {bank === undefined ? <p className="text-[13px] text-sub">확인하고 있어요...</p> : <>
+        {demo === null || bank === undefined ? <p className="text-[13px] text-sub">확인하고 있어요...</p> : <>
           <div className="flex items-center justify-between gap-3">
             <p className="text-[17px] font-extrabold text-ink">{label ?? '아직 등록한 계좌가 없어요'}</p>
             {label && demo === false && <button type="button" onClick={() => setEditing((open) => !open)} className="shrink-0 rounded-lg bg-bg px-3 py-2 text-[12px] font-extrabold text-sub">{editing ? '닫기' : '변경'}</button>}

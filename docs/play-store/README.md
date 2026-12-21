@@ -70,7 +70,7 @@ https://itdot.co.kr/legal/privacy
 
 1. 앱을 열면 시작 화면이 나옵니다.
 2. '근무 찾기' 카드 안의 직군 버튼 중 하나(간호사 / 조무사 / 약사 / 약국 사무)를 누르세요. 로그인 없이 공용 시연 계정으로 바로 열립니다.
-3. 간호사·약국 사무(약국 전산·사무직)는 홈 아래 '다른 근무도 찾아보기'를 펼쳐 '근무 찾기'를 누르세요. 조무사·약사는 하단 '근무 찾기' 탭을 누르세요. 공고의 '지원하기'를 누르면 예상 지급액을 확인할 수 있습니다.
+3. 간호사·약국 사무(약국 전산·사무직)는 홈 아래에서 '근무 찾기'를 누르세요. 조무사·약사는 하단 '근무 찾기' 탭을 누르세요. 공고의 '지원하기'를 누르면 예상 지급액을 확인할 수 있습니다.
 4. 하단 '처음 화면으로' → '초대 근무'의 '써보기'를 누르세요. 초대 조건을 확인하고 '초대 수락하고 연결'을 누르면 오늘 근무가 열립니다. 이미 연결된 시연은 오늘 근무부터 열립니다.
 5. 근무 일정과 출퇴근 상태에 따라 '출근하기' 또는 '퇴근하기'가 표시됩니다. 가로 버튼은 한 번 누르세요. '출퇴근'과 초대 근무의 '오늘 근무'에 있는 원형 버튼은 1초 길게 누르세요. 시간·위치 조건에 따라 인증 안내가 나올 수 있습니다.
 6. 계정 삭제는 '내 정보'(초대 근무는 ⚙ 앱 설정) → '회원 탈퇴' 또는 https://itdot.co.kr/account-deletion 에서 신청합니다. 공용 시연은 안내만 볼 수 있습니다.
@@ -83,7 +83,7 @@ No account, username or password is needed (real sign-up is Kakao-only, so we pr
 
 1. Open the app. The start screen appears.
 2. In the "근무 찾기" (Find shifts) card, tap any role button: "간호사" (Nurse), "조무사" (Nursing assistant), "약사" (Pharmacist) or "약국 사무" (Pharmacy clerk). A shared demo account opens immediately, without login.
-3. For 간호사 or 약국 사무, expand "다른 근무도 찾아보기" near the bottom of 홈 (Home) and tap "근무 찾기". For 조무사 or 약사, use the "근무 찾기" tab. Tap "지원하기" (Apply) on a listing to preview estimated pay.
+3. For 간호사 or 약국 사무, tap "근무 찾기" near the bottom of 홈 (Home). For 조무사 or 약사, use the "근무 찾기" tab. Tap "지원하기" (Apply) on a listing to preview estimated pay.
 4. Tap "처음 화면으로" (Back to start), then "써보기" (Try it) on "초대 근무" (Invited work). Review the invitation and tap "초대 수락하고 연결" (Accept and connect) to see today’s shifts. An already connected demo opens there directly.
 5. Check-in/out ("출근하기"/"퇴근하기") depends on the schedule and shift status. Tap a horizontal button once. Hold the round button on 출퇴근 (Attendance) or 오늘 근무 (Today’s shifts in invited work) for 1 second. Time or location rules may trigger a prompt.
 6. To delete your account, go to 내 정보 (My info) or ⚙ 앱 설정 (App settings for invited work) → 회원 탈퇴 (Delete account), or visit https://itdot.co.kr/account-deletion. The shared demo only shows instructions.

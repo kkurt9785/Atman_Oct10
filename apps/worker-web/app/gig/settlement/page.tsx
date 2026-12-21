@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { GigArchive } from '@/components/gig/GigArchive';
+import { GigDemoPreview } from '@/components/gig/GigDemoPreview';
 import { calculateRecordedPay, withLedgerTerms, type PayItem } from '@/lib/shared/gig-pay/recorded-pay';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -227,7 +228,7 @@ export default function GigSettlementPage() {
 
     {loading ? <div className="mt-3 rounded-2xl bg-white p-8 text-center text-[13px] text-sub">근태와 정산을 불러오고 있어요...</div>
       : loadError ? <section className="mt-3 rounded-2xl bg-white p-5"><p role="alert" className="text-[13px] text-red-600">{loadError}</p><button type="button" onClick={() => setReloadKey(key => key + 1)} className="mt-3 min-h-11 rounded-xl bg-primary px-4 text-[13px] font-bold text-white">다시 불러오기</button></section>
-      : !staff ? <section className="mt-3 rounded-2xl bg-white p-8 text-center"><b className="text-ink">연결된 초대 근무가 없어요</b><p className="mt-2 text-[13px] text-sub">사장님이 보낸 초대를 먼저 수락해 주세요.</p><GigInviteAction /></section>
+      : !staff ? <><section className="mt-3 rounded-2xl bg-white p-8 text-center"><b className="text-ink">연결된 초대 근무가 없어요</b><p className="mt-2 text-[13px] text-sub">사장님이 보낸 초대를 먼저 수락해 주세요.</p><GigInviteAction /></section><GigDemoPreview /></>
       : <>
         {confirmFirst && <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-[18px] font-extrabold text-ink">입금 확인</h2>

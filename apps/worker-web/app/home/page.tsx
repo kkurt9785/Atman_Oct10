@@ -12,7 +12,7 @@ import { useStaffFirst } from '@/lib/use-staff-first';
 import { BetaGuide } from '@/components/guide/BetaGuide';
 
 export default function HomePage() {
-  // 직원으로 연결된 사람은 출퇴근·휴가·급여가 먼저다. 근무 찾기는 없애지 않고 맨 아래에 접어 둔다(2026-11-10 치과 QA P1-12).
+  // 직원으로 연결된 사람은 출퇴근·휴가·급여가 먼저다. 근무 찾기와 대타 요청은 그 아래에 바로가기로 둔다.
   // 직원 연결이 없는 사람은 지금까지와 똑같은 화면을 본다. 판정 전(null)에는 아래 카드를 비워 둔다 — 구직 카드가 번쩍였다 바뀌지 않게.
   const staffFirst = useStaffFirst();
   // 근무마다 드는 이동을 홈에서 끝낸다(2026-12-09, 10 → 6): 오늘 출근·퇴근은 WorkAgenda, 입금 확인은 HomePayCard, 맞는 근무 지원은 HomeShiftPicks.
@@ -38,13 +38,10 @@ export default function HomePage() {
         <Link href="/notifications" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">소식</b><span className="mt-1 text-[11px] text-sub">공지·알림</span></Link>
       </nav>
       <PushNudge staffFirst />
-      <details className="mt-6 rounded-2xl bg-white">
-        <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 text-sm font-bold text-sub">다른 근무도 찾아보기<span aria-hidden="true">＋</span></summary>
-        <div className="grid grid-cols-2 gap-3 px-4 pb-4">
-          <Link href="/shifts" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">근무 찾기</Link>
-          <Link href="/cover" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">대타 요청 보기</Link>
-        </div>
-      </details>
+      <nav aria-label="다른 근무도 찾아보기" className="mt-6 grid grid-cols-2 gap-3">
+        <Link href="/shifts" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">근무 찾기</Link>
+        <Link href="/cover" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold">대타 요청 보기</Link>
+      </nav>
     </>}
     {staffFirst === false && <>
       <PushNudge />
