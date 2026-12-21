@@ -106,7 +106,10 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
     {recorded && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-center text-[13px] font-extrabold text-emerald-700">{recorded.action === 'check_in' ? '출근' : '퇴근'}을 기록했어요 · {recorded.time}{recorded.pending ? ' · 사업장 승인 대기' : ''}</p>}
     {/* 홈 카드는 한 줄 머리 + 버튼만 — 인증 방식 안내는 버튼을 누른 뒤 결과 줄과 출퇴근 화면에서 본다(375×667 첫 화면 확보, T3-02b) */}
     {shiftTarget && <div role="group" aria-label="오늘 출퇴근" className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-2.5">
-      <p className="break-words text-sm font-bold leading-snug">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility} <span className="font-normal text-sub">{agendaTime(shiftTarget)}</span></p>
+      {/* 홈(compact)은 긴 사업장 이름을 한 줄로 자르고(…) 시간은 늘 보인다 — 두 줄이 되면 첫 공고 상세 버튼이 시연 띠에 가린다(T3-02c). 전체 이름은 title·DOM 글자로 남아 화면 낭독기도 다 읽는다 */}
+      {compact
+        ? <p className="flex min-w-0 items-baseline gap-1 text-sm font-bold leading-snug" data-shift-head="1"><span className="min-w-0 truncate" title={shiftTarget.facility}>{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility}</span><span className="shrink-0 font-normal text-sub">{agendaTime(shiftTarget)}</span></p>
+        : <p className="break-words text-sm font-bold leading-snug">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility} <span className="font-normal text-sub">{agendaTime(shiftTarget)}</span></p>}
       <AttendanceActionButton key={`${shiftTarget.id}-${shiftAction}`} targetType="shift" targetId={shiftTarget.id} action={shiftAction} hideModeHint onSuccess={(response) => recordShift(shiftTarget.id, shiftAction, response)} />
     </div>}
     {(shiftTarget ? staffCount > 0 : (staffCount > 0 || activeItem || todayConfirmed)) && <Link href={shiftTarget ? '/workplace' : attendanceHref} className="flex min-h-12 items-center justify-center rounded-xl bg-primary p-3 font-bold text-white">{shiftTarget ? '출퇴근 · 내 사업장' : ctaLabel}</Link>}
