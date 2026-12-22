@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 const downloads = path.join(os.homedir(), 'Downloads');
-const date = '20261105';
+// 결과 파일 이름의 날짜 — ~/Downloads 의 지난 렌더(20261105 등)를 덮어쓰지 않게 실행한 날(한국 시간)로. 고정하려면 ITDOT_DEMO_DATE=YYYYMMDD
+const date = process.env.ITDOT_DEMO_DATE ?? new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replaceAll('-', '');
 
 // 장면 = [프레임 파일명, 화면 제목(참고용), 부제(참고용), 나레이션]. 렌더에는 프레임과 나레이션만 쓴다.
 // 나레이션 규칙: 해요체, 공고/근무·근무자·출근하기·채용 수수료 0원, '워커·시프트·매칭·간편모드·잇기/닿기' 금지,

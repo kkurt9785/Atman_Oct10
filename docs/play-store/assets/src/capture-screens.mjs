@@ -15,7 +15,7 @@
 //   이름에 '데모'가 붙은 시연 근무자 이름은 '홍길동'으로, QA·테스트용 알림과 옛 문구('시프트') 알림 카드는 뺀다.
 //   화면 구조·버튼·금액·시간은 실제 시연 화면 그대로다.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +30,7 @@ mkdirSync(OUT, { recursive: true });
 const SITE = 'https://itdot.co.kr';
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const STARTED = Date.now();
 
 // 응답 JSON 에서 사업장 이름·주소를 모은다(화면 글자를 바꿀 목록)
 function collect(json, names, addresses) {
@@ -81,7 +82,7 @@ async function settle(page, ms = 2500) {
 
 // 시연 띠 숨김 + 사업장 이름·주소·시연 이름 자리표시
 async function clean(page, session, { dropNotice } = {}) {
-  await page.evaluate(({ names, addresses, dropNotice }) => {
+  await page.evaluate(({ names, addresses, dropNotice, keepAll }) => {
     const style = document.getElementById('store-shot-style') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'store-shot-style' }));
     style.textContent = '[role="region"][aria-label="시연 안내"]{display:none!important}';
     const placeholder = (name) => {
@@ -109,7 +110,7 @@ async function clean(page, session, { dropNotice } = {}) {
       for (const card of document.querySelectorAll('main .space-y-2 > button')) {
         const title = card.querySelector('p')?.textContent ?? '';
         const text = card.textContent ?? '';
-        const keep = /새 근무 공고|지원이 수락됐어요|30분 뒤 출근이에요/.test(title) && !/QA|테스트|시프트|데모/.test(text);
+        const keep = (keepAll || /새 근무 공고|지원이 수락됐어요|30분 뒤 출근이에요/.test(title)) && !/QA|테스트|시프트|데모/.test(text);
         if (!keep) card.remove();
       }
     }
@@ -121,7 +122,7 @@ async function clean(page, session, { dropNotice } = {}) {
       for (const [from, to] of rules) if (text.includes(from)) text = text.split(from).join(to);
       if (text !== node.nodeValue) node.nodeValue = text;
     }
-  }, { names: [...session.names], addresses: [...session.addresses], dropNotice: Boolean(dropNotice) });
+  }, { names: [...session.names], addresses: [...session.addresses], dropNotice: Boolean(dropNotice), keepAll: process.env.STORE_NOTICE_KEEP_ALL === '1' });
   await sleep(300);
 }
 
@@ -140,6 +141,8 @@ try {
   await page.goto(SITE, { waitUntil: 'networkidle' });
   await settle(page, 1000);
   await shot(page, 'start');
+  // 2026-12-21 S1 부터 직군 버튼은 첫 화면이 아니라 '가입 없이 써보기' 시트 안에 있다
+  await page.getByRole('button', { name: '가입 없이 써보기' }).click();
   await page.getByRole('button', { name: '간호사', exact: true }).click();
   await page.waitForURL('**/home', { timeout: 30000 });
   await settle(page);
@@ -151,15 +154,17 @@ try {
 
   await page.goto(`${SITE}/shifts`, { waitUntil: 'networkidle' });
   await settle(page, 3000);
-  // 기본 정렬(날짜·시간순) 그대로, '날짜별 근무' 제목이 화면 위쪽에 오게 내린다
-  const listHeading = page.getByRole('heading', { name: '날짜별 근무' });
-  await listHeading.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 14));
+  // 기본 정렬(날짜·시간순) 그대로, 공고 목록이 화면 위쪽에 오게 내린다
+  // ('날짜별 근무' 제목은 없어졌다 — 목록은 section[aria-label="근무 공고"], 날짜 제목은 sr-only h3)
+  const list = page.locator('section[aria-label="근무 공고"]');
+  await list.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 14));
   await sleep(600);
   await clean(page, medical);
   await shot(page, 'shifts');
 
   // 첫 공고의 '지원하기' — 확인 시트만 연다(시트 안 버튼은 누르지 않는다)
-  await page.locator('section[aria-label="근무 공고"] button', { hasText: '지원하기' }).first().click();
+  // 카드 버튼 글자가 '지원하기' → '공고 상세'로 바뀌었다(2026-12) — 눌러도 확인 시트만 열린다
+  await page.locator('section[aria-label="근무 공고"] button', { hasText: /^(공고 상세|지원하기)$/ }).first().click();
   const sheet = page.getByRole('dialog', { name: '근무 지원' });
   await sheet.waitFor();
   await settle(page, 2500);
@@ -196,18 +201,32 @@ try {
   await medical.context.close();
 
   // ── 초대 근무 시연('써보기') — 이미 수락된 공용 시연이면 바로 '오늘' 화면, 아니면 초대 확인 화면(수락은 누르지 않는다)
+  // SKIP_GIG=1: 초대 근무 시연 로그인은 reset_gigworker_invite_demo 로 운영 단기 시연(대화·근태·초대)을 지운다 — 승인 전에는 건너뛴다
+  if (process.env.SKIP_GIG === '1') throw Object.assign(new Error('SKIP_GIG'), { skipGig: true });
   await sleep(4000);
   const gig = await newSession(browser);
   await gig.page.goto(SITE, { waitUntil: 'networkidle' });
   await settle(gig.page, 1000);
-  await gig.page.getByRole('button', { name: /써보기/ }).click();
+  // 초대 근무 입구도 시트 안('초대받은 단기 근무자')으로 옮겨졌다(2026-12-21 S1). /써보기/ 는 이제 시트 여는 버튼이다
+  await gig.page.getByRole('button', { name: '가입 없이 써보기' }).click();
+  await gig.page.getByRole('button', { name: '초대받은 단기 근무자' }).click();
   await gig.page.waitForURL(/\/gig/, { timeout: 30000 });
   await settle(gig.page, 3500);
   await clean(gig.page, gig);
   await shot(gig.page, gig.page.url().includes('/gig/join') ? 'gig-invite' : 'gig-home');
   report.push(['초대 근무 시연', gig.writes]);
   await gig.context.close();
+} catch (error) {
+  if (!error?.skipGig) throw error;
+  console.warn('SKIP_GIG: 초대 근무 시연(gig-home)은 찍지 않았어요.');
 } finally {
   await browser.close();
 }
 for (const [label, writes] of report) console.log(`${label}: 읽기 외 요청 ${writes.length ? writes.join(', ') : '없음'}`);
+// phone-1~6 이 쓰는 6장이 이번 실행에서 새로 찍혔는지 — 하나라도 옛 파일이면 render.mjs 가 옛 화면(옛 색)으로 그린다.
+// 초대 근무 시연이 수락 전이면 gig-home 대신 gig-invite 가 찍히므로 여기서 걸린다.
+for (const name of ['notifications', 'shifts', 'apply-sheet', 'schedule', 'earnings', 'gig-home']) {
+  const file = join(OUT, `${name}.png`);
+  const fresh = existsSync(file) && statSync(file).mtimeMs >= STARTED;
+  if (!fresh) { console.error(`NG  screens/${name}.png 가 이번에 찍히지 않았어요(옛 파일).`); process.exitCode = 1; }
+}

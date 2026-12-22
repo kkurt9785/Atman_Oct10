@@ -216,15 +216,17 @@ async function main() {
     await go(`${workerOrigin}/home`); await shot('04-home');
     // 근무 찾기: 맨 위는 7일 근무표라 카드가 안 보인다 — '날짜별 근무' 목록까지 내려 찍고, 첫 카드의 '지원하기'로
     // 지원 시트(시급·휴게 뺀 예상 지급액·사업장 공표 정보)를 열어 찍는다. 시트 안의 최종 '지원하기'는 누르지 않는다(쓰기 없음)
-    await go(`${workerOrigin}/shifts`); await waitFor(hasText('지원하기')); await sleep(600);
-    await cdp.send('Runtime.evaluate', { expression: `(() => { const h = Array.from(document.querySelectorAll('h2')).find((node) => /날짜별 근무|가까운 근무|시급이 높은 근무/.test(node.textContent ?? '')); if (!h) return false; h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -24); return true; })()` });
+    await go(`${workerOrigin}/shifts`); await waitFor(`${hasText('공고 상세')} || ${hasText('지원하기')}`); await sleep(600);
+    // '날짜별 근무' h2 는 없어졌다(날짜 제목은 sr-only h3) — 공고 목록 section 으로 내린다. 옛 제목은 대비로 남긴다
+    await cdp.send('Runtime.evaluate', { expression: `(() => { const h = document.querySelector('section[aria-label="근무 공고"]') ?? Array.from(document.querySelectorAll('h2')).find((node) => /날짜별 근무|가까운 근무|시급이 높은 근무/.test(node.textContent ?? '')); if (!h) return false; h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -24); return true; })()` });
     await sleep(800); await shot('05-shifts');
-    await cdp.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll('button')).find((node) => node.textContent?.trim() === '지원하기')?.click(); true` });
-    await waitFor(`${hasText('예상 지급액')} && ${lacksText('사업장 정보 확인 중')}`); await sleep(1200); await shot('05-apply-sheet');
+    // 카드 버튼이 '지원하기' → '공고 상세'로 바뀌었다(2026-12) — 눌러도 지원 시트만 열린다. 시트 안 '이 공고에 지원하기'는 누르지 않는다
+    await cdp.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll('button')).find((node) => ['공고 상세', '지원하기'].includes(node.textContent?.trim() ?? ''))?.click(); true` });
+    await waitFor(`(${hasText('이 공고에 지원하기')} || ${hasText('예상 지급액')}) && ${lacksText('사업장 정보 확인 중')}`); await sleep(1200); await shot('05-apply-sheet');
     await go(`${workerOrigin}/applications`); await shot('06-applications');
-    // Chat links only render on accepted/completed cards, which live under the
-    // "확정 근무" tab — the default "진행 중" tab shows pending applications without them.
-    await cdp.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll('button')).find((node) => node.textContent?.trim().startsWith('확정 근무'))?.click(); true` });
+    // Chat links only render on accepted/completed cards. '확정 근무' 탭은 없어졌다(지금: 진행 중·채용 확정·완료·전체) —
+    // '전체' 탭을 눌러 확정·완료 근무의 채팅 링크를 모두 모은다(2026-12-22)
+    await cdp.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll('button')).find((node) => /^(전체|확정 근무)/.test(node.textContent?.trim() ?? ''))?.click(); true` });
     await sleep(1200);
     // The applications list loads asynchronously on production; poll for the
     // chat link instead of assuming it is present after the fixed navigation wait.
@@ -240,16 +242,18 @@ async function main() {
     // the cleanest chat frame. Do not send quick replies here: every capture run
     // would append more worker bubbles and the scene turns into a monologue.
     let best = null;
-    for (const href of hrefs.slice(0, 6)) {
-      await go(`${workerOrigin}${href}`); await sleep(700);
+    for (const href of [...new Set(hrefs)].slice(0, 10)) {
+      // 대화는 비동기로 불러온다 — 말풍선이나 빈 안내가 뜰 때까지 기다린 뒤 센다(고정 0.7초로는 빈 방처럼 셌다, 2026-12-22)
+      await go(`${workerOrigin}${href}`); await waitFor(`document.querySelector('article.self-end, article.self-start') || ${hasText('아직 대화가 없어요')}`, 8000); await sleep(500);
       const count = await cdp.send('Runtime.evaluate', { expression: `document.querySelectorAll('.self-end, .self-start').length`, returnByValue: true });
       const bubbles = Number(count?.result?.value ?? 0);
+      console.log('CHAT_ROOM', hrefs.indexOf(href) + 1, '/', hrefs.length, 'bubbles', bubbles);
       if (!best || bubbles > best.bubbles) best = { href, bubbles };
       if (bubbles >= 3) break;
     }
     if (best) {
       await go(`${workerOrigin}${best.href}`);
-      await sleep(700); await shot('07-chat');
+      await waitFor(`document.querySelector('article.self-end, article.self-start') || ${hasText('아직 대화가 없어요')}`, 8000); await sleep(700); await shot('07-chat');
     }
     await go(`${workerOrigin}/workplace`); await shot('08-workplace');
     await go(`${workerOrigin}/store/credits`); await shot('09-payments');

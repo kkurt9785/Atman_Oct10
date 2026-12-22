@@ -222,7 +222,7 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
                 이 브라우저에서는 영상을 재생할 수 없어요.
               </video>
             </div>
-            <p className="mt-3 text-center text-[12px] text-tertiary">약 1분 20초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
+            <p className="mt-3 text-center text-[12px] text-tertiary">약 1분 25초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
           </>}
           workerGig={GIG_VIDEO}
         />
