@@ -29,10 +29,10 @@ describe('최저임금 한 곳 — DB 씨앗과 TS 표(U-W19)', () => {
     expect({ ...MINIMUM_WAGE_RATES }).toEqual(rows);
     expect(minimumWageOpenContractEnd()).toBe('2027-12-31'); // = private.minimum_wage_open_contract_end()
   });
-  it('TS 원본은 packages 하나 — 앱 두 곳 사본 0, 관리자 앱은 원본을 직접 부른다(조각 2b, money-core-2b.test.ts)', () => {
+  it('TS 원본은 packages 하나 — 근무자 앱 사본 0, 관리자 앱은 바이트 같은 사본(money-core-2b.test.ts U-W19)', () => {
     expect(existsSync(join(root, 'apps/worker-web/lib/shared/gig-pay/minimum-wage.ts'))).toBe(false);
-    expect(existsSync(join(root, 'apps/admin-web/lib/shared/gig-pay/minimum-wage.ts'))).toBe(false);
-    expect(adminPay.minimumHourlyWage).toBe(minimumHourlyWage);
+    expect(existsSync(join(root, 'apps/admin-web/lib/shared/gig-pay/minimum-wage.ts'))).toBe(true);
+    for (const d of ['2026-12-31', '2027-01-01']) expect(adminPay.minimumHourlyWage(d)).toBe(minimumHourlyWage(d));
   });
   it('2026 고정 상수(MIN_HOURLY_WAGE_2026)가 앱·패키지 코드에 없다(G안 §3)', () => {
     expect('MIN_HOURLY_WAGE_2026' in adminPay).toBe(false);

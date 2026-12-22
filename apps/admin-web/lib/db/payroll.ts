@@ -1,7 +1,7 @@
 import { requireAdminContext } from '../admin-auth';
 import { adminClient, userClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
-import { wageTodayKST } from '../../../../packages/gig-pay/minimum-wage';
+import { wageTodayKST } from '../shared/gig-pay/minimum-wage';
 import { readAllRows } from './read-all-rows';
 import { loadWorkerBanks, resolveStaffBank, type StaffBankSource, type WorkerBankRow } from '../staff-bank';
 import { staffInPayrollMonth } from '../staff-start';

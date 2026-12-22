@@ -1,5 +1,5 @@
 // 돈 P0 조각 2b(검증-조각2-v1·v2 반려 사유만): 반례를 그대로 시험으로 둔다.
-// U-W19 — 최저임금 TS 사본은 packages/gig-pay 하나, 앱 두 곳 0(관리자 앱도 원본을 직접 부른다).
+// U-W19 — 최저임금 TS 원본은 packages/gig-pay. 관리자 앱은 Vercel 빌드 범위 때문에 바이트 같은 사본, 근무자 앱 사본 0.
 // U-W20 — 휴게가 분보다 큰 근무는 0분·확인 표시. 정상 근무와 섞여 합계가 0원보다 커도 지급 행에 표시가 남는다.
 // U-W4·U-W4b(옛 복합 폼)는 supabase/tests/money_core_transaction.sql에서 DB 거절을, money-core-2c.test.ts에서 액션의 오류 전달을 검사한다.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,12 +44,18 @@ import { getGigPayoutBoard, summarizeWork } from '../../../admin-web/lib/db/gig-
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-describe('U-W19 최저임금 TS 사본 = packages/gig-pay 하나, 앱 두 곳 0', () => {
-  it('두 앱 모두 lib/shared/gig-pay/minimum-wage.ts 가 없다(반례: 관리자 앱 사본이 남아 있었다)', () => {
-    for (const app of ['admin-web', 'worker-web']) expect(existsSync(join(root, `apps/${app}/lib/shared/gig-pay/minimum-wage.ts`)), app).toBe(false);
+describe('U-W19 최저임금 TS 원본 = packages/gig-pay, 관리자 앱은 빌드 범위 안 사본(바이트 같음), 근무자 앱 사본 0', () => {
+  // 12/22: Vercel admin-web 빌드는 apps/admin-web 밖(packages/)을 못 봐서 원본 직접 import 가 운영 빌드에서 깨졌다.
+  // 그래서 관리자 앱은 lib/shared/gig-pay/minimum-wage.ts 사본을 쓰고, 이 시험이 사본 = 원본(머리 주석 한 줄 뺌)을 지킨다.
+  const MIRROR = 'apps/admin-web/lib/shared/gig-pay/minimum-wage.ts';
+  it('원본은 packages 하나, 관리자 사본은 원본과 바이트 같음, 근무자 앱 사본 0', () => {
     expect(existsSync(join(root, 'packages/gig-pay/minimum-wage.ts'))).toBe(true);
+    expect(existsSync(join(root, 'apps/worker-web/lib/shared/gig-pay/minimum-wage.ts'))).toBe(false);
+    const mirror = read(MIRROR);
+    expect(mirror.startsWith('// Mirrored from /packages/gig-pay/minimum-wage.ts')).toBe(true);
+    expect(mirror.slice(mirror.indexOf('\n') + 1)).toBe(read('packages/gig-pay/minimum-wage.ts'));
   });
-  it('관리자 앱의 최저임금 import 는 모두 packages 원본을 가리킨다(pay.ts · payroll.ts)', () => {
+  it('관리자 앱의 최저임금 import 는 모두 빌드 범위 안 사본을 가리킨다(pay.ts · payroll.ts), 앱 코드는 packages/ 를 직접 import 하지 않는다', () => {
     const importers: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(join(root, dir))) {
@@ -59,24 +65,28 @@ describe('U-W19 최저임금 TS 사본 = packages/gig-pay 하나, 앱 두 곳 0'
         else if (/\.(ts|tsx)$/.test(name) && /\.test\./.test(name) === false) {
           const body = read(path);
           for (const [, from] of body.matchAll(/from '([^']*minimum-wage)'/g)) importers.push(`${path} <- ${from}`);
-          // 해별 표(2026: 10,320)가 앱 코드에 다시 생기면 그것도 사본이다
-          expect(/2026\s*:\s*10_?320/.test(body), path).toBe(false);
+          expect(/from '[^']*packages\//.test(body), path).toBe(false);
+          // 해별 표(2026: 10,320)가 사본 밖 앱 코드에 다시 생기면 그것도 사본이다
+          if (path !== MIRROR) expect(/2026\s*:\s*10_?320/.test(body), path).toBe(false);
         }
       }
     };
     for (const dir of ['apps/admin-web/app', 'apps/admin-web/lib', 'apps/admin-web/components', 'apps/worker-web/app', 'apps/worker-web/lib', 'apps/worker-web/components']) walk(dir);
     expect(importers.sort()).toEqual([
-      'apps/admin-web/lib/db/payroll.ts <- ../../../../packages/gig-pay/minimum-wage',
-      'apps/admin-web/lib/pay.ts <- ../../../packages/gig-pay/minimum-wage',
-      'apps/admin-web/lib/pay.ts <- ../../../packages/gig-pay/minimum-wage',
+      'apps/admin-web/lib/db/payroll.ts <- ../shared/gig-pay/minimum-wage',
+      'apps/admin-web/lib/pay.ts <- ./shared/gig-pay/minimum-wage',
+      'apps/admin-web/lib/pay.ts <- ./shared/gig-pay/minimum-wage',
     ]);
   });
-  it('관리자 앱이 쓰는 함수는 원본 모듈 그 자체다(글자 같은 사본이 아니라 같은 함수)', () => {
-    for (const name of ['minimumHourlyWage', 'shiftHourlyWageError', 'staffHourlyWageError', 'hourlyWageError', 'staffPayPeriod', 'staffWageCheckPeriod', 'lastWorkDate', 'minimumWageOpenContractEnd', 'wageTodayKST'] as const) {
-      expect((adminPay as Record<string, unknown>)[name], name).toBe((pkg as Record<string, unknown>)[name]);
-    }
+  it('관리자 앱이 쓰는 함수는 원본과 같은 값을 낸다', () => {
+    expect(adminPay.minimumHourlyWage('2026-12-31')).toBe(pkg.minimumHourlyWage('2026-12-31'));
+    expect(adminPay.minimumHourlyWage('2027-01-01')).toBe(pkg.minimumHourlyWage('2027-01-01'));
     expect(adminPay.minimumHourlyWage('2026-12-31')).toBe(10320);
     expect(adminPay.minimumHourlyWage('2027-01-01')).toBe(10700);
+    expect(adminPay.minimumWageOpenContractEnd()).toBe(pkg.minimumWageOpenContractEnd());
+    for (const name of ['shiftHourlyWageError', 'staffHourlyWageError', 'hourlyWageError', 'staffPayPeriod', 'staffWageCheckPeriod', 'lastWorkDate', 'wageTodayKST'] as const) {
+      expect(typeof (adminPay as Record<string, unknown>)[name], name).toBe('function');
+    }
   });
 });
 

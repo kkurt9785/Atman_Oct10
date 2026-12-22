@@ -87,9 +87,9 @@ describe('2027 최저시급 미달 경고(A-01, 표시만)', () => {
     expect(rows[0]).toMatchObject({ grossAmount: 82560, minimumWageBelow: null });
   });
   // 돈 P0 조각 2·2b(U-W19): TS 원본은 packages 하나. 두 앱 사본을 지웠고 관리자 앱은 원본을 직접 import 한다
-  it('최저시급 TS 원본은 packages 하나 — 관리자·근무자 앱 사본이 없다', () => {
+  it('최저시급 TS 원본은 packages 하나 — 근무자 앱 사본 없음, 관리자 앱은 빌드용 사본(바이트 같음은 money-core-2b U-W19)', () => {
     expect(existsSync(new URL('../../../../packages/gig-pay/minimum-wage.ts', import.meta.url))).toBe(true);
-    expect(existsSync(new URL('../../../admin-web/lib/shared/gig-pay/minimum-wage.ts', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../../../admin-web/lib/shared/gig-pay/minimum-wage.ts', import.meta.url))).toBe(true);
     expect(existsSync(new URL('../shared/gig-pay/minimum-wage.ts', import.meta.url))).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 // 최저시급은 해마다 다르다 — 2026 고정 상수 없이 근무 날짜로 minimumHourlyWage 를 부른다(돈 P0 조각 2).
-import { shiftHourlyWageError, wageTodayKST } from '../../../packages/gig-pay/minimum-wage';
-export { hourlyWageError, shiftHourlyWageError, staffHourlyWageError, lastWorkDate, minimumHourlyWage, minimumWageOpenContractEnd, staffPayPeriod, staffWageCheckPeriod, wageTodayKST } from '../../../packages/gig-pay/minimum-wage';
+import { shiftHourlyWageError, wageTodayKST } from './shared/gig-pay/minimum-wage';
+export { hourlyWageError, shiftHourlyWageError, staffHourlyWageError, lastWorkDate, minimumHourlyWage, minimumWageOpenContractEnd, staffPayPeriod, staffWageCheckPeriod, wageTodayKST } from './shared/gig-pay/minimum-wage';
 
 // DB 저장 검사(guard_year_aware_minimum_wage · minimum_hourly_wage_for_period)가 거절한 최저시급 안내는 그대로 보여 준다.
 // 옛 화면·다른 탭에서 보낸 값이 DB 에서 막히면 '저장하지 못했어요' 대신 '선택한 근무 기간의 시급은 10,700원 이상이어야 해요.'가 나온다.
