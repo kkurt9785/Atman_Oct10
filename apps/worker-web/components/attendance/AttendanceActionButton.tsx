@@ -6,7 +6,7 @@ import { attendanceLocationPlan } from '@/lib/attendance-qr';
 import { getMyConsents } from '@/lib/consents';
 import { BrandMark } from '@/components/brand/BrandMark';
 import Link from 'next/link';
-import { attendanceFailureText, attendanceLocationHelp, canOfferAttendanceQr } from '@/lib/attendance-feedback';
+import { attendanceFailureText, attendanceLocationHelp, attendanceStartEntry, attendanceStartNotice, canOfferAttendanceQr, homeInlineQrRow, type AttendanceStartEntry } from '@/lib/attendance-feedback';
 import { attendanceHelpDraft } from '@/lib/attendance-window';
 import { useDemoSession } from '@/lib/demo-session';
 
@@ -33,14 +33,17 @@ async function nudgeAdminNotifications(){
 export type AttendanceActionProps={
   targetType:'staff'|'shift';targetId:string;action:'check_in'|'check_out';qrToken?:string|null;mode?:AttendanceMode;helpHref?:string;onSuccess?:(result:AttendanceResult)=>void;
   // 초대 근무(/gig) 전용: 실패 시 '사장님께 확인 요청' 대화 입력칸에 첫 문장을 미리 채운다 · 버튼 아래 인증 안내 줄은 화면이 따로 보여 준다
-  prefillHelpDraft?:boolean;hideModeHint?:boolean;assignmentId?:string|null;workDate?:string;expectedPayRate?:number|null;expectedPayBasis?:string|null;
+  prefillHelpDraft?:boolean;hideModeHint?:boolean;
+  // 홈 '오늘 출퇴근' 카드 전용: 처음부터 QR이 필요하고 위치 동의가 꺼진 경우(noConsent)에만 안내 문단 없이 [QR로 ○○하기][○○하기]를 한 줄에 같은 너비로 둔다
+  inlineQr?:boolean;
+  assignmentId?:string|null;workDate?:string;expectedPayRate?:number|null;expectedPayBasis?:string|null;
 };
 
 // 초대 근무(/gig)는 상대가 '사장님', 병원·약국 근무는 '사업장'이다
 const isGigButton=({prefillHelpDraft,helpHref}:Pick<AttendanceActionProps,'prefillHelpDraft'|'helpHref'>)=>Boolean(prefillHelpDraft||helpHref?.startsWith('/gig'));
 
 // 출퇴근 기록 한 번: 위치(필요하면) → record_unified_attendance → 결과. 버튼 모양과 무관하게 같은 절차를 쓴다.
-function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref,assignmentId,workDate,expectedPayRate,expectedPayBasis}:AttendanceActionProps){
+function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode='gps_or_qr',onSuccess,prefillHelpDraft,helpHref,inlineQr=false,assignmentId,workDate,expectedPayRate,expectedPayBasis}:AttendanceActionProps){
   const [loading,setLoading]=useState(false);
   const [result,setResult]=useState<AttendanceResult|null>(null);
   const [locationIssue,setLocationIssue]=useState<string|null>(null);
@@ -48,7 +51,7 @@ function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode=
   const [qrFallback,setQrFallback]=useState(false);
   const inFlight=useRef(false);
   const [scanned,setScanned]=useState<{token:string;facility:string}|null>(null);
-  const [entry,setEntry]=useState<'scan'|'noConsent'|'optional'|null>(null);
+  const [entry,setEntry]=useState<AttendanceStartEntry>(null);
   const [noFix,setNoFix]=useState(false);
   const [discardedLink,setDiscardedLink]=useState<string|null>(null);
   const qrToken=scanned?.token??(discardedLink===linkToken?null:linkToken);
@@ -66,9 +69,8 @@ function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode=
       if (data.mode==='admin'||data.mode==='network') return;
       const consent=data.mode==='qr'?null:await getMyConsents().catch(()=>null);
       if(!active)return;
-      if(consent?.location===false)setEntry('noConsent');
-      else if(data.mode==='qr'||data.mode==='gps_qr')setEntry('scan');
-      else if(data.mode==='gps_or_qr'&&data.qrFallback===true)setEntry('optional');
+      const next=attendanceStartEntry(data.mode,data.qrFallback,consent?.location);
+      if(next)setEntry(next);
     })().catch(()=>undefined);
     return ()=>{active=false;};
   },[targetType,targetId,linkToken]);
@@ -128,15 +130,25 @@ function useAttendanceAction({targetType,targetId,action,qrToken:linkToken,mode=
   const qrAvailable=result
     ? !result.ok&&canOfferAttendanceQr(result.reason,effectiveMode,qrFallback,noFix)
     : entry!==null&&!qrToken;
-  const qrAction=loading?null:qrAvailable
-    ? <AttendanceQr action={action} gig={isGigButton({prefillHelpDraft,helpHref})} onScan={onScan}/>
-    : qrToken&&!result?<p role="status" className="mt-2 text-center text-[13px] font-bold text-primary">QR을 읽었어요. 위 {action==='check_in'?'출근':'퇴근'} 버튼을 눌러 기록해 주세요.</p>:null;
   const first=!result&&qrAvailable;
-  const qrStart=first&&qrAction?<div className="mb-4 w-full rounded-xl bg-blue-50 p-3 text-center text-[13px] font-bold leading-5 text-ink">
-    {entry==='noConsent'?'위치 동의가 꺼져 있어요. 현장 동적 QR을 찍어 주세요.':entry==='optional'?'현장 QR을 찍거나 아래 버튼으로 위치를 확인해 주세요.':'현장 동적 QR을 먼저 찍어 주세요.'}
-    {qrAction}
-  </div>:null;
-  return {run,loading,result,locationIssue,mode:effectiveMode,qrAction:first?null:qrAction,qrStart};
+  // 홈 한 줄 배치는 위치 동의 꺼짐(noConsent)일 때만 — QR 우선 정책(scan)·QR 선택(optional) 사업장은 운영(6차)과 같은 파란 안내 상자를 그대로 둔다
+  const row=first&&homeInlineQrRow(entry,inlineQr);
+  const qrAction=loading?null:qrAvailable
+    ? <AttendanceQr action={action} gig={isGigButton({prefillHelpDraft,helpHref})} onScan={onScan} inline={row}/>
+    : qrToken&&!result?<p role="status" className="mt-2 text-center text-[13px] font-bold text-primary">QR을 읽었어요. 위 {action==='check_in'?'출근':'퇴근'} 버튼을 눌러 기록해 주세요.</p>:null;
+  const qrStart=first&&qrAction?<AttendanceQrStart row={row} notice={attendanceStartNotice(entry)}>{qrAction}</AttendanceQrStart>:null;
+  return {run,loading,result,locationIssue,mode:effectiveMode,qrAction:first?null:qrAction,qrStart,row:Boolean(row&&qrStart)};
+}
+
+// 첫 화면 QR 안내. 홈(inlineQr)·위치 동의 꺼짐(row)은 안내 문단을 화면에서 빼고(화면 낭독기에는 남김) 버튼 두 개를 한 줄에 둔다 — 세 줄로 쌓이면 375×667 에서 첫 '공고 상세' 버튼이 시연 띠에 가렸다(LOCOFF). 전체 안내는 /workplace·/applications 에 그대로 있다.
+// 그 밖(scan·optional 정책, 다른 화면)은 운영(6차)과 같은 파란 안내 상자.
+export function AttendanceQrStart({row,notice,children}:{row:boolean;notice:string;children:React.ReactNode}){
+  return row
+    ?<><span className="sr-only">{notice}</span>{children}</>
+    :<div className="mb-4 w-full rounded-xl bg-blue-50 p-3 text-center text-[13px] font-bold leading-5 text-ink">
+    {notice}
+    {children}
+  </div>;
 }
 
 function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,onTryWithoutLocation,dark=false,helpHref,prefillHelpDraft=false,hideModeHint=false}:{action:'check_in'|'check_out';result:AttendanceResult|null;locationIssue:string|null;qrAction:React.ReactNode;mode:AttendanceMode;onRetry:()=>void;onTryWithoutLocation:()=>void;dark?:boolean;helpHref?:string;prefillHelpDraft?:boolean;hideModeHint?:boolean}){
@@ -197,12 +209,13 @@ function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,o
 
 // 기본 가로 버튼 (휴가·이력 등 보조 화면용)
 export function AttendanceActionButton(props:AttendanceActionProps){
-  const {run,loading,result,locationIssue,mode,qrAction,qrStart}=useAttendanceAction(props);
-  return <div className="mt-3">
-    {qrStart}
-    <button onClick={()=>void run()} disabled={loading} className={`h-12 w-full rounded-xl text-[15px] font-extrabold text-white disabled:opacity-50 ${props.action==='check_in'?'bg-primary':'bg-ink'}`}>
+  const {run,loading,result,locationIssue,mode,qrAction,qrStart,row}=useAttendanceAction(props);
+  const main=<button onClick={()=>void run()} disabled={loading} className={`h-12 w-full rounded-xl text-[15px] font-extrabold text-white disabled:opacity-50 ${props.action==='check_in'?'bg-primary':'bg-ink'}${row?' col-start-2 row-start-1':''}`}>
       {loading?`${MODE_LABEL[mode]} 확인 중...`:props.action==='check_in'?'출근하기':'퇴근하기'}
-    </button>
+    </button>;
+  return <div className="mt-3">
+    {/* 한 줄(row): 왼쪽 QR, 오른쪽 기록 버튼, 같은 너비 · QR 안내를 열면 그 아래 두 칸 너비로 펼쳐진다 */}
+    {row?<div className="grid grid-cols-2 gap-2" data-attendance-row="1">{qrStart}{main}</div>:<>{qrStart}{main}</>}
     <AttendanceFeedback action={props.action} result={result} locationIssue={locationIssue} qrAction={qrAction} mode={mode} onRetry={()=>void run()} onTryWithoutLocation={()=>void run({withoutLocation:true})} helpHref={props.helpHref} prefillHelpDraft={props.prefillHelpDraft} hideModeHint={props.hideModeHint||!!qrStart||!!qrAction}/>
   </div>;
 }

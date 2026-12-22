@@ -49,3 +49,21 @@ export function currentGigAttendances(rows: GigAttendanceRecord[], today: string
   for (const row of ordered) if (!result[row.staff_id] && row.work_date === today) result[row.staff_id] = row;
   return result;
 }
+
+// 출퇴근 버튼 첫 화면(누르기 전): 정책·위치 동의로 QR 안내를 먼저 보일지 정한다.
+// noConsent = 위치 동의 꺼짐(정책 무관) · scan = QR 필수(qr·gps_qr) · optional = 간편 인증 + QR 보완 · null = 안내 없음
+export type AttendanceStartEntry = 'scan' | 'noConsent' | 'optional' | null;
+export function attendanceStartEntry(mode: string, qrFallback: unknown, location: boolean | null | undefined): AttendanceStartEntry {
+  if (location === false) return 'noConsent';
+  if (mode === 'qr' || mode === 'gps_qr') return 'scan';
+  if (mode === 'gps_or_qr' && qrFallback === true) return 'optional';
+  return null;
+}
+export function attendanceStartNotice(entry: AttendanceStartEntry) {
+  return entry === 'noConsent' ? '위치 동의가 꺼져 있어요. 현장 동적 QR을 찍어 주세요.' : entry === 'optional' ? '현장 QR을 찍거나 아래 버튼으로 위치를 확인해 주세요.' : '현장 동적 QR을 먼저 찍어 주세요.';
+}
+// LOCOFF v2: 홈 '오늘 출퇴근' 카드(inlineQr)의 한 줄 두 버튼은 위치 동의 꺼짐(noConsent)에서만 쓴다.
+// QR 우선(scan)·QR 선택(optional) 사업장은 운영(6차)과 같은 파란 안내 상자('현장 동적 QR을 먼저 찍어 주세요' 등)를 홈에서도 그대로 보인다.
+export function homeInlineQrRow(entry: AttendanceStartEntry, inlineQr: boolean) {
+  return inlineQr && entry === 'noConsent';
+}
