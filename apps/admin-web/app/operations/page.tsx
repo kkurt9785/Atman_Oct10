@@ -108,7 +108,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
     <main className="px-4 pb-28">
       <OpenOnHash />
       <ManageBackLink href="/more/operations" label="인력 운영" />
-      {notice && <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-[0.8125rem] font-bold text-success">{notice}</p>}
+      {notice && <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success-light px-4 py-3 text-[0.8125rem] font-bold text-success">{notice}</p>}
       {actionError && <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.8125rem] font-bold text-amber-800">{actionError}</p>}
       {!hasOperations && (
         <Card className="mt-3 mb-4 border border-amber-200 bg-amber-50">
@@ -190,7 +190,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       <Fold id="staffing-recommendations" eyebrow="근무표·휴가·근태 자동 분석 · 앞으로 7일" title="인력 공백 알림" open={opened === 'staffing-recommendations'}
         badge={requirements.length === 0 ? '기준 필요' : recommendations.length > 0 ? `${recommendations.length}건` : '추가 공고 없음'} warn={requirements.length === 0 || recommendations.length > 0}>
         {requirements.length === 0 ? (
-          <Card className="border border-primary/20 bg-primary/5"><p className="text-body font-extrabold text-ink">먼저 부서별 필요 인원을 정해 주세요</p><p className="text-label text-sub mt-1">기준을 한 번 저장하면 근무표·휴가·근태를 비교해 부족한 시간만 알려드려요.</p><a href="#staffing-settings" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">필요 인원 설정</a></Card>
+          <Card className="border border-line"><p className="text-body font-extrabold text-ink">먼저 부서별 필요 인원을 정해 주세요</p><p className="text-label text-sub mt-1">기준을 한 번 저장하면 근무표·휴가·근태를 비교해 부족한 시간만 알려드려요.</p><a href="#staffing-settings" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">필요 인원 설정</a></Card>
         ) : recommendations.length === 0 ? (
           <Card><p className="text-body font-extrabold text-ink">추가로 올릴 공고가 없어요</p><p className="text-label text-sub mt-1">고정 직원·확정 인력·모집 중 공고를 합쳐 필요 인원을 반영했어요. 모집 중 공고는 아직 충원된 인원이 아니니 지원 현황을 확인해 주세요.</p></Card>
         ) : (
@@ -239,7 +239,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
         badge={scheduleGapCount > 0 ? `공백 ${scheduleGapCount}명` : recruitingCount > 0 ? `모집 중 ${recruitingCount}명` : '충원 완료'} warn={scheduleGapCount > 0}>
         <div className="mb-2 flex justify-end px-1"><Link href="/shifts" className="text-label font-bold text-primary">전체 공고 →</Link></div>
         {(scheduleGapCount > 0 || recruitingCount > 0) && (
-          <Card className="mb-3 border border-primary/20 bg-primary/5">
+          <Card className="mb-3 border border-line">
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-body font-extrabold text-ink">공백 {scheduleGapCount}명 · 모집 중 {recruitingCount}명</p><p className="text-label text-sub mt-1 leading-5">한 번 생성하면 공고 등록과 근무자 알림은 뒤에서 처리돼요.</p></div>
               {hasOperations && scheduleGapCount > 0 && <form action={fillSevenDayScheduleGapsAction}><button className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-[0.75rem] font-extrabold text-white">공백 한 번에 모집</button></form>}

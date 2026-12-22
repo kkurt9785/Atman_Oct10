@@ -45,7 +45,7 @@ export function AdminDemoBar({ isGig }: { isGig: boolean }) {
     <>
       <div aria-hidden="true" className={`h-[max(var(--demo-bar),4rem)] ${isGig ? '' : 'xl:hidden'}`} />
       <div ref={barRef} role="region" aria-label="시연 안내"
-        className={`fixed inset-x-3 bottom-[calc(var(--bottom-nav-height)+8px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[30rem] items-center gap-2 rounded-2xl bg-ink px-3 py-2.5 text-white shadow-lg [@media(max-height:700px)]:bottom-[calc(var(--bottom-nav-height)+4px+env(safe-area-inset-bottom))] [@media(max-height:700px)]:rounded-xl [@media(max-height:700px)]:py-1 ${isGig ? '' : 'xl:inset-x-auto xl:bottom-6 xl:right-6 xl:mx-0 xl:w-80 xl:max-w-none'}`}>
+        className={`fixed inset-x-3 bottom-[calc(var(--bottom-nav-height)+8px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[30rem] items-center gap-2 rounded-2xl bg-deep px-3 py-2.5 text-white shadow-lg [@media(max-height:700px)]:bottom-[calc(var(--bottom-nav-height)+4px+env(safe-area-inset-bottom))] [@media(max-height:700px)]:rounded-xl [@media(max-height:700px)]:py-1 ${isGig ? '' : 'xl:inset-x-auto xl:bottom-6 xl:right-6 xl:mx-0 xl:w-80 xl:max-w-none'}`}>
         <span className="min-w-0 flex-1 leading-4">
           <span className="block text-[0.6875rem] font-bold text-white/60 [@media(max-height:700px)]:hidden">지금은 시연 화면이에요</span>
           <button type="button" disabled={Boolean(leaving)} onClick={() => void leave('start')}

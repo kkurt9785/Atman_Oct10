@@ -260,7 +260,7 @@ export default function ProfileEditPage() {
                 onClick={() => setExperience(o.value)}
                 className={`py-3 rounded-xl text-[14px] font-bold transition-colors ${
                   experience === o.value
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary'
                     : 'bg-bg text-sub'
                 }`}
               >
@@ -306,7 +306,7 @@ export default function ProfileEditPage() {
 
         {demo && <p role="status" className="rounded-xl bg-bg px-4 py-3 text-[13px] font-bold text-sub">{DEMO_SAVE_NOTICE}</p>}
         {error && error !== DEMO_SAVE_NOTICE && (
-          <div className="bg-warn/10 rounded-xl px-4 py-3">
+          <div className="bg-danger-light rounded-xl px-4 py-3">
             <p className="text-[14px] text-warn font-bold">{error}</p>
           </div>
         )}

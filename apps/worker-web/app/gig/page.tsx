@@ -1,5 +1,6 @@
 'use client';
 
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { GigReturnCards } from '@/components/gig/GigReturnCard';
 import { GigDemoPreview } from '@/components/gig/GigDemoPreview';
@@ -283,15 +284,15 @@ function GigTodayContent() {
         <section className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div><p className="text-[11px] font-extrabold tracking-[0.1em] text-primary">{scheduledToday || current?.check_in_at ? current?.work_title_snapshot ?? assignment?.title ?? '근무 예정' : '오늘 일정 없음'}</p><h2 className="mt-1 text-[20px] font-extrabold text-ink">{facility?.name ?? '근무지'}</h2>{(scheduledToday || current?.check_in_at) && <p className="mt-1 text-[13px] text-sub">{(clockStart ?? '').slice(0, 5)} – {(clockEnd ?? '').slice(0, 5)}{assignment?.ends_on?` · ${assignment.ends_on}까지`:staff.contract_end?` · ${staff.contract_end}까지`:''}</p>}</div>
-            <span className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold ${done ? 'bg-emerald-50 text-emerald-600' : pending ? 'bg-amber-50 text-amber-700' : current?.check_in_at ? 'bg-primary/10 text-primary' : 'bg-bg text-sub'}`}>{done ? '근무 완료' : pending ? '승인 대기' : current?.check_in_at ? '근무 중' : '출근 전'}</span>
+            <span className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold ${toneOf(done ? 'completed' : pending ? 'checkout_pending' : current?.check_in_at ? 'working' : 'scheduled')}`}>{done ? <><span aria-hidden className="mr-1">✓</span>근무 완료</> : pending ? '승인 대기' : current?.check_in_at ? '근무 중' : '출근 전'}</span>
           </div>
           {!current?.check_in_at && assignments.length > 1 && <label className="mt-3 block text-xs font-bold text-sub">출근할 근무<select value={assignment?.id ?? ''} onChange={event => setSelectedAssignmentId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink">{assignments.map(item => <option key={item.id} value={item.id}>{item.title} · {item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</option>)}</select></label>}
           {(scheduledToday || current?.check_in_at) && <p className="mt-3 text-[13px] font-bold text-ink">{appliedRate && appliedBasis ? `${appliedBasis === 'hourly' ? '시급' : appliedBasis === 'daily' ? '일급' : '월급'} ${Number(appliedRate).toLocaleString('ko-KR')}원 · 이 근무 적용` : '이 근무의 급여 기준은 사장님께 확인해 주세요.'}</p>}
-          {windowLine && <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2 text-[12px] font-bold leading-5 text-primary">{windowLine}</p>}
+          {windowLine && <p className="mt-3 rounded-xl bg-bg px-3 py-2 text-[12px] font-bold leading-5 text-primary">{windowLine}</p>}
 
           {(current?.check_in_at || current?.check_out_at) && <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-bg p-3 text-center"><div><p className="text-[10px] text-sub">출근</p><p className="mt-0.5 text-[15px] font-extrabold text-ink">{timeLabel(current.check_in_at)}</p></div><div><p className="text-[10px] text-sub">퇴근</p><p className="mt-0.5 text-[15px] font-extrabold text-ink">{timeLabel(current.check_out_at)}</p></div></div>}
 
-          {done ? <div className="mt-4 rounded-2xl bg-emerald-50 p-4 text-center"><p className="text-[14px] font-extrabold text-emerald-700">오늘 근무를 완료했어요</p><Link href="/gig/settlement" className="mt-2 inline-flex text-[12px] font-extrabold text-primary">근태·지급 현황 확인 →</Link></div>
+          {done ? <div className="mt-4 rounded-2xl bg-bg p-4 text-center"><p className="text-[14px] font-extrabold text-ink"><span aria-hidden className="mr-1">✓</span>오늘 근무를 완료했어요</p><Link href="/gig/settlement" className="mt-2 inline-flex text-[12px] font-extrabold text-primary">근태·지급 현황 확인 →</Link></div>
             : pending ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-center text-[13px] font-bold text-amber-700">조기 퇴근 승인 대기 중이에요. 사장님이 승인하면 근무시간이 확정돼요.</p>
             : canRecord ? <div className="mt-4">
                 <TouchToCheckButton

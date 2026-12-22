@@ -1,3 +1,4 @@
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { getClinicStaff, type ClinicStaff } from '@/lib/db/clinic-workforce';
@@ -19,10 +20,11 @@ import { RenewalForm } from './RenewalForm';
 // 계약 만료 30일 전 알림과 '한 번에 갱신' (T-CON, 2판). 기간제·임시 계약만 본다 — 단기 근무는 근무 일정에서 다룬다.
 // 시연 사업장도 화면은 그대로 보이고, 갱신 버튼을 누르면 '시연에서는 저장되지 않아요' 안내만 나온다.
 const TONE: Record<ExpiryAlertKind, { label: string; className: string }> = {
-  over_limit: { label: '2년 넘음', className: 'bg-red-50 text-red-700' },
-  expired_working: { label: '계약 지남', className: 'bg-red-50 text-red-700' },
-  limit_soon: { label: '2년 한도', className: 'bg-amber-50 text-amber-700' },
-  expiring: { label: '만료 예정', className: 'bg-blue-50 text-primary' },
+  // 두 앱 공통 표(Q10)
+  over_limit: { label: '2년 넘음', className: toneOf('over_limit') },
+  expired_working: { label: '계약 지남', className: toneOf('expired_working') },
+  limit_soon: { label: '2년 한도', className: toneOf('limit_soon') },
+  expiring: { label: '만료 예정', className: toneOf('expiring') },
 };
 const MONTHS = [3, 6, 12] as const;
 

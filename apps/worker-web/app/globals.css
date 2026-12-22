@@ -5,9 +5,9 @@
 
 @layer base {
   :root { --demo-bar: 0px; --bottom-nav-height: 4rem; } /* 시연 띠 높이(+여백). 띠가 떠 있는 동안 DemoBar가 채우고, 하단 고정 요소가 bottom 계산에 더한다 */
-  html { background-color: #F2F4F6; }
+  html { background-color: #F4F5F8; }
   /* 한글은 어절 단위로만 줄바꿈 — '지났/어요' 같은 글자 단위 깨짐 방지(관리자 앱과 같은 규칙) */
-  body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+  body { color: #191F28; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; word-break: keep-all; overflow-wrap: break-word; }
   * { -webkit-tap-highlight-color: transparent; }
 }
 
@@ -16,9 +16,16 @@
 }
 
 /* Keep keyboard navigation visible, including controls with outline-none. */
-:focus-visible { outline: 2px solid #1B64DA; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #4A2FD0; outline-offset: 2px; }
 
 /* 첫 화면 직군 고르기 시트(app/page.tsx DemoPickerSheet)가 열려 있는 동안 뒤 페이지가 스크롤되지 않게(2026-12-21 S1 반려 고침).
    이 시트에만 건다 — 다른 dialog 의 동작은 바꾸지 않는다. 시트 안 스크롤이 끝에 닿아도 뒤로 넘기지 않는다. */
 html:has(dialog[data-demo-picker][open]) { overflow: hidden; }
 dialog[data-demo-picker] { overscroll-behavior: contain; }
+
+/* 진한 버튼(primary·ink·deep) 자신의 링 = primary-dark #33209E, 2px 띄움 — 링은 버튼 바깥 바탕(흰 11.9 · bg 10.9) 위에 그려진다(v2: 자신에도 흰 링이던 회귀 고침) */
+:is(.bg-deep, .bg-ink, .bg-primary):focus-visible { outline-color: #33209E; outline-offset: 2px; }
+/* 어두운 면(deep·ink·primary) '안의' 요소만 흰 링(기본색 A 규칙 Q6) — primary 링은 deep 위 2.08 로 안 보임.
+   단, 어두운 면 안에 흰·회색 카드가 또 있으면 그 안은 다시 기본 링 */
+:is(.bg-deep, .bg-ink, .bg-primary) :focus-visible { outline-color: #FFFFFF; }
+:is(.bg-deep, .bg-ink, .bg-primary) :is(.bg-white, .bg-bg) :focus-visible { outline-color: #4A2FD0; }

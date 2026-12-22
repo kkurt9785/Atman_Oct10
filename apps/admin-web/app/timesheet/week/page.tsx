@@ -12,7 +12,7 @@ const md=(date:string)=>`${Number(date.slice(5,7))}월 ${Number(date.slice(8,10)
 
 function Cell({cell,isToday}:{cell:WeekCell;isToday:boolean}){
   const base=`h-14 px-0.5 text-center align-middle ${isToday?'bg-primary/5':''}`;
-  if(cell.kind==='leave')return <td className={base}><span className="inline-block rounded-md bg-amber-50 px-1 py-1 text-[0.6875rem] font-extrabold text-amber-700">{cell.leaveLabel}</span></td>;
+  if(cell.kind==='leave')return <td className={base}><span className="inline-block rounded-md bg-deco-slate-light px-1 py-1 text-[0.6875rem] font-extrabold text-deco-slate">{cell.leaveLabel}</span></td>;
   if(cell.kind==='paused')return <td className={`${base} text-[0.6875rem] font-bold text-sub`}>휴직</td>;
   if(cell.kind!=='work')return <td className={`${base} text-[0.75rem] text-line`} aria-label={cell.kind==='off'?'쉬는 날':'근무 기간 아님'}>{cell.kind==='off'?'·':'–'}</td>;
   return <td className={base}>
@@ -51,7 +51,7 @@ export default async function WeekSchedulePage({searchParams}:{searchParams:Prom
         <thead><tr className="border-b border-line">
           <th scope="col" className="px-2 py-2 text-left text-[0.6875rem] font-bold text-sub">직원</th>
           {dates.map((date,i)=><th key={date} scope="col" className={`py-2 text-center ${date===today?'bg-primary/5':''}`}>
-            <span className={`block text-[0.6875rem] font-bold ${date===today?'text-primary':i>=5?'text-red-500':'text-sub'}`}>{WEEKDAY_LABELS[i]}</span>
+            <span className={`block text-[0.6875rem] font-bold ${date===today?'text-primary':i>=5?'font-extrabold text-sub':'text-sub'}`}>{WEEKDAY_LABELS[i]}</span>
             <span className={`block text-[0.8125rem] font-extrabold tabular-nums ${date===today?'text-primary':'text-ink'}`}>{Number(date.slice(8,10))}</span>
           </th>)}
         </tr></thead>
@@ -63,7 +63,7 @@ export default async function WeekSchedulePage({searchParams}:{searchParams:Prom
         </tbody>
         <tfoot><tr>
           <th scope="row" className="px-2 py-2.5 text-left text-[0.6875rem] font-bold text-sub">근무</th>
-          {headcount.map((count,i)=><td key={dates[i]} className={`py-2.5 text-center text-[0.75rem] font-extrabold tabular-nums ${dates[i]===today?'bg-primary/5 text-primary':count===0?'text-line':'text-ink'}`}>{count}명</td>)}
+          {headcount.map((count,i)=><td key={dates[i]} className={`py-2.5 text-center text-[0.75rem] font-extrabold tabular-nums ${dates[i]===today?'bg-primary/5 text-primary':count===0?'text-tertiary':'text-ink'}`}>{count}명</td>)}
         </tr></tfoot>
       </table>
     </div>}

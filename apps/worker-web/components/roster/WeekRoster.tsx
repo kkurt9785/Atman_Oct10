@@ -21,7 +21,7 @@ export function WeekRoster({ week, cells, selected, onSelect, compact = false, s
       <div className="grid" style={{ gridTemplateColumns: `${compact ? 30 : 38}px repeat(7, minmax(0, 1fr))` }}>
         <span />
         {week.map((day) => (
-          <span key={day.date} className={`text-center text-[11px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend === 'sun' ? 'text-warn' : day.isWeekend === 'sat' ? 'text-primary' : 'text-sub'}`}>
+          <span key={day.date} className={`text-center text-[11px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend ? 'font-extrabold text-sub' : 'text-sub'}`}>
             {day.weekday}
             {!compact && <b className={`mt-0.5 text-[13px] ${day.isToday ? 'mx-auto flex aspect-square w-[1.5em] min-w-6 items-center justify-center rounded-full bg-primary text-white' : 'block text-ink'}`}>{day.dayNumber}</b>}
           </span>
@@ -51,10 +51,11 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
         const count = cell?.count ?? 0;
         const selectable = count > 0 && !!onSelect;
         const isSelected = selectable && selected?.date === day.date && selected?.slot === slot;
+        // v2.2 두 앱 공통 표(Q10): 확정 = 초록, 지원함(사업장 확인 중) = 호박
         const tone = confirmed
-          ? 'bg-primary text-white'
+          ? 'bg-success-light text-success'
           : applied
-            ? 'bg-primary/35 text-white'
+            ? 'bg-warning-light text-warning'
             : isSelected
               ? 'bg-ink text-white shadow-btn'
               : count > 0

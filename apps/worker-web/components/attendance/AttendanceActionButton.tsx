@@ -262,7 +262,7 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
     if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!event.repeat){setTapHint(false);void run();}}
   }
 
-  const ringColor=checkingIn?'#1B64DA':'#FFFFFF';
+  const ringColor=checkingIn?'#4A2FD0':'#FFFFFF';
   const fill=checkingIn?'bg-primary':'bg-white';
   const text=checkingIn?'text-white':'text-ink';
   return <div className="mt-2 flex flex-col items-center">
@@ -274,7 +274,7 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
       onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onKeyDown={onKeyDown}
       onClick={(event)=>{if(event.detail===0)void run();}}
       onContextMenu={(event)=>event.preventDefault()}
-      style={{background:`conic-gradient(${ringColor} ${Math.round(progress*360)}deg, ${props.dark?'rgba(255,255,255,0.16)':'rgba(49,130,246,0.18)'} 0deg)`,touchAction:'none',WebkitUserSelect:'none',userSelect:'none'}}
+      style={{background:`conic-gradient(${ringColor} ${Math.round(progress*360)}deg, ${props.dark?'rgba(255,255,255,0.16)':'rgba(74,47,208,0.18)'} 0deg)`,touchAction:'none',WebkitUserSelect:'none',userSelect:'none'}}
       className="flex aspect-square w-[max(168px,7em)] max-w-full select-none items-center justify-center rounded-full p-[7px] shadow-btn transition-transform active:scale-[0.97] disabled:opacity-70"
     >
       <span className={`flex h-full w-full flex-col items-center justify-center gap-1 rounded-full ${fill} ${text}`}>

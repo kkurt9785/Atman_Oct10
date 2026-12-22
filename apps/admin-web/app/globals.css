@@ -9,7 +9,7 @@
 :root { font-size: 16px; --demo-bar: 0px; --bottom-nav-height: 4rem; } /* --demo-bar: 시연 띠가 떠 있을 때 그 높이(+여백). 하단 고정 버튼이 띠 위로 올라가도록 bottom 계산에 더한다 */
 html.big-text { font-size: 20px; }   /* 토스식 큰글씨 모드 (×1.25) */
 
-html, body { background: #F2F4F6; color: #191F28; }
+html, body { background: #F4F5F8; color: #191F28; }
 body {
   font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -24,4 +24,11 @@ body {
   button:not(:disabled):hover, a[href]:hover { filter: brightness(0.96); }
 }
 /* 키보드 포커스 링 — 폼 Tab 이동이 보이게 */
-:focus-visible { outline: 2px solid #1B64DA; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #4A2FD0; outline-offset: 2px; }
+
+/* 진한 버튼(primary·ink·deep) 자신의 링 = primary-dark #33209E, 2px 띄움 — 링은 버튼 바깥 바탕(흰 11.9 · bg 10.9) 위에 그려진다(v2: 자신에도 흰 링이던 회귀 고침) */
+:is(.bg-deep, .bg-ink, .bg-primary):focus-visible { outline-color: #33209E; outline-offset: 2px; }
+/* 어두운 면(deep·ink·primary) '안의' 요소만 흰 링(기본색 A 규칙 Q6) — primary 링은 deep 위 2.08 로 안 보임.
+   단, 어두운 면 안에 흰·회색 카드가 또 있으면 그 안은 다시 기본 링 */
+:is(.bg-deep, .bg-ink, .bg-primary) :focus-visible { outline-color: #FFFFFF; }
+:is(.bg-deep, .bg-ink, .bg-primary) :is(.bg-white, .bg-bg) :focus-visible { outline-color: #4A2FD0; }

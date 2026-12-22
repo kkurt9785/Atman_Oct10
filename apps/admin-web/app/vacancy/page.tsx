@@ -51,7 +51,7 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
     <main className="px-4 pb-28">
       {params.posted ? <ManageBackLink href="/shifts" label="공고 목록" /> : <ManageBackLink href="/operations" label="인력 운영" />}
       {/* 새 공고를 올리고 바로 온 경우(lib/actions/shifts.ts) — 올린 사실과 다음에 할 수 있는 일을 한 줄로 */}
-      {params.posted && params.sent === undefined && <p role="status" className="mt-2 rounded-2xl bg-success/10 px-4 py-3 text-label font-bold text-success">공고를 올렸어요. 근처 근무자에게 알림이 갔어요.<span className="block font-medium text-sub">함께 일한 사람에게도 바로 요청할 수 있어요. 필요 없으면 이대로 두면 돼요.</span></p>}
+      {params.posted && params.sent === undefined && <p role="status" className="mt-2 rounded-2xl bg-success-light px-4 py-3 text-label font-bold text-success">공고를 올렸어요. 근처 근무자에게 알림이 갔어요.<span className="block font-medium text-sub">함께 일한 사람에게도 바로 요청할 수 있어요. 필요 없으면 이대로 두면 돼요.</span></p>}
       <div className="mt-2 mb-5 px-1">
         <p className="text-label font-bold text-primary">{params.posted ? '새 공고 · 사람에게 요청' : '결원 채우기'}</p>
         <h1 className="mt-1 text-display font-extrabold text-ink">{dateLabel(vacancy.date)} {vacancy.startTime}~{vacancy.endTime}</h1>
@@ -68,7 +68,7 @@ export default async function VacancyPage({ searchParams }: { searchParams: Prom
       )}
       {params.error && <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-label font-bold text-red-700">{params.error}</p>}
       {params.sent !== undefined && !filled && (
-        <p role="status" className="mb-4 rounded-2xl bg-success/10 px-4 py-3 text-label font-bold text-success">
+        <p role="status" className="mb-4 rounded-2xl bg-success-light px-4 py-3 text-label font-bold text-success">
           {sent > 0 ? `${sent}명에게 요청을 보냈어요. 먼저 수락한 분으로 바로 확정돼요.` : params.public ? '공개 공고로 올렸어요.' : '새로 보낸 요청이 없어요.'}
           {skipped > 0 && <span className="block font-medium text-sub">{skipped}명은 이미 요청했거나 조건이 바뀌어 빠졌어요.</span>}
         </p>

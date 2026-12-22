@@ -67,7 +67,7 @@ export function DemoShareCard() {
             type="button"
             aria-pressed={kind === key}
             onClick={() => { setKind(key); setCopied(false); }}
-            className={`min-h-11 rounded-xl px-2 text-[0.8125rem] font-bold ${kind === key ? 'bg-primary text-white' : 'border border-line bg-white text-sub'}`}
+            className={`min-h-11 rounded-xl px-2 text-[0.8125rem] font-bold ${kind === key ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'border border-line bg-white text-sub'}`}
           >
             {LINKS[key].label}
           </button>

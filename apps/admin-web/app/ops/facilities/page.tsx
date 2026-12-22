@@ -1,3 +1,4 @@
+import { toneOf } from '@/brand-palette';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getPlatformAdminSession } from '@/lib/platform-admin';
@@ -60,7 +61,7 @@ export default async function PlatformFacilitiesPage() {
                 <ul className="mt-3 space-y-1.5">
                   {issues.map((c) => (
                     <li key={c.key} className="text-[0.8125rem] leading-5">
-                      <span className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[0.6875rem] font-extrabold ${c.level === 'error' ? 'bg-warn/10 text-warn' : 'bg-amber-100 text-amber-700'}`}>{c.level === 'error' ? '문제' : '주의'}</span>
+                      <span className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[0.6875rem] font-extrabold ${c.level === 'error' ? 'bg-danger-light text-warn' : 'bg-amber-100 text-amber-700'}`}>{c.level === 'error' ? '문제' : '주의'}</span>
                       <b className="text-ink">{c.label}</b>{c.count != null ? <span className="text-sub"> · {c.count}</span> : null}
                       {c.detail && <span className="block pl-9 text-[0.75rem] text-sub">{c.detail}</span>}
                     </li>
@@ -92,7 +93,7 @@ export default async function PlatformFacilitiesPage() {
                   <li key={t.facilityId} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-bold ${t.expired ? 'bg-bg text-sub' : t.daysLeft <= 3 ? 'bg-warn/10 text-warn' : 'bg-primary/10 text-primary'}`}>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-bold ${t.expired ? 'bg-bg text-sub' : t.daysLeft <= 3 ? toneOf('over_limit') : toneOf('expiring')}`}>
                           {t.expired ? `종료 ${-t.daysLeft}일 지남` : t.daysLeft === 0 ? '오늘 종료' : `D-${t.daysLeft}`}
                         </span>
                         <p className="truncate text-[0.875rem] font-bold text-ink">{t.name}</p>

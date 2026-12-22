@@ -55,14 +55,14 @@ export function LicenseUpload({ role, onNext, onSkip }: { role?: WorkerRole | nu
           <button
             type="button"
             onClick={() => { setMode('photo'); setError(''); }}
-            className={`h-11 rounded-xl text-[14px] font-bold transition-colors ${mode === 'photo' ? 'bg-primary text-white' : 'bg-primary-light text-primary'}`}
+            className={`h-11 rounded-xl text-[14px] font-bold transition-colors ${mode === 'photo' ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'border border-line bg-white text-sub'}`}
           >
             📷 사진으로 등록
           </button>
           <button
             type="button"
             onClick={() => { setMode('text'); setError(''); }}
-            className={`h-11 rounded-xl text-[14px] font-bold transition-colors ${mode === 'text' ? 'bg-primary text-white' : 'bg-primary-light text-primary'}`}
+            className={`h-11 rounded-xl text-[14px] font-bold transition-colors ${mode === 'text' ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'border border-line bg-white text-sub'}`}
           >
             🔢 번호로 입력
           </button>

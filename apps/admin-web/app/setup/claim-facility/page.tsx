@@ -173,8 +173,8 @@ export default function ClaimFacilityPage() {
           <button type="button" onClick={()=>chooseEntry('gigworker')} aria-pressed={false} className="rounded-xl bg-bg px-3 py-3 text-left text-ink">
             <p className="text-[0.875rem] font-extrabold">단기·행사 근태 시작</p><p className="mt-1 text-[0.6875rem] leading-4 text-sub">외부 단기 근무자 초대</p>
           </button>
-          <button type="button" onClick={()=>chooseEntry('recruit')} aria-pressed={entryChoice==='recruit'} className={`rounded-xl px-3 py-3 text-left ${entryChoice==='recruit'?'bg-primary text-white':'bg-bg text-ink'}`}>
-            <p className="text-[0.875rem] font-extrabold">병원·의원·약국</p><p className={`mt-1 text-[0.6875rem] leading-4 ${entryChoice==='recruit'?'text-white/80':'text-sub'}`}>직원 출퇴근·휴가 · 단기 인력 모집</p>
+          <button type="button" onClick={()=>chooseEntry('recruit')} aria-pressed={entryChoice==='recruit'} className={`rounded-xl px-3 py-3 text-left ${entryChoice==='recruit'?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'bg-bg text-ink'}`}>
+            <p className="text-[0.875rem] font-extrabold">병원·의원·약국</p><p className={`mt-1 text-[0.6875rem] leading-4 ${entryChoice==='recruit'?'text-primary-dark':'text-sub'}`}>직원 출퇴근·휴가 · 단기 인력 모집</p>
           </button>
         </section>
 

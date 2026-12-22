@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#191F28',
+  themeColor: '#1C1250', // 기본색 A: 상단 띠 = deep(근무자 앱과 같은 규칙)
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

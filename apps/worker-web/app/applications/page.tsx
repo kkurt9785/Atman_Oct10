@@ -1,5 +1,6 @@
 'use client';
 
+import { tone, toneOf } from '@/brand-palette';
 import { useEffect, useRef, useState } from 'react';
 import { BankNudge } from '@/components/settings/BankAccountRow';
 import { AGENDA_STATUS } from '@/lib/work-agenda';
@@ -42,45 +43,45 @@ type Application = {
 
 // ── 상수 ───────────────────────────────────────────────────────
 const VACANCY_STATUS: Partial<Record<ApplicationStatus, { label: string; description: string; className: string }>> = {
-  invited: { label: '근무 요청', description: '사업장에서 이 근무를 맡아 줄 수 있는지 물어봤어요. 먼저 수락한 분으로 바로 확정돼요.', className: 'bg-amber-100 text-amber-700' },
-  expired: { label: '마감', description: '다른 분이 먼저 맡았어요.', className: 'bg-[#F2F4F6] text-tertiary' },
-  cancelled: { label: '거절함', description: '이번 요청은 거절했어요.', className: 'bg-[#F2F4F6] text-tertiary' },
+  invited: { label: '근무 요청', description: '사업장에서 이 근무를 맡아 줄 수 있는지 물어봤어요. 먼저 수락한 분으로 바로 확정돼요.', className: tone.action },
+  expired: { label: '마감', description: '다른 분이 먼저 맡았어요.', className: 'bg-[#F4F5F8] text-tertiary' },
+  cancelled: { label: '거절함', description: '이번 요청은 거절했어요.', className: 'bg-[#F4F5F8] text-tertiary' },
 };
 const STATUS_CONFIG: Record<ApplicationStatus, { label: string; description: string; className: string }> = {
   invited: {
     label: '반복근무 요청',
     description: '이전에 함께한 사업장에서 다시 근무를 요청했어요. 수락 여부를 선택해 주세요.',
-    className: 'bg-amber-100 text-amber-700',
+    className: tone.action, // 내가 답해야 함 — 호박 '지원함'(사업장 답 기다림)과 구분
   },
   applied: {
     label: AGENDA_STATUS.pending,
     description: '지원이 접수됐고 사업장에서 확인하고 있어요.',
-    className: 'bg-primary/10 text-primary',
+    className: toneOf('applied'),
   },
   accepted: {
     label: AGENDA_STATUS.confirmed,
     description: '사업장이 수락했어요. 근무 당일 출근하기를 눌러 주세요.',
-    className: 'bg-[#E5FAF4] text-success',
+    className: 'bg-[#E7F7EF] text-success',
   },
   rejected: {
     label: '미선정',
     description: '이번 근무는 다른 지원자가 선정됐어요.',
-    className: 'bg-[#F2F4F6] text-tertiary',
+    className: 'bg-[#F4F5F8] text-tertiary',
   },
   cancelled: {
     label: '취소됨',
     description: '지원이 취소됐어요.',
-    className: 'bg-[#F2F4F6] text-tertiary',
+    className: 'bg-[#F4F5F8] text-tertiary',
   },
   expired: {
     label: '만료',
     description: '근무 시간이 지나 지원이 만료됐어요.',
-    className: 'bg-[#F2F4F6] text-tertiary',
+    className: 'bg-[#F4F5F8] text-tertiary',
   },
   completed: {
     label: '근무 완료',
     description: '퇴근하기까지 기록됐어요. 급여 지급 현황에서 확인할 수 있어요.',
-    className: 'bg-[#E5FAF4] text-success',
+    className: toneOf('completed'),
   },
 };
 
@@ -110,7 +111,7 @@ function StatusSteps({ app }: { app: Application }) {
             key={step.key}
             className={`rounded-xl px-2.5 py-2 text-center text-[12px] font-bold ${
               state === 'done'
-                ? 'bg-[#E5FAF4] text-success'
+                ? 'bg-[#E7F7EF] text-success'
                 : state === 'current'
                   // 지금 기다리는 단계 — 끝난 단계처럼 보이지 않게 점선 테두리로만 표시
                   ? 'border border-dashed border-primary/50 bg-white text-primary'
@@ -238,15 +239,15 @@ function ApplicationCard({
   const shiftCancelled = app.shift.status === 'cancelled' && app.status !== 'completed' && !app.checked_in_at && !app.checked_out_at;
   const applyClosed = isApplyClosed(app);
   const { label, description, className } = coveredByOther
-    ? { label: '대타 확정', description: `${cover?.claimer_name ?? '동료'}님이 이 근무를 맡았어요. 빠지셔도 돼요.`, className: 'bg-[#E5FAF4] text-success' }
+    ? { label: '대타 확정', description: `${cover?.claimer_name ?? '동료'}님이 이 근무를 맡았어요. 빠지셔도 돼요.`, className: 'bg-[#E7F7EF] text-success' }
     : app.status === 'cancelled' && cover === null && !shiftCancelled
       ? { label: '근무 취소', description: '이 근무는 일정에서 빠졌어요. 대타 여부는 요청 내역에서 확인할 수 있어요.', className: 'bg-bg text-sub' }
     : shiftCancelled
-      ? { label: '근무 취소', description: '사업장 사정으로 근무가 취소됐어요.', className: 'bg-[#F2F4F6] text-tertiary' }
+      ? { label: '근무 취소', description: '사업장 사정으로 근무가 취소됐어요.', className: 'bg-[#F4F5F8] text-tertiary' }
       : applyClosed
-        ? { label: '지원 마감', description: '근무 시작 시간이 지나 지원이 마감됐어요.', className: 'bg-[#F2F4F6] text-tertiary' }
+        ? { label: '지원 마감', description: '근무 시작 시간이 지나 지원이 마감됐어요.', className: 'bg-[#F4F5F8] text-tertiary' }
         : isEndedWithoutRecord(app)
-          ? { label: '근무 기록 없음', description: '출근 기록 없이 근무 시간이 지났어요. 일했다면 사업장 채팅으로 알려 주세요.', className: 'bg-[#FFF4E5] text-amber-700' }
+          ? { label: '근무 기록 없음', description: '출근 기록 없이 근무 시간이 지났어요. 일했다면 사업장 채팅으로 알려 주세요.', className: toneOf('missed') }
           : vacancyCopy ?? STATUS_CONFIG[app.status];
   // '사업장 확인 중'은 배지만으로 충분하다 — 같은 말을 한 번 더 하지 않는다(카드 길이 줄이기)
   const showDescription = !(app.status === 'applied' && !applyClosed && !shiftCancelled);
@@ -309,11 +310,11 @@ function ApplicationCard({
               <p className="text-[13px] font-semibold text-sub">근무 완료</p>
             </div>
           ) : isCheckedIn ? (
-            <div className="mt-3 p-3 bg-primary/8 rounded-xl">
+            <div className="mt-3 p-3 bg-info-light rounded-xl">
               <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <p className="text-[13px] font-semibold text-primary">근무 중</p>
+                <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
+                <p className="text-[13px] font-semibold text-info">근무 중</p>
               </div>
               </div>
               <AttendanceActionButton targetType="shift" targetId={app.id} action="check_out" onSuccess={(response) => onAttendanceSuccess(app.id, 'check_out', response)}/>
@@ -541,7 +542,7 @@ export default function ApplicationsPage() {
     <div className="px-4 pb-[calc(2.5rem+var(--demo-bar,0px))]">
       <div className="pt-14 pb-4 flex items-center justify-between gap-3">
         <h1 className="text-[28px] font-extrabold text-ink">내 근무</h1>
-        <button type="button" onClick={() => router.push('/earnings')} className="min-h-11 shrink-0 rounded-xl bg-primary/10 px-3.5 py-2 text-[13px] font-bold text-primary whitespace-nowrap">
+        <button type="button" onClick={() => router.push('/earnings')} className="min-h-11 shrink-0 rounded-xl border border-line bg-white px-3.5 py-2 text-[13px] font-bold text-ink whitespace-nowrap">
           {staffFirst ? '이번 달 급여 →' : '급여 지급 현황 →'}
         </button>
       </div>
@@ -555,7 +556,7 @@ export default function ApplicationsPage() {
       <BankNudge show={apps.some((app) => app.status === 'accepted' || app.status === 'completed')} />
 
       {apps.length>0&&<div className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm">
-        {([['active','진행 중',activityCounts.active],['accepted',AGENDA_STATUS.confirmed,activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-ink text-white':'text-sub'}`}>{label} {count}</button>)}
+        {([['active','진행 중',activityCounts.active],['accepted',AGENDA_STATUS.confirmed,activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'text-sub'}`}>{label} {count}</button>)}
       </div>}
 
       {covers === null && apps.some(app => app.status === 'accepted' || app.status === 'cancelled') && (

@@ -8,10 +8,11 @@ import { redirect } from 'next/navigation';
 import { ManageBackLink } from '@/components/ManageBackLink';
 import { facilityTypeLabel } from '@/lib/facility-label';
 import { ROLE_FULL_LABEL } from '@/lib/constants';
+import { roleToneOf } from '@/brand-palette';
 
 const ROLE_LABEL = ROLE_FULL_LABEL;
 const CREDENTIAL_STYLE = {
-  valid: 'bg-success/15 text-success',
+  valid: 'bg-success-light text-success',
   expiring: 'bg-amber-100 text-amber-700',
   expired: 'bg-red-50 text-red-600',
   missing: 'bg-line text-sub',
@@ -65,7 +66,7 @@ export default async function WorkforcePage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-body font-extrabold text-ink">{member.name}</p>
-                      <span className="text-[0.6875rem] font-bold rounded-full bg-primary/10 text-primary px-2 py-0.5">{ROLE_LABEL[member.role]}</span>
+                      <span className={`text-[0.6875rem] font-bold rounded-full px-2 py-0.5 ${roleToneOf(member.role)}`}>{ROLE_LABEL[member.role]}</span>
                     </div>
                     <p className="text-label text-sub mt-1">완료 {member.completedShiftCount}회{member.totalWorkedMinutes>0?` · 누적 ${hours(member.totalWorkedMinutes)}`:''}</p>
                     {member.lastWorkedAt && <p className="text-[0.6875rem] text-sub mt-1">최근 근무 {formatShortDate(member.lastWorkedAt)}</p>}

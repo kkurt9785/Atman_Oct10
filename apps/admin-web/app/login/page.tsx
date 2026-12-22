@@ -214,7 +214,7 @@ function LoginInner() {
             ))}
           </div>
           <p className="mt-2 px-1 text-[0.6875rem] leading-4 text-sub">체험 뒤 월 요금이에요(부가세 별도). 치과의원은 병원·의원 요금이에요.</p>
-          <p className="mt-1.5 rounded-xl bg-primary/5 px-2.5 py-2 text-[0.6875rem] font-semibold leading-4 text-ink">{GIG_BETA_INTRO}</p>
+          <p className="mt-1.5 rounded-xl bg-bg px-2.5 py-2 text-[0.6875rem] font-semibold leading-4 text-ink">{GIG_BETA_INTRO}</p>
         </section>
 
         {showDemoLogin && (

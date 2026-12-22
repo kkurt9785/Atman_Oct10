@@ -31,7 +31,7 @@ export function FacilityPinMap({ lng, lat, radiusMeters = 100, onChange, classNa
         const center = new window.kakao.maps.LatLng(latest.lat, latest.lng);
         const map = new window.kakao.maps.Map(mapEl.current, { center, level: 2 }); // 30m 원이 보이도록 확대
         const marker = new window.kakao.maps.Marker({ map, position: center, draggable: !readOnlyRef.current });
-        const circle = new window.kakao.maps.Circle({ map, center, radius: latest.radiusMeters, strokeWeight: 1, strokeColor: '#1B64DA', strokeOpacity: 0.8, fillColor: '#1B64DA', fillOpacity: 0.12 });
+        const circle = new window.kakao.maps.Circle({ map, center, radius: latest.radiusMeters, strokeWeight: 1, strokeColor: '#4A2FD0', strokeOpacity: 0.8, fillColor: '#4A2FD0', fillOpacity: 0.12 });
         window.kakao.maps.event.addListener(marker, 'dragend', () => {
           const p = marker.getPosition();
           circle.setPosition(p);

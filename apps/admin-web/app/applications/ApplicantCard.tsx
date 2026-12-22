@@ -5,12 +5,9 @@ import { acceptApplication, rejectApplication } from './actions';
 import type { Applicant } from '@/lib/db/applications';
 import { won } from '@/lib/format';
 import { kstDateTime } from '@/lib/date';
+import { roleToneOf } from '@/brand-palette';
 
 const ROLE_LABEL: Record<string, string> = { rn: 'RN', na: 'NA', dental_hygienist: '치과위생사', pharmacist: '약사', pharmacy_staff: '약국 전산·사무직' };
-const ROLE_COLOR: Record<string, string> = {
-  rn: 'bg-primary/10 text-primary',
-  na: 'bg-teal-50 text-teal-600',
-};
 
 function km(m: number | null) {
   if (m == null) return null;
@@ -126,13 +123,13 @@ export function ApplicantCard({
                   시연
                 </span>
               )}
-              <span className={`text-[0.8125rem] font-bold px-2 py-0.5 rounded-full ${ROLE_COLOR[applicant.role] ?? 'bg-line text-sub'}`}>
+              <span className={`text-[0.8125rem] font-bold px-2 py-0.5 rounded-full ${roleToneOf(applicant.role)}`}>
                 {ROLE_LABEL[applicant.role] ?? applicant.role}
               </span>
               {/* 인증 표시는 하나만 — 예전엔 '✓인증'과 '✓ 사업장 확인 · 완료'가 함께 붙었다. 필터 이름(자격 확인 필요/완료)과 같은 말로 */}
               {needsFacilityCredentialCheck
                 ? <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[0.75rem] font-bold text-amber-700">자격 확인 필요</span>
-                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success/10 px-2 py-0.5 text-[0.75rem] font-bold text-success">✓ 자격 확인</span>}
+                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success-light px-2 py-0.5 text-[0.75rem] font-bold text-success">✓ 자격 확인</span>}
             </div>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               {applicant.distanceMeters != null && (

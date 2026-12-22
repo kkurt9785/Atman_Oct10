@@ -1,11 +1,11 @@
-// 잇닿 마크 "맞닿음": 사업장(파랑)과 사람(검정)이 겹치는 한 칸이 곧 '닿음'.
+// 잇닿 마크 "맞닿음": 사업장(남보라)과 사람(딥 남보라)이 겹치는 한 칸이 곧 '닿음'.
 // 근태 화면의 '닿기' 버튼과 같은 도형이라, 로고를 본 사람이 버튼을 보고 바로 이해한다.
 type Tone = 'light' | 'dark' | 'onPrimary';
 
 const TONES: Record<Tone, { a: string; b: string; touch: string }> = {
-  light: { a: '#3182F6', b: '#191F28', touch: '#FFFFFF' },
-  dark: { a: '#4D8DFF', b: '#FFFFFF', touch: '#0F1420' },
-  onPrimary: { a: 'rgba(255,255,255,0.45)', b: '#FFFFFF', touch: '#1B64DA' },
+  light: { a: '#4A2FD0', b: '#1C1250', touch: '#FFFFFF' },
+  dark: { a: '#FFB59E', b: '#FFFFFF', touch: '#1C1250' },
+  onPrimary: { a: 'rgba(255,255,255,0.45)', b: '#FFFFFF', touch: '#4A2FD0' },
 };
 
 export function BrandMark({ size = 24, tone = 'light', className }: { size?: number; tone?: Tone; className?: string }) {

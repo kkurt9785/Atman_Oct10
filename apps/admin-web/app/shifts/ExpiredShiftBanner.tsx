@@ -18,7 +18,7 @@ export function ExpiredShiftBanner({ shifts }: { shifts: ShiftRow[] }) {
   if (dismissed || shifts.length === 0) return null;
 
   return (
-    <div className="mb-4 rounded-2xl border border-warn/30 bg-warn/10 overflow-hidden">
+    <div className="mb-4 rounded-2xl border border-warn/30 bg-danger-light overflow-hidden">
       {/* 헤더 */}
       <div className="flex items-center gap-3 px-4 py-3.5">
         <span className="text-xl flex-shrink-0">⚠️</span>
@@ -31,7 +31,7 @@ export function ExpiredShiftBanner({ shifts }: { shifts: ShiftRow[] }) {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="text-label font-bold text-warn px-3 py-1.5 rounded-full bg-warn/15 active:opacity-70"
+            className="text-label font-bold text-warn px-3 py-1.5 rounded-full bg-danger-light active:opacity-70"
           >
             {expanded ? '접기' : '확인하기'}
           </button>

@@ -83,7 +83,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
     </div>
     <nav aria-label="정산 기간 끝" className="mt-3 flex flex-wrap gap-2">
       {chips.map((chip) => <Link key={chip.until} href={href(chip.until)} aria-current={chip.until === until ? 'page' : undefined}
-        className={`inline-flex min-h-11 items-center rounded-xl px-3 text-[0.8125rem] font-bold ${chip.until === until ? 'bg-ink text-white' : 'bg-bg text-sub'}`}>{chip.label}</Link>)}
+        className={`inline-flex min-h-11 items-center rounded-xl px-3 text-[0.8125rem] font-bold ${chip.until === until ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-bg text-sub'}`}>{chip.label}</Link>)}
       {custom && <span aria-current="page" className="inline-flex min-h-11 items-center rounded-xl bg-ink px-3 text-[0.8125rem] font-bold text-white">{untilLabel(until, today)}까지</span>}
     </nav>
     <form action="/gig-pay" method="get" className="mt-2 flex items-end gap-2">

@@ -14,8 +14,8 @@ const ROLES: Array<{
     desc: '정규간호사 면허 소지자',
     icon: (
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <circle cx="14" cy="14" r="14" fill="#EBF3FF"/>
-        <path d="M14 8v12M8 14h12" stroke="#1B64DA" strokeWidth="2.5" strokeLinecap="round"/>
+        <circle cx="14" cy="14" r="14" fill="#EFEBFD"/>
+        <path d="M14 8v12M8 14h12" stroke="#4A2FD0" strokeWidth="2.5" strokeLinecap="round"/>
       </svg>
     ),
   },
@@ -25,7 +25,7 @@ const ROLES: Array<{
     desc: '간호조무사 자격증 소지자',
     icon: (
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <circle cx="14" cy="14" r="14" fill="#F2F4F6"/>
+        <circle cx="14" cy="14" r="14" fill="#F4F5F8"/>
         <path d="M14 9.5C12.067 9.5 10.5 11.067 10.5 13c0 1.038.45 1.97 1.167 2.614L10 19h8l-1.667-3.386A3.496 3.496 0 0017.5 13c0-1.933-1.567-3.5-3.5-3.5z" stroke="#4E5968" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       </svg>
     ),

@@ -1,24 +1,19 @@
 import type { Config } from 'tailwindcss';
+import { brand, statusScales } from './brand-palette';
 
 // 40대+ 시니어 친화 토큰: 큰 글씨·고대비·넉넉한 여백 (토스 시니어 UX 참고)
 export default {
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './brand-palette.ts'],
   theme: {
     extend: {
       colors: {
-        primary: '#1B64DA',     // 토스 블루
-        ink: '#191F28',         // 본문 (고대비)
-        sub: '#4E5968',         // 보조 텍스트
-        tertiary: '#6B7684',    // 3차 텍스트 (사용처 다수인데 미정의로 무스타일이었음)
-        line: '#E5E8EB',
-        bg: '#F2F4F6',
+        ...brand,         // 남보라 primary·상태 4색 — brand-palette.ts (근무자 앱과 같은 값)
+        ...statusScales,
         surface: '#FFFFFF',     // sticky 헤더 등 불투명 표면
-        success: '#007A47',
-        warn: '#C62828',
       },
       boxShadow: {
         card: '0 1px 3px rgba(25,31,40,0.08)',
-        btn: '0 4px 12px rgba(49,130,246,0.25)',
+        btn: '0 4px 12px rgba(74,47,208,0.25)',
       },
       fontSize: {
         // rem 기반 → 큰글씨 토글(root 16→20px) 시 전체 ×1.25 확대

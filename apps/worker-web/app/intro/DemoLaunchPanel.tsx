@@ -33,7 +33,7 @@ export function DemoLaunchPanel() {
             <legend className="sr-only">{role === 'admin' ? '사업장 유형' : '근무 유형'}</legend>
             <div className="grid grid-cols-2 gap-2">
               {(role === 'admin' ? TYPES : WORKER_TYPES).map((item) => (
-                <button key={item.id} type="button" aria-pressed={isSelected(item.id)} onClick={() => choose(item.id)} className={`min-h-11 rounded-xl border px-2 py-3 text-[13px] font-bold ${isSelected(item.id) ? 'border-primary bg-primary-light text-primary' : 'border-line text-sub'}`}>{item.label}</button>
+                <button key={item.id} type="button" aria-pressed={isSelected(item.id)} onClick={() => choose(item.id)} className={`min-h-11 rounded-xl border px-2 py-3 text-[13px] font-bold ${isSelected(item.id) ? 'border-primary bg-primary-light text-primary-dark' : 'border-line text-sub'}`}>{item.label}</button>
               ))}
             </div>
           </fieldset>

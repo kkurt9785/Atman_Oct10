@@ -25,7 +25,7 @@ export function ShiftCard({
   return (
     <article className="mb-3 rounded-card border border-line bg-white px-4 py-3 shadow-card">
       <div className="flex flex-wrap items-center gap-2 text-[13px] leading-normal font-bold text-primary">
-        <span className="rounded-lg bg-primary-light px-2 py-1">{date} · {slotName ?? slotLabel(shift.start_time, shift.required_role)}</span>
+        <span className="rounded-lg bg-bg px-2 py-1">{date} · {slotName ?? slotLabel(shift.start_time, shift.required_role)}</span>
         {(showRole || shift.required_role === 'any') && <span>{SHIFT_ROLE_LABEL[shift.required_role]}</span>}
         {nightPremium && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs leading-normal font-bold text-amber-800">야간 가산 별도</span>}
         <PublicFlagBadges flags={flags} />
@@ -41,7 +41,7 @@ export function ShiftCard({
         </button>
       </div>
       {details.length > 0 && <p className="text-[13px] leading-normal text-sub">{details.join(' · ')}</p>}
-      <div className="mt-3 rounded-xl bg-primary-light px-3 py-2.5">
+      <div className="mt-3 rounded-xl bg-bg px-3 py-2.5">
         <p className="text-[19px] leading-snug font-extrabold tabular-nums text-ink">{time}</p>
         {basis && <p className="mt-0.5 text-[13px] leading-normal font-bold text-primary">{basis}</p>}
       </div>

@@ -17,7 +17,8 @@ import { DemoSignupCard } from '@/components/DemoSignup';
 import { BankAccountRow } from '@/components/settings/BankAccountRow';
 import { LicenseNumberRow } from '@/components/settings/LicenseNumberRow';
 import { useDemoSession } from '@/lib/demo-session';
-import { displayRoleLabel } from '@/lib/roles';
+import { displayRoleKey, displayRoleLabel } from '@/lib/roles';
+import { roleToneOf } from '@/brand-palette';
 import { getLinkKinds, hasGigworkerLink, isGigLink, rememberWorkerShell, setGigworkerModePreference } from '@/lib/worker-mode';
 import { PROFILE_TOTAL, profileFilledCount } from '@/lib/profile-fields';
 import { useStaffFirst } from '@/lib/use-staff-first';
@@ -135,6 +136,7 @@ export default function SettingsPage() {
   }
 
   const roleLabel = displayRoleLabel(role, staffRole);
+  const roleKey = displayRoleKey(role, staffRole); // 직군 칩 색(두 앱 같은 표 roleToneOf)
   const profileDone = profileFilled >= PROFILE_TOTAL;
 
   const profileCard = (
@@ -144,7 +146,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2 mb-1.5">
                 <p className="text-[15px] font-bold text-ink">내 프로필 카드</p>
                 {profileDone ? (
-                  <span className="text-[11px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-full">완성</span>
+                  <span className="text-[11px] font-bold text-success bg-success-light px-2 py-0.5 rounded-full">완성</span>
                 ) : staffFirst ? (
                   // 직원에게 프로필 카드는 다른 근무에 지원할 때만 쓰인다 — 덜 채웠다고 재촉하지 않는다
                   <span className="text-[11px] font-bold text-sub bg-bg px-2 py-0.5 rounded-full">선택</span>
@@ -248,7 +250,7 @@ export default function SettingsPage() {
           <div>
             <p className="text-[18px] font-bold text-ink">{name || '...'}</p>
             {roleLabel && (
-              <span className="text-[13px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
+              <span className={`text-[13px] font-semibold px-2.5 py-0.5 rounded-full ${roleToneOf(roleKey)}`}>
                 {roleLabel}
               </span>
             )}

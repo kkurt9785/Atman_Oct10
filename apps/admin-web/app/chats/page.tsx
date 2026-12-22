@@ -1,3 +1,4 @@
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Card, SectionTitle } from '@/components/ui';
@@ -93,7 +94,7 @@ export default async function ChatsPage() {
                 <div className="flex items-center gap-2">
                   <p className="text-body font-bold text-ink">{row.workerName}</p>
                   <span className={`text-[0.6875rem] font-bold px-2 py-0.5 rounded-full ${
-                    row.status === 'accepted' ? 'bg-primary/10 text-primary' : 'bg-bg text-sub'
+                    toneOf(row.status === 'accepted' ? 'accepted' : 'ended')
                   }`}>
                     {row.status === 'accepted' ? '채용 확정' : '완료'}
                   </span>

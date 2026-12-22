@@ -34,7 +34,7 @@ export function paySplitSummary(totals: MyPayTotals | null) {
     </div>
     <div className="bg-white rounded-2xl p-4 shadow-card">
       <p className="text-[12px] text-sub">{PAY_SPLIT_LABEL.checked}</p>
-      <p className="text-[20px] font-extrabold text-primary mt-1">{won(checkedAmount)}</p>
+      <p className="text-[20px] font-extrabold text-success mt-1">{won(checkedAmount)}</p>
       <p className="text-[11px] text-sub mt-1">{checkedCount}건 · 내가 확인했어요</p>
     </div>
     {sentCount + checkedCount > 0 && <div className="[grid-column:1/-1] text-[12px] leading-5 text-sub">

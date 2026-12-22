@@ -1,5 +1,6 @@
 'use client';
 
+import { moneyStepIcon, moneyStepMark, toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -14,9 +15,11 @@ type Filter = 'all'|'issue'|'working'|'invite'|'pay';
 type Compose = 'message'|'check'|null;
 
 const STATUS_STYLE: Record<GigOperationStatus,string> = {
-  invite:'bg-violet-50 text-violet-700',scheduled:'bg-primary/10 text-primary',late:'bg-red-50 text-red-600',
-  working:'bg-emerald-50 text-emerald-700',review:'bg-amber-50 text-amber-700',completed:'bg-bg text-sub',
-  bank:'bg-amber-50 text-amber-700',pay:'bg-primary/10 text-primary',paid:'bg-emerald-50 text-emerald-700',off:'bg-bg text-sub',
+  // 두 앱 공통 표(Q10). 'paid' 는 이 판에서 '지급 예정'(이체 잡힘)이라 돈 단계 '이체 준비'와 같은 색(② 표시 함께)
+  // '지각 · 근무 중'(status working + isLate)은 칩만 호박 — 지각이 섞이면 호박(참여자 패널과 같은 규칙). 필터·조치 동작은 그대로
+  invite:toneOf('invite'),scheduled:toneOf('scheduled'),late:toneOf('late'),
+  working:toneOf('working'),review:toneOf('review'),completed:toneOf('completed'),
+  bank:toneOf('bank'),pay:toneOf('pay'),paid:toneOf('payout_scheduled'),off:toneOf('off'),
 };
 
 function belongs(row:GigOperationWorker,filter:Filter) {
@@ -115,7 +118,7 @@ export function GigOperationsBoard({ board, projects, facilityId, facilityName, 
 
   const summary:[Filter,string,number,string][]=[
     ['issue','확인 필요',board.summary.issue,board.summary.issue>0?'text-red-600':'text-ink'],['working','오늘 근무',board.summary.working,'text-emerald-700'],
-    ['invite','초대 대기',board.summary.invite,'text-violet-700'],['pay','지급 준비',board.summary.pay,'text-primary'],
+    ['invite','초대 대기',board.summary.invite,'text-warning'],['pay','지급 준비',board.summary.pay,'text-warning'],
   ];
   // 근무(묶음) 없이 직원 화면에서 한 명씩 등록한 근무자도 7일 일정에는 나온다 — '0건'만 보이면 일정이 없는 줄 안다
   const individuallyScheduled=new Set(board.days.flatMap((item)=>item.workers.map((worker)=>worker.staffId))).size;
@@ -140,7 +143,7 @@ export function GigOperationsBoard({ board, projects, facilityId, facilityName, 
         <div className="mt-3 grid gap-2 lg:grid-cols-2">{visible.map((row)=>{const action=actionFor(row);const checked=selected.has(row.staffId);return <article key={row.staffId} className={`rounded-2xl border bg-white p-4 shadow-sm transition ${checked?'border-primary ring-1 ring-primary/15':'border-transparent'}`}>
           <div className="flex flex-wrap items-start gap-3">
             <button type="button" disabled={!row.workerLinked} onClick={()=>toggle(row.staffId)} aria-label={`${row.name} 선택`} aria-pressed={checked} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-[0.8125rem] font-bold ${checked?'border-primary bg-primary text-white':row.workerLinked?'border-line bg-bg text-transparent':'border-line bg-bg text-tertiary opacity-40'}`}>{checked?'✓':'·'}</button>
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-[1rem] text-ink">{row.name}</b><span className={`rounded-full px-2.5 py-1 text-[0.6875rem] font-extrabold ${STATUS_STYLE[row.status]}`}>{row.statusLabel}</span>{row.unreadMessages>0&&<span className="rounded-full bg-red-500 px-2 py-0.5 text-[0.6875rem] font-extrabold text-white">새 대화 {row.unreadMessages}</span>}</div><p className="mt-1 truncate text-[0.75rem] text-sub">{row.title}</p><p className="mt-0.5 text-[0.75rem] font-semibold text-sub">{row.startTime}~{row.endTime}</p><p className="mt-1 text-[0.6875rem] text-tertiary">출근 {time(row.checkInAt)} → 퇴근 {time(row.checkOutAt)}{row.unpaidDays>0?` · 미정산 ${row.unpaidDays}일`:''}</p></div>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><b className="text-[1rem] text-ink">{row.name}</b><span className={`rounded-full px-2.5 py-1 text-[0.6875rem] font-extrabold ${row.status==='working'&&row.isLate?toneOf('late'):STATUS_STYLE[row.status]}`}>{row.status==='paid'&&<span aria-hidden className={moneyStepMark(moneyStepIcon.payout_scheduled)}>{moneyStepIcon.payout_scheduled}</span>}{row.statusLabel}</span>{row.unreadMessages>0&&<span className="rounded-full bg-red-500 px-2 py-0.5 text-[0.6875rem] font-extrabold text-white">새 대화 {row.unreadMessages}</span>}</div><p className="mt-1 truncate text-[0.75rem] text-sub">{row.title}</p><p className="mt-0.5 text-[0.75rem] font-semibold text-sub">{row.startTime}~{row.endTime}</p><p className="mt-1 text-[0.6875rem] text-tertiary">출근 {time(row.checkInAt)} → 퇴근 {time(row.checkOutAt)}{row.unpaidDays>0?` · 미정산 ${row.unpaidDays}일`:''}</p></div>
             <Link href={action.href} className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-bg px-3 py-2 text-[0.75rem] font-extrabold text-primary">{action.label}</Link>
             {row.unpaidDays>0&&!['pay','bank','paid'].includes(row.status)&&<Link href={`/gig-pay?staff=${encodeURIComponent(row.staffId)}`} className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-amber-50 px-3 text-[0.75rem] font-extrabold text-amber-800">미정산 {row.unpaidDays}일 · 지급 확인</Link>}
           </div>
@@ -154,7 +157,7 @@ export function GigOperationsBoard({ board, projects, facilityId, facilityName, 
 
     <section className="mt-6 rounded-3xl bg-white p-4 shadow-sm">
       <div className="flex items-end justify-between px-1"><div><p className="text-[0.6875rem] font-bold text-primary">다가오는 일정</p><h2 className="mt-0.5 text-[1.125rem] font-extrabold text-ink">7일 근무 일정</h2></div></div>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{board.days.map((item)=><button type="button" key={item.date} aria-label={`${item.date} ${item.dayLabel}`} aria-pressed={selectedDate===item.date} onClick={()=>setSelectedDate(item.date)} className={`min-w-[3.625rem] shrink-0 whitespace-nowrap rounded-2xl px-2 py-2.5 text-center ${selectedDate===item.date?'bg-ink text-white':'bg-bg text-sub'}`}><span className="block text-[0.6875rem] font-bold">{item.dayLabel}</span><b className="mt-0.5 block text-[0.8125rem]">{item.dateLabel}</b><span className={`mt-1 block text-[0.6875rem] ${selectedDate===item.date?'text-white/60':'text-tertiary'}`}>{(()=>{const n=projects.filter((project)=>projectRunsOn(project,item.date)).length;const extra=standaloneWorkers(item.workers,projects.filter(project=>projectRunsOn(project,item.date))).length;return n?`${n}건${extra?` + ${extra}명`:''}`:`${item.workers.length}명`;})()}</span></button>)}</div>
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{board.days.map((item)=><button type="button" key={item.date} aria-label={`${item.date} ${item.dayLabel}`} aria-pressed={selectedDate===item.date} onClick={()=>setSelectedDate(item.date)} className={`min-w-[3.625rem] shrink-0 whitespace-nowrap rounded-2xl px-2 py-2.5 text-center ${selectedDate===item.date?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'bg-bg text-sub'}`}><span className="block text-[0.6875rem] font-bold">{item.dayLabel}</span><b className="mt-0.5 block text-[0.8125rem]">{item.dateLabel}</b><span className={`mt-1 block text-[0.6875rem] ${selectedDate===item.date?'text-primary-dark':'text-tertiary'}`}>{(()=>{const n=projects.filter((project)=>projectRunsOn(project,item.date)).length;const extra=standaloneWorkers(item.workers,projects.filter(project=>projectRunsOn(project,item.date))).length;return n?`${n}건${extra?` + ${extra}명`:''}`:`${item.workers.length}명`;})()}</span></button>)}</div>
       {(()=>{const dayProjects=day?projects.filter((project)=>projectRunsOn(project,day.date)):[];const individuals=standaloneWorkers(day?.workers??[],dayProjects);return <div className="mt-3 divide-y divide-line rounded-2xl bg-bg px-3">{dayProjects.map((project)=><Link key={`${day?.date}:${project.id}`} href={`/gig-work/${project.id}`} className="flex items-center justify-between gap-3 py-3 active:opacity-70"><div className="min-w-0"><b className="text-[0.8125rem] text-ink">{project.title}</b><span className="ml-2 text-[0.6875rem] text-sub">{project.participants.length}/{project.headcount}명 · {project.participants.map((p)=>p.name).join(', ')||'참여자 없음'}</span></div><span className="shrink-0 text-[0.75rem] font-bold text-primary">{project.startTime.slice(0,5)}~{project.endTime.slice(0,5)}</span></Link>)}{individuals.map((row)=><div key={`${day?.date}:${row.staffId}`} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><b className="text-[0.8125rem] text-ink">{row.name}</b><span className="ml-2 text-[0.6875rem] text-sub">{row.title}</span></div><span className="shrink-0 text-[0.75rem] font-bold text-primary">{row.startTime}~{row.endTime}</span></div>)}{!dayProjects.length&&!individuals.length&&<p className="py-5 text-center text-[0.75rem] text-sub">등록된 근무가 없어요.</p>}</div>;})()}
     </section>
 

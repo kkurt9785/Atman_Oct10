@@ -30,9 +30,9 @@ export function CoverRequestCard({ row }: { row: CoverRequestRow }) {
   }
 
   return (
-    <article className={`rounded-2xl border bg-white p-4 shadow-sm ${claimed ? 'border-primary/30' : 'border-line'}`}>
+    <article className={`rounded-2xl border bg-white p-4 shadow-sm border-line`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`rounded-full px-2.5 py-1 text-[0.75rem] font-extrabold ${claimed ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-800'}`}>
+        <span className={`rounded-full px-2.5 py-1 text-[0.75rem] font-extrabold ${claimed ? 'bg-warning-light text-warning' : 'bg-info-light text-info'}`}>
           {claimed ? '승인 필요' : '대타 구하는 중'}
         </span>
         <span className="text-[0.75rem] text-sub">{row.department ?? ''}</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { roleToneOf } from '@/brand-palette';
 import { estimatedShiftPay, overlapsNightPremium } from '@/lib/shared/gig-pay/shift-pay';
 import {
   getPublicShift, getPublicShiftFlags, roleLabel, facilityLabel, formatDate, hhmm, shiftHours,
@@ -78,7 +79,7 @@ export default async function PublicJobDetail({ params }: Props) {
         ← 공고 목록
       </Link>
 
-      <span className="mt-5 inline-block rounded-full bg-primary-light px-3 py-1 text-[12px] font-bold text-primary">
+      <span className={`mt-5 inline-block rounded-full px-3 py-1 text-[12px] font-bold ${roleToneOf(shift.required_role)}`}>
         {roleLabel(shift.required_role)}
       </span>
       <h1 className="mt-3 text-[22px] font-extrabold leading-7 text-ink letter-tight">

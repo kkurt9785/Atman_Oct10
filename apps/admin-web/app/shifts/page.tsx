@@ -5,15 +5,16 @@ import { won, formatDate } from '@/lib/format';
 import { CancelButton } from './CancelButton';
 import { ExpiredShiftBanner } from './ExpiredShiftBanner';
 import { OperationsFlow } from '@/components/OperationsFlow';
+import { toneOf } from '@/brand-palette';
 
 const ROLE_LABEL: Record<string, string> = { rn: '간호사', na: '간호조무사', dental_hygienist: '치과위생사', pharmacist: '약사', pharmacy_staff: '약국 전산·사무직', any: '무관' };
 
 const STATUS_STYLE: Record<string, string> = {
-  open:        'bg-primary/10 text-primary',
-  matched:     'bg-success/15 text-success',
-  in_progress: 'bg-success text-white',
-  completed:   'bg-line text-sub',
-  cancelled:   'bg-line text-sub',
+  open:        'bg-info-light text-info',
+  matched:     'bg-success-light text-success',
+  in_progress: toneOf('working'), // 두 앱 공통 표: 근무 중 = 파랑
+  completed:   toneOf('completed'),
+  cancelled:   toneOf('cancelled'),
 };
 const STATUS_LABEL: Record<string, string> = {
   open:        '모집 중',
@@ -72,7 +73,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="px-4 pb-24">
-      {params.cancelled === '1' && <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-[0.8125rem] font-bold text-success">공고를 취소하고 지원자·확정 근무자에게 알렸어요.</p>}
+      {params.cancelled === '1' && <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success-light px-4 py-3 text-[0.8125rem] font-bold text-success">공고를 취소하고 지원자·확정 근무자에게 알렸어요.</p>}
       <div className="flex items-center justify-between px-1 mt-2 mb-2">
         <h1 className="text-display font-extrabold text-ink">공고</h1>
         <Link

@@ -271,7 +271,7 @@ export default function GigSettlementPage() {
           </div>
           {demo
             ? <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-ink">시연에서는 시연용 가상 계좌만 써요.</b> 시연 계정은 여러 사람이 같이 써서 계좌를 저장하거나 바꿀 수 없어요. 내 계좌는 시연을 끝내고 내 계정으로 등록해 주세요.</p>
-            : <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>}
+            : <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>}
 
           {bankOpen && demo === false && <div className="mt-3 rounded-xl bg-bg p-3"><BankAccount compact onNext={(value) => void saveBank(value)} submitting={bankSaving} submitError={bankError} /></div>}
 

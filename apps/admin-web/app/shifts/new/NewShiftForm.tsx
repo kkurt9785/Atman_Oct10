@@ -183,7 +183,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
                 onClick={() => setRole(value)}
                 className={`min-h-12 px-2 py-3 rounded-xl text-[0.8125rem] font-bold transition-colors ${
                   role === value
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary'
                     : 'bg-bg text-sub'
                 }`}
               >
@@ -201,7 +201,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
               <p className="text-[0.75rem] font-bold text-sub">주요 업무를 선택해 주세요</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {PHARMACY_TASKS[role].map(task=><button key={task} type="button" onClick={()=>toggleTask(task)}
-                  className={`rounded-full border px-3 py-2 text-[0.75rem] font-bold ${selectedTasks.includes(task)?'border-primary bg-primary/10 text-primary':'border-line bg-white text-sub'}`}>{task}</button>)}
+                  className={`rounded-full border px-3 py-2 text-[0.75rem] font-bold ${selectedTasks.includes(task)?'border-primary bg-primary-light text-primary-dark':'border-line bg-white text-sub'}`}>{task}</button>)}
               </div>
               {selectedTasks.length>0&&<p className="mt-3 text-[0.6875rem] font-medium text-primary">선택한 업무가 아래 설명에 자동 반영됐어요.</p>}
             </div>
@@ -378,7 +378,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
         </section>
 
         {error && (
-          <div className="bg-warn/10 rounded-xl px-4 py-3">
+          <div className="bg-danger-light rounded-xl px-4 py-3">
             <p className="text-body text-warn font-bold">{error}</p>
           </div>
         )}

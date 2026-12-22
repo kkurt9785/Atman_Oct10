@@ -34,7 +34,7 @@ export function WorkerApprovalCard({ worker }: { worker: PendingWorker }) {
     return (
       <div className="flex items-center justify-between px-5 py-4 opacity-50">
         <p className="text-body text-sub line-through">{worker.name}</p>
-        <span className={`text-label font-bold px-3 py-1 rounded-full ${done === 'approved' ? 'bg-success/15 text-success' : 'bg-line text-sub'}`}>
+        <span className={`text-label font-bold px-3 py-1 rounded-full ${done === 'approved' ? 'bg-success-light text-success' : 'bg-line text-sub'}`}>
           {done === 'approved' ? '승인됨' : '거절됨'}
         </span>
       </div>
@@ -69,7 +69,7 @@ export function WorkerApprovalCard({ worker }: { worker: PendingWorker }) {
                 <button
                   onClick={() => setArming('approve')}
                   disabled={isPending}
-                  className="text-label font-bold px-4 py-2 rounded-xl bg-success/15 text-success active:opacity-70 disabled:opacity-40"
+                  className="text-label font-bold px-4 py-2 rounded-xl bg-success-light text-success active:opacity-70 disabled:opacity-40"
                 >
                   승인
                 </button>

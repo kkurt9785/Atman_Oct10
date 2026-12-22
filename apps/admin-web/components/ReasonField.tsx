@@ -13,7 +13,7 @@ export function ReasonField({ defaultValue = '', className = '' }: { defaultValu
       <input name="reason" maxLength={500} value={value} onChange={(event) => setValue(event.target.value)} placeholder="비워 두면 ‘사유 없이 수정’으로 남아요" className="mt-1 h-10 w-full rounded-lg border border-line px-3" />
     </label>
     <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="자주 쓰는 수정 사유">
-      {REASON_PRESETS.map((preset) => <button key={preset} type="button" onClick={() => setValue(value === preset ? '' : preset)} aria-pressed={value === preset} className={`min-h-8 rounded-full px-2.5 text-[0.6875rem] font-bold ${value === preset ? 'bg-ink text-white' : 'bg-bg text-sub'}`}>{preset}</button>)}
+      {REASON_PRESETS.map((preset) => <button key={preset} type="button" onClick={() => setValue(value === preset ? '' : preset)} aria-pressed={value === preset} className={`min-h-8 rounded-full px-2.5 text-[0.6875rem] font-bold ${value === preset ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-bg text-sub'}`}>{preset}</button>)}
     </div>
   </div>;
 }

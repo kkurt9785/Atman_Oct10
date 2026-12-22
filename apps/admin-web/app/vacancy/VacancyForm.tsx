@@ -1,4 +1,5 @@
 'use client';
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { minimumHourlyWage } from '@/lib/pay';
 import { useMemo, useState } from 'react';
@@ -6,12 +7,13 @@ import type { VacancyCandidate, VacancySource } from '@/lib/db/vacancy';
 import { fillVacancyAction } from './actions';
 
 const STATUS_LABEL: Record<string, { text: string; className: string }> = {
-  invited: { text: '요청 보냄', className: 'bg-primary/10 text-primary' },
-  applied: { text: '지원함', className: 'bg-primary/10 text-primary' },
-  accepted: { text: '확정', className: 'bg-success/10 text-success' },
-  cancelled: { text: '거절', className: 'bg-bg text-sub' },
-  expired: { text: '마감', className: 'bg-bg text-sub' },
-  rejected: { text: '마감', className: 'bg-bg text-sub' },
+  // 두 앱 공통 표(Q10): 기다림 = 호박, 확정 = 초록, 닫힘 = 회색
+  invited: { text: '요청 보냄', className: toneOf('invited') },
+  applied: { text: '지원함', className: toneOf('applied') },
+  accepted: { text: '확정', className: toneOf('accepted') },
+  cancelled: { text: '거절', className: toneOf('cancelled') },
+  expired: { text: '마감', className: toneOf('expired') },
+  rejected: { text: '마감', className: toneOf('rejected') },
 };
 
 function SubmitButton({ count, makePublic, pending }: { count: number; makePublic: boolean; pending: boolean }) {
@@ -34,7 +36,7 @@ function Row({ c, checked, onToggle, locked }: { c: VacancyCandidate; checked: b
   return (
     <label className={`flex min-h-14 items-center gap-3 px-4 py-2.5 ${selectable ? 'cursor-pointer active:bg-bg' : 'opacity-60'}`}>
       <input type="checkbox" name="worker_id" value={c.workerId ?? ''} checked={selectable && checked} onChange={onToggle} disabled={!selectable}
-        className="h-5 w-5 shrink-0 accent-[#1B64DA]" />
+        className="h-5 w-5 shrink-0 accent-[#4A2FD0]" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body font-bold text-ink">{c.name}</span>
         <span className={`block truncate text-[0.75rem] ${c.blockReason ? 'text-sub' : 'text-tertiary'}`}>{detail}</span>
@@ -108,7 +110,7 @@ export function VacancyForm({ source, candidates, needsShift, defaultWage, defau
 
       {!isPublic && (
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4 shadow-card">
-          <input type="checkbox" name="make_public" checked={makePublic} onChange={(e) => setMakePublic(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#1B64DA]" />
+          <input type="checkbox" name="make_public" checked={makePublic} onChange={(e) => setMakePublic(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#4A2FD0]" />
           <span>
             <span className="block text-body font-bold text-ink">공개 공고로도 올리기</span>
             <span className="mt-0.5 block text-[0.75rem] leading-5 text-sub">근처 같은 직군 근무자에게 알림이 가고, 공고 링크를 카톡으로 보낼 수 있어요. 지원자는 확인 후 확정해요.</span>

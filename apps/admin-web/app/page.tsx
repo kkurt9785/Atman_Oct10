@@ -100,7 +100,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {staffFirst
           ? <Link href="/timesheet" className="flex min-h-11 items-center justify-center rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85">오늘 출퇴근</Link>
           : <Link href="/staff" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
-        <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-primary/30 bg-white text-body font-extrabold text-primary active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
+        <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white text-body font-extrabold text-ink active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
       </div>
 
       {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}

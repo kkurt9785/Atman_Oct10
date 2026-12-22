@@ -1,22 +1,14 @@
 import type { Config } from 'tailwindcss';
+import { brand, statusScales } from './brand-palette';
 
 const config: Config = {
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './brand-palette.ts'],
   theme: {
     extend: {
       colors: {
-        primary: '#1B64DA',
-        'primary-light': '#EBF3FF',
-        bg: '#F2F4F6',
+        ...brand,
+        ...statusScales,
         card: '#FFFFFF',
-        ink: '#191F28',
-        sub: '#4E5968',
-        tertiary: '#6B7684',
-        warn: '#C62828',
-        success: '#007A47',
-        'success-light': '#E5FAF4',
-        kakao: '#FEE500',
-        line: '#E5E8EB',
       },
       fontFamily: {
         sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
@@ -27,7 +19,7 @@ const config: Config = {
       },
       boxShadow: {
         card: '0 4px 16px rgba(0,0,0,0.04)',
-        btn: '0 4px 12px rgba(49,130,246,0.25)',
+        btn: '0 4px 12px rgba(74,47,208,0.25)',
       },
       maxWidth: {
         app: '390px',

@@ -1,5 +1,6 @@
 'use client';
 
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -280,7 +281,7 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
   return <main className={`min-h-screen px-5 pb-[calc(4rem+var(--demo-bar,0px))] pt-8 [@media(max-height:700px)]:pt-4 ${isGig ? 'bg-gradient-to-b from-primary/15 via-bg to-bg' : 'bg-bg'}`}>
     <div className="mx-auto mb-5 [@media(max-height:700px)]:mb-3 flex max-w-md items-center justify-between gap-3 px-1"><span className="flex items-center gap-1"><BackButton href="/" onClick={leaveInvite} /><Wordmark size={20} /></span><WorkerModeBadge shell={variant} staffFirst={!isGig} /></div>
     <section className="mx-auto max-w-md rounded-3xl bg-white p-6 [@media(max-height:700px)]:p-5 shadow-card">
-      <div className={`flex h-12 w-12 [@media(max-height:700px)]:hidden items-center justify-center rounded-full text-xl ${status === 'success' ? 'bg-emerald-50 text-emerald-600' : status === 'error' ? 'bg-red-50 text-red-600' : 'bg-primary/10 text-primary'}`}>{status === 'success' ? '✓' : status === 'error' ? '!' : '↗'}</div>
+      <div className={`flex h-12 w-12 [@media(max-height:700px)]:hidden items-center justify-center rounded-full text-xl ${toneOf(status === 'success' ? 'confirmed' : status === 'error' ? 'absent' : 'working')}`}>{status === 'success' ? '✓' : status === 'error' ? '!' : '↗'}</div>
       {!isGig && <p className="mt-5 [@media(max-height:700px)]:mt-0 text-[13px] font-bold text-primary">직원 계정 연결</p>}
       <h1 className={`${isGig ? 'mt-4 [@media(max-height:700px)]:mt-0' : 'mt-1'} text-[24px] font-extrabold`}>{status === 'success' ? '이어졌어요 · 이제 함께 일해요' : status === 'error' ? '초대를 열지 못했어요' : '초대받은 근무를 확인해 주세요'}</h1>
       <p role="status" className="mt-3 [@media(max-height:700px)]:mt-2 text-[14px] leading-6 [@media(max-height:700px)]:text-[13px] [@media(max-height:700px)]:leading-5 text-sub">{message}</p>
@@ -304,7 +305,7 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
       {status === 'preview' && preview && <>
         {/* 아이폰 로그인 전: 앱을 먼저 추가하면 앱이 이 초대에서 열려 로그인 한 번으로 수락까지 끝난다(사파리에서 수락하고 나중에 추가하면 로그인을 두 번 한다) */}
         {iosBrowser && !signedIn ? (installGuideSeen ? <>
-          <div role="status" className="mt-5 [@media(max-height:700px)]:mt-4 rounded-2xl bg-primary/5 px-4 py-3 text-[13px] leading-5 text-ink">홈 화면에 추가했다면 사파리를 닫고 <b>잇닿 근무자</b> 아이콘을 눌러 주세요. 거기서 카카오로 한 번만 로그인하면 수락까지 끝나요.</div>
+          <div role="status" className="mt-5 [@media(max-height:700px)]:mt-4 rounded-2xl bg-bg px-4 py-3 text-[13px] leading-5 text-ink">홈 화면에 추가했다면 사파리를 닫고 <b>잇닿 근무자</b> 아이콘을 눌러 주세요. 거기서 카카오로 한 번만 로그인하면 수락까지 끝나요.</div>
           <button type="button" onClick={() => setInstallGuide(true)} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-white text-[13px] font-bold text-ink">추가 방법 다시 보기</button>
           <button type="button" onClick={() => void claimInvite()} className="flex min-h-11 w-full items-center justify-center text-[13px] font-bold text-sub">설치 없이 지금 수락하기</button>
         </> : <>
@@ -325,7 +326,7 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
             </p>
           )}
         </>}
-        {isGig && signedIn && hasWorker && <p className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-center text-[11px] leading-5 text-sub">{bankLabel ? <>수락하면 내 지급 계좌(<b className="text-ink">{bankLabel}</b>) 정보가 이 근무지의 지급 담당자에게 전달돼요.</> : '수락 후 근태·지급 탭에서 지급 계좌를 등록·전달해 주세요.'}</p>}
+        {isGig && signedIn && hasWorker && <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-center text-[11px] leading-5 text-sub">{bankLabel ? <>수락하면 내 지급 계좌(<b className="text-ink">{bankLabel}</b>) 정보가 이 근무지의 지급 담당자에게 전달돼요.</> : '수락 후 근태·지급 탭에서 지급 계좌를 등록·전달해 주세요.'}</p>}
         {isGig && signedIn && hasWorker && demoSession && <p className="mt-1 text-center text-[11px] font-bold leading-5 text-sub">시연에서는 실제 계좌가 전달되지 않아요. 시연용 가상 계좌만 시연 사업장에 보여요.</p>}
         {isGig && DEMO_ENABLED && !signedIn && <Link href="/gig/demo" className="mt-2 flex min-h-11 items-center justify-center text-[12px] font-bold text-sub">내 초대가 아니라면 시연 먼저 보기 →</Link>}
       </>}

@@ -104,7 +104,7 @@ function WithdrawForm() {
       </section>
 
       <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <input type="checkbox" checked={agreed} disabled={busy} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#1B64DA]" />
+        <input type="checkbox" checked={agreed} disabled={busy} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#4A2FD0]" />
         <span className="text-[14px] font-semibold text-ink">위 내용을 확인했고 탈퇴할게요</span>
       </label>
 

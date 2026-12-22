@@ -1,5 +1,6 @@
 'use client';
 
+import { toneOf } from '@/brand-palette';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AttendanceReview } from '@/components/AttendanceReview';
@@ -28,14 +29,15 @@ type Person =
   | {kind:'shift';key:string;name:string;subtitle:string;employment:string;status:string;checkInAt:string|null;checkOutAt:string|null;method:string|null;distance:number|null;shift:StaffRow};
 
 const STATUS:Record<string,{label:string;style:string}>={
-  scheduled:{label:'출근 예정',style:'bg-primary/10 text-primary'},
-  working:{label:'근무 중',style:'bg-success/15 text-success'},
-  checkout_pending:{label:'승인 대기',style:'bg-warn/15 text-warn'},
-  completed:{label:'퇴근 완료',style:'bg-bg text-sub'},
-  late:{label:'지각',style:'bg-warn/15 text-warn'},
-  absent:{label:'결근',style:'bg-red-50 text-red-600'},
-  leave:{label:'휴가',style:'bg-purple-50 text-purple-600'},
-  off:{label:'근무 없음',style:'bg-bg text-sub'},
+  // 색은 두 앱 공통 표(brand-palette statusTone, Q10) — 한 상태 한 색
+  scheduled:{label:'출근 예정',style:toneOf('scheduled')},
+  working:{label:'근무 중',style:toneOf('working')},
+  checkout_pending:{label:'승인 대기',style:toneOf('checkout_pending')},
+  completed:{label:'퇴근 완료',style:toneOf('completed')},
+  late:{label:'지각',style:toneOf('late')},
+  absent:{label:'결근',style:toneOf('absent')},
+  leave:{label:'휴가',style:toneOf('leave')},
+  off:{label:'근무 없음',style:toneOf('off')},
 };
 const AUTH:Record<string,string>={GPS:'위치 인증',GPS_QR:'위치 + 동적 QR',QR:'동적 QR',QR_FALLBACK:'QR 보완 인증',WORKPLACE_NET:'사업장 네트워크',ADMIN:'관리자 처리',qr:'기존 QR',button:'원터치'};
 const FAIL:Record<string,string>={NETWORK_NOT_ALLOWED:'등록한 네트워크와 달라요',OUT_OF_RANGE:'근무지에서 떨어진 곳',GPS_ERROR:'위치 확인 실패',GPS_ACCURACY_LOW:'위치가 부정확함',QR_EXPIRED:'QR 시간이 지남',QR_INVALID:'맞지 않는 QR',HOSPITAL_MISMATCH:'다른 근무지의 QR',TIME_NOT_ALLOWED:'출퇴근 가능 시간이 아님',DUPLICATE_ATTENDANCE:'이미 기록됨',NOT_ASSIGNED:'연결된 사람이 아님',NOT_SCHEDULED:'오늘 근무 일정 없음',INVALID_STATE:'출근·퇴근 순서가 맞지 않음',ADMIN_REQUIRED:'직접 처리 필요'};
@@ -67,19 +69,19 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
 
   return <>
     <AttendanceRealtime facilityId={facilityId}/>
-    {decidedNotice&&<p role="status" className="mt-3 rounded-xl bg-success/10 px-3 py-2 text-[0.75rem] font-bold text-success">{decidedNotice}</p>}
+    {decidedNotice&&<p role="status" className="mt-3 rounded-xl bg-success-light px-3 py-2 text-[0.75rem] font-bold text-success">{decidedNotice}</p>}
     <div id="approvals" className="scroll-mt-32">{issueCount>0&&<section aria-labelledby="attendance-issue-title">
       <h2 id="attendance-issue-title" className="mt-4 flex items-center gap-2 px-1 text-[0.9375rem] font-extrabold text-ink">확인 필요<span className="rounded-full bg-red-100 px-2 py-0.5 text-[0.75rem] text-red-600">{issueCount}건</span></h2>
       <div className="mt-2 space-y-3">{arrivalAlerts.map(alert=><Card key={`arrival-${alert.shiftId??alert.staffId}`} className="border border-red-200 bg-red-50/40 p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[0.75rem] font-extrabold text-red-600">시작 시간 지남 · 출근 확인 필요</p><p className="mt-1 text-body font-extrabold text-ink">{alert.personName}</p><p className="mt-1 text-[0.75rem] leading-5 text-sub">{alert.employment==='staff'?'기존 직원':'단기 근무'} · {alert.startTime.slice(0,5)} 시작{alert.department?` · ${alert.department}`:''}</p></div><span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[0.6875rem] font-extrabold text-red-600">미출근</span></div><p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-[0.75rem] leading-5 text-sub">출근 기록이 들어오면 이 항목은 자동으로 사라져요. 연락하거나 {isGigworker?'사장님이':'관리자가'} 직접 처리한 뒤 근태를 확정해 주세요.</p></Card>)}{issuePeople.map(person=>{
         const staffRow=person.kind==='staff'?person.staff:null;const shiftRow=person.kind==='shift'?person.shift:null;const state=STATUS[person.status]??STATUS.scheduled;
         const requestedAt=staffRow?.checkoutRequestedAt??shiftRow?.checkoutRequestedAt;
-        return <Card key={`issue-${person.key}`} className="border border-amber-200 p-4"><div className="flex justify-between"><div><b>{person.name}</b><p className="mt-1 text-[0.75rem] text-sub">{person.subtitle}</p>{person.status==='checkout_pending'&&<p className="mt-2 text-[0.75rem] font-bold text-warn">예정 시간 전 퇴근 요청 · {fmt(requestedAt)}</p>}</div><span className={`h-fit rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{state.label}</span></div><AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>{person.status==='checkout_pending'&&staffRow?.attendanceStatus==='checkout_pending'&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}{person.status==='checkout_pending'&&shiftRow?.todayStatus==='승인대기'&&shiftRow.applicationId&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}</Card>;
+        return <Card key={`issue-${person.key}`} className="border border-amber-200 p-4"><div className="flex justify-between"><div><b>{person.name}</b><p className="mt-1 text-[0.75rem] text-sub">{person.subtitle}</p>{person.status==='checkout_pending'&&<p className="mt-2 text-[0.75rem] font-bold text-warning">예정 시간 전 퇴근 요청 · {fmt(requestedAt)}</p>}</div><span className={`h-fit rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{person.status==='completed'&&<span aria-hidden className="mr-1">✓</span>}{state.label}</span></div><AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>{person.status==='checkout_pending'&&staffRow?.attendanceStatus==='checkout_pending'&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="early_checkout" values={{staff_id:staffRow.id,work_date:staffRow.workDate,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}{person.status==='checkout_pending'&&shiftRow?.todayStatus==='승인대기'&&shiftRow.applicationId&&<div className="mt-3 grid grid-cols-2 gap-2"><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'rejected'}} onSuccess={decide(person,'working')}><button className="h-11 w-full rounded-lg border border-line bg-white text-[0.75rem] font-bold">반려</button></WorkforceActionForm><WorkforceActionForm kind="shift_early_checkout" values={{application_id:shiftRow.applicationId,decision:'approved'}} onSuccess={decide(person,'completed')}><button className="h-11 w-full rounded-lg bg-primary text-[0.75rem] font-bold text-white">퇴근 승인</button></WorkforceActionForm></div>}</Card>;
       })}{failures.length>0&&<details className="rounded-2xl border border-red-100 bg-white p-4"><summary className="cursor-pointer list-none font-extrabold">인증 실패 {failures.length}건 <span className="float-right text-[0.75rem] text-sub">확인 ›</span></summary><div className="mt-3 divide-y divide-line">{failures.map(row=><div key={row.id} className="py-3"><b className="text-[0.75rem]">{row.worker_name??'근무자'} · {FAIL[row.failure_reason??'']??row.failure_reason}</b><p className="mt-1 text-[0.6875rem] text-sub">{AUTH[row.authentication_method??'']??row.authentication_method} · {fmt(row.created_at)}</p><AttendanceReview reasons={row.reviews}/></div>)}</div></details>}</div>
     </section>}</div>
 
     <h2 className="mt-5 px-1 text-[0.9375rem] font-extrabold text-ink">오늘 근무자 {head.working}명</h2>
     <div role="group" aria-label="상태별 건수 · 누르면 그 상태만 보여요" className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1 shadow-sm">
-      {tiles.map(([key,label])=><button key={key} type="button" onClick={()=>setFilter(key)} aria-pressed={filter===key} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center rounded-xl ${filter===key?'bg-ink text-white':'text-sub active:bg-bg'}`}><b className={`text-[1.375rem] leading-7 ${filter===key?'text-white':rows[key].length===0?'text-tertiary':key==='waiting'?'text-warn':key==='leave'?'text-purple-600':'text-ink'}`}>{rows[key].length}<span className="text-[0.6875rem]">건</span></b><span className="text-[0.6875rem] font-bold">{label}</span></button>)}
+      {tiles.map(([key,label])=><button key={key} type="button" onClick={()=>setFilter(key)} aria-pressed={filter===key} className={`flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center rounded-xl ${filter===key?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'text-sub active:bg-bg'}`}><b className={`text-[1.375rem] leading-7 ${filter===key?'text-primary-dark':rows[key].length===0?'text-tertiary':key==='waiting'?'text-warning':key==='leave'?'text-deco-slate':'text-ink'}`}>{rows[key].length}<span className="text-[0.6875rem]">건</span></b><span className="text-[0.6875rem] font-bold">{label}</span></button>)}
     </div>
 
     {visible.length===0?<Card className="mt-3 py-9 text-center"><p className="font-bold">{people.length?(filter==='all'?'오늘 근무할 사람이 없어요':'해당 상태의 근무자가 없어요'):'오늘 관리할 근무자가 없어요'}</p>{filter==='all'&&rows.leave.length>0&&<p className="mt-1 text-label text-sub">휴가 {rows.leave.length}건은 '휴가'에서 볼 수 있어요.</p>}{people.length===0&&(isGigworker?<Link href="/staff?view=contract&entry=gigworker" className="mt-2 inline-block text-label font-bold text-primary">근무자 초대·수락 확인하기 →</Link>:<Link href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</Link>)}</Card>:
@@ -88,16 +90,16 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
         const staffRow=person.kind==='staff'?person.staff:null;
         const shiftRow=person.kind==='shift'?person.shift:null;
         return <Card key={person.key} className="p-4 shadow-card">
-          <div className="flex justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><p className="font-bold">{person.name}</p><span className="rounded-md bg-bg px-1.5 py-0.5 text-[0.6875rem] font-bold text-sub">{person.employment}</span></div><p className="mt-1 truncate text-label text-sub">{person.subtitle}</p></div><span className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{state.label}</span></div>
+          <div className="flex justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><p className="font-bold">{person.name}</p><span className="rounded-md bg-bg px-1.5 py-0.5 text-[0.6875rem] font-bold text-sub">{person.employment}</span></div><p className="mt-1 truncate text-label text-sub">{person.subtitle}</p></div><span className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-bold ${state.style}`}>{person.status==='completed'&&<span aria-hidden className="mr-1">✓</span>}{state.label}</span></div>
           <div className="mt-3 rounded-xl bg-bg px-3 py-2 text-label text-sub">
             <div>출근 <b className="text-ink">{fmt(person.checkInAt)}</b><span className="mx-2">→</span>퇴근 <b className="text-ink">{fmt(person.checkOutAt)}</b></div>
             {person.method&&<div className="mt-1 text-[0.6875rem]">인증 {AUTH[person.method]??person.method}{person.distance!=null?` · 사업장에서 ${person.distance}m`:''}</div>}
             {person.status==='completed'&&(isGigworker?<Link href="/gig-pay" className="mt-1 inline-flex min-h-8 items-center text-[0.6875rem] font-bold text-success">근태 확정 · 지급 관리에서 지급할 수 있어요 →</Link>:<div className="mt-1 text-[0.6875rem] font-bold text-success">근태 확정 · 급여 검토 가능</div>)}
-            {staffRow&&(staffRow.lateMinutes>0||staffRow.earlyLeaveMinutes>0)&&<div className="mt-1 text-[0.6875rem] text-warn">{[staffRow.lateMinutes>0?`지각 ${staffRow.lateMinutes}분`:'',staffRow.earlyLeaveMinutes>0?`조퇴 ${staffRow.earlyLeaveMinutes}분`:''].filter(Boolean).join(' · ')}</div>}
+            {staffRow&&(staffRow.lateMinutes>0||staffRow.earlyLeaveMinutes>0)&&<div className="mt-1 text-[0.6875rem] font-bold text-warning">{[staffRow.lateMinutes>0?`지각 ${staffRow.lateMinutes}분`:'',staffRow.earlyLeaveMinutes>0?`조퇴 ${staffRow.earlyLeaveMinutes}분`:''].filter(Boolean).join(' · ')}</div>}
           </div>
           <AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>
           {/* 조기 퇴근 승인·반려 버튼은 위 '확인 필요' 카드 한 곳에만 둔다 — 같은 버튼이 두 군데 있었다 */}
-          {person.status==='checkout_pending'&&<a href="#approvals" className="mt-2 flex min-h-11 items-center text-[0.75rem] font-bold text-warn">예정 시간 전 퇴근 요청 · 위 '확인 필요'에서 승인해요 ↑</a>}
+          {person.status==='checkout_pending'&&<a href="#approvals" className="mt-2 flex min-h-11 items-center text-[0.75rem] font-bold text-warning">예정 시간 전 퇴근 요청 · 위 '확인 필요'에서 승인해요 ↑</a>}
           <details className="mt-3">
             <summary className="flex min-h-10 cursor-pointer list-none items-center justify-end text-right text-[0.75rem] font-bold text-sub">{isGigworker?'사장님이 직접 처리':'관리자 직접 처리'} ···</summary>
             <div className="mt-2 grid grid-cols-3 gap-2">

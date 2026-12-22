@@ -100,14 +100,14 @@ function RootInner() {
         가입 없이 써보기
       </button>}
 
-      <section aria-label="간호사 근무 예시" className="mt-3 rounded-2xl bg-[#102B56] px-4 py-3 text-white [@media(max-height:700px)]:mt-2 [@media(max-height:700px)]:py-2.5">
-        <h2 className="text-xs font-bold text-blue-100">근무 예시 · 간호사 나이트</h2>
+      <section aria-label="간호사 근무 예시" className="mt-3 rounded-2xl bg-deep px-4 py-3 text-white [@media(max-height:700px)]:mt-2 [@media(max-height:700px)]:py-2.5">
+        <h2 className="text-xs font-bold text-peach">근무 예시 · 간호사 나이트</h2>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-xl font-extrabold tabular-nums [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-lg">
           <span>23:00 <span className="text-xs">출근</span></span>
-          <span aria-hidden="true" className="text-blue-200">→</span>
+          <span aria-hidden="true" className="text-peach-pink">→</span>
           <span><span className="text-xs">다음 날</span> 07:00 <span className="text-xs">퇴근</span></span>
         </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-blue-100 [@media(max-height:700px)]:mt-0.5">출퇴근을 기록하면 급여 내역에서 근무 시간과 예상액을 볼 수 있어요.</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-white/75 [@media(max-height:700px)]:mt-0.5">출퇴근을 기록하면 급여 내역에서 근무 시간과 예상액을 볼 수 있어요.</p>
       </section>
       {/* 일을 찾지 않는 사람(병원·의원에 이미 다니는 직원)도 이 화면에 온다 — 위 두 카드에는 그 사람 얘기가 없었다(2026-11-10 치과 QA) */}
       <p className="mt-2 text-center text-[12px] leading-relaxed text-sub [word-break:keep-all] [@media(max-height:700px)]:mt-1.5"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>

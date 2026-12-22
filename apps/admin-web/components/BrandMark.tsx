@@ -1,8 +1,8 @@
-// 잇닿 마크 "맞닿음" — 워커 앱과 같은 도형. 사업장(파랑)과 사람(검정)이 겹치는 한 칸이 '닿음'.
+// 잇닿 마크 "맞닿음" — 워커 앱과 같은 도형. 사업장(남보라)과 사람(딥 남보라)이 겹치는 한 칸이 '닿음'.
 type Tone = 'light' | 'dark';
 const TONES: Record<Tone, { a: string; b: string; touch: string }> = {
-  light: { a: '#3182F6', b: '#191F28', touch: '#FFFFFF' },
-  dark: { a: '#4D8DFF', b: '#FFFFFF', touch: '#191F28' },
+  light: { a: '#4A2FD0', b: '#1C1250', touch: '#FFFFFF' },
+  dark: { a: '#FFB59E', b: '#FFFFFF', touch: '#1C1250' },
 };
 
 export function BrandMark({ size = 24, tone = 'light' }: { size?: number; tone?: Tone }) {

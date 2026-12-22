@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.expanduser('~/Library/Fonts/Pretendard/PretendardVariable.ttf')
 W, H = 1200, 630
-INK, PRIMARY = (25, 31, 40), (27, 100, 218)
+INK, PRIMARY = (25, 31, 40), (74, 47, 208)  # 기본색 A(2026-12-22) #4A2FD0 — 옛 #1B64DA
 
 def font(size, weight):
     f = ImageFont.truetype(FONT, size)
@@ -16,8 +16,8 @@ def font(size, weight):
 img = Image.new('RGB', (W, H), (255, 255, 255))
 glow = Image.new('RGB', (W, H), (255, 255, 255))
 gd = ImageDraw.Draw(glow)
-gd.ellipse([-260, 330, 520, 900], fill=(226, 236, 252))
-gd.ellipse([760, -300, 1480, 300], fill=(232, 240, 253))
+gd.ellipse([-260, 330, 520, 900], fill=(236, 232, 253))  # A: 옛 (226, 236, 252) 파랑 기 → 연보라 기
+gd.ellipse([760, -300, 1480, 300], fill=(241, 238, 254))  # A: 옛 (232, 240, 253)
 img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(90)), 1.0)
 d = ImageDraw.Draw(img)
 

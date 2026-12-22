@@ -2,6 +2,7 @@ import { hasStarted } from '@/lib/shift-display';
 import { SignedInRedirect } from './SignedInRedirect';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { roleToneOf } from '@/brand-palette';
 import {
   listPublicShifts, roleLabel, facilityLabel, formatDate, hhmm, shiftHours,
 } from '@/lib/public-jobs';
@@ -70,7 +71,7 @@ export default async function PublicJobsPage() {
                       {s.region ? ` · ${s.region}` : ''}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-primary-light px-2.5 py-1 text-[11px] font-bold text-primary">
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${roleToneOf(s.required_role)}`}>
                     {roleLabel(s.required_role)}
                   </span>
                 </div>

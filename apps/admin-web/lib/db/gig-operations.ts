@@ -17,6 +17,8 @@ export type GigOperationWorker = {
   endTime: string;
   status: GigOperationStatus;
   statusLabel: string;
+  // 지각해서 출근한 뒤 근무 중(status 'working'). 칩 색(호박)은 이 값으로 정한다 — 라벨 문구와 분리(v2.3)
+  isLate: boolean;
   checkInAt: string | null;
   checkOutAt: string | null;
   bankShared: boolean;
@@ -135,12 +137,12 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
     const linked = Boolean(staff.worker_id);
     const bankShared = bankSet.has(staff.id);
     const due = unpaidDays.get(staff.id)?.size ?? 0;
-    let status: GigOperationStatus = 'off'; let statusLabel = next ? `${next.date.slice(5).replace('-','/')} 예정` : '일정 없음';
+    let status: GigOperationStatus = 'off'; let isLate = false; let statusLabel = next ? `${next.date.slice(5).replace('-','/')} 예정` : '일정 없음';
     if (!linked) { status='invite';statusLabel=inviteSet.has(staff.id)?'초대 대기':'초대 링크 필요'; }
-    else if (attendance?.status === 'checkout_pending' || attendance?.status === 'absent') { status='review';statusLabel=attendance.status==='absent'?'결근 확인':'조기 퇴근 승인'; }
+    else if (attendance?.status === 'checkout_pending' || attendance?.status === 'absent') { status='review';statusLabel=attendance.status==='absent'?'결근 확인 필요':'조기 퇴근 승인'; }
     // 퇴근 가능 시간이 지나 시스템이 미퇴근으로 표시한 기록 — '근무 중'이 아니라 사장님이 퇴근시간을 넣어야 하는 일이다(D2)
     else if (attendance && attendance.missing_checkout_at && !attendance.check_out_at) { status='review';statusLabel='퇴근 누락'; }
-    else if (attendance?.status === 'working' || attendance?.status === 'late') { status='working';statusLabel=attendance.status==='late'?'지각 · 근무 중':'근무 중'; }
+    else if (attendance?.status === 'working' || attendance?.status === 'late') { status='working';isLate=attendance.status==='late';statusLabel=isLate?'지각 · 근무 중':'근무 중'; }
     else if (attendance?.status === 'completed') {
       if (scheduledPayout.has(staff.id)) { status='paid';statusLabel='지급 예정'; }
       else if (!bankShared) { status='bank';statusLabel='계좌 전달 대기'; }
@@ -157,7 +159,7 @@ export async function getGigOperationsBoard(adminUserId?: string): Promise<GigOp
       title: attendance?.work_title_snapshot ?? assignment?.title ?? next?.row.title ?? staff.department ?? '단기 근무',workerLinked:linked,invitePending:inviteSet.has(staff.id),
       startTime:(attendance?.scheduled_start ?? assignment?.start_time ?? next?.row.start_time ?? staff.default_start_time).slice(0,5),
       endTime:(attendance?.scheduled_end ?? assignment?.end_time ?? next?.row.end_time ?? staff.default_end_time).slice(0,5),
-      status,statusLabel,checkInAt:attendance?.check_in_at ?? null,checkOutAt:attendance?.check_out_at ?? null,
+      status,statusLabel,isLate,checkInAt:attendance?.check_in_at ?? null,checkOutAt:attendance?.check_out_at ?? null,
       bankShared,unpaidDays:due,unreadMessages:unread.get(staff.id) ?? 0,nextDate:next?.date ?? null,
     };
   }).sort((a,b) => {

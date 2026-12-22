@@ -147,7 +147,7 @@ export function ApplySheet({ shift, slotName, onClose, onApplied = onClose, onSu
               {flagsState === 'error' && <div role="alert" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-bold leading-normal text-amber-800">사업장 공표 정보를 확인하지 못했어요. 확인한 뒤 지원할 수 있어요. <button type="button" onClick={() => setFlagsRetry((v) => v + 1)} className="min-h-11 underline">다시 확인</button></div>}
             </div>
 
-            <div className="mb-4 rounded-card bg-primary-light p-4">
+            <div className="mb-4 rounded-card bg-bg p-4">
               {dates ? sameDay ? (
                 <div className="tabular-nums">
                   <p className="text-xs leading-normal font-bold text-sub">{dates.first}</p>
@@ -209,7 +209,7 @@ export function ApplySheet({ shift, slotName, onClose, onApplied = onClose, onSu
           <div className="flex flex-col items-center py-6 gap-3">
             <div className="w-16 h-16 rounded-full bg-success-light flex items-center justify-center mb-2">
               <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                <path d="M7 16L13 22L25 10" stroke="#007A47" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M7 16L13 22L25 10" stroke="#006544" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
             <h2 className="text-[20px] font-extrabold text-ink">지원 완료!</h2>

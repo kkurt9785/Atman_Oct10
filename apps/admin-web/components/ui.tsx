@@ -1,3 +1,4 @@
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -49,10 +50,11 @@ export function ActionTile({ icon, label, href }: { icon: string; label: string;
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    '근무중': 'bg-success/15 text-success',
-    '퇴근': 'bg-line text-sub',
-    '예정': 'bg-primary/10 text-primary',
-    '결근': 'bg-warn/15 text-warn',
+    // 두 앱 공통 표(Q10)
+    '근무중': toneOf('working'),
+    '퇴근': toneOf('completed'),
+    '예정': toneOf('scheduled'),
+    '결근': toneOf('absent'),
   };
   return <span className={`text-label font-bold px-3 py-1 rounded-full ${map[status] ?? 'bg-line text-sub'}`}>{status}</span>;
 }

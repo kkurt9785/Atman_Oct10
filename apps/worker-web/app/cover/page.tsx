@@ -40,7 +40,7 @@ function CoverCard({ cover, onClaimed }: { cover: ClaimableCover; onClaimed: () 
     <div className="mb-3 rounded-card bg-white p-5 shadow-card">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[13px] font-semibold text-sub">{dayLabel(cover.shift_date)}</span>
-        <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${cover.claimed_by_me ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-800'}`}>
+        <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${cover.claimed_by_me ? 'bg-warning-light text-warning' : 'bg-info-light text-info'}`}>
           {cover.claimed_by_me ? '승인 대기' : '대타 구함'}
         </span>
       </div>
@@ -58,7 +58,7 @@ function CoverCard({ cover, onClaimed }: { cover: ClaimableCover; onClaimed: () 
       {error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-bold text-amber-800">{error}</p>}
 
       {cover.claimed_by_me ? (
-        <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2.5 text-[13px] leading-5 text-sub">
+        <p className="mt-3 rounded-xl bg-bg px-3 py-2.5 text-[13px] leading-5 text-sub">
           맡겠다고 전했어요. <b className="text-ink">사업장이 승인하면 확정 알림</b>이 와요.
         </p>
       ) : confirming ? (

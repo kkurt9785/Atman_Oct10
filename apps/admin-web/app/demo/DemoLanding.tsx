@@ -93,8 +93,8 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
   </div>;
 
   const afterInstall = dental
-    ? <p className="mt-3 rounded-2xl bg-primary/10 px-3 py-2.5 text-[0.8125rem] leading-5 text-ink">추가한 <b>잇닿 관리자</b> 아이콘을 누르면 <b>{content.title}</b>이 바로 열려요.</p>
-    : <p className="mt-3 rounded-2xl bg-primary/10 px-3 py-2.5 text-[0.8125rem] leading-5 text-ink">추가한 <b>잇닿 관리자</b> 아이콘을 누르면 로그인 화면이 열려요. 가입 전에는 그 화면의 <b>시연</b> 버튼으로 바로 둘러볼 수 있어요.</p>;
+    ? <p className="mt-3 rounded-2xl bg-bg px-3 py-2.5 text-[0.8125rem] leading-5 text-ink">추가한 <b>잇닿 관리자</b> 아이콘을 누르면 <b>{content.title}</b>이 바로 열려요.</p>
+    : <p className="mt-3 rounded-2xl bg-bg px-3 py-2.5 text-[0.8125rem] leading-5 text-ink">추가한 <b>잇닿 관리자</b> 아이콘을 누르면 로그인 화면이 열려요. 가입 전에는 그 화면의 <b>시연</b> 버튼으로 바로 둘러볼 수 있어요.</p>;
 
   function panel() {
     if (!info) return <div className="h-40 animate-pulse rounded-2xl bg-bg" aria-label="설치 방법을 확인하고 있어요" />;
@@ -210,7 +210,7 @@ function Num({ n }: { n: number }) {
 }
 
 function Done({ title, text }: { title: string; text: string }) {
-  return <div className="rounded-2xl bg-success/10 px-4 py-5 text-center">
+  return <div className="rounded-2xl bg-success-light px-4 py-5 text-center">
     <p className="text-[1.125rem] font-extrabold text-success">{title}</p>
     <p role="status" className="mt-2 text-[0.875rem] leading-6 text-ink">{text}</p>
   </div>;

@@ -35,8 +35,13 @@ export const STAFF_ROLE_LABEL: Record<string, string> = {
 // 내 정보에 보일 직군 이름. 초대로 간편 가입한 직원은 근무자 직군이 'other' 로 고정이라
 // 사업장이 명부에 적어 둔 직종이 더 정확하다 — 그 값이 있으면 그것을 쓴다.
 export function displayRoleLabel(workerRole: string | null | undefined, staffRole?: string | null) {
-  if ((!workerRole || workerRole === 'other') && staffRole && staffRole !== 'other' && STAFF_ROLE_LABEL[staffRole]) {
-    return STAFF_ROLE_LABEL[staffRole];
-  }
+  if (usesStaffRole(workerRole, staffRole)) return STAFF_ROLE_LABEL[staffRole as string];
   return workerRole ? WORKER_ROLE_LABEL[workerRole as WorkerRole] ?? '' : '';
+}
+// 위 이름이 가리키는 직군 값(직군 칩 색 roleToneOf 용) — 이름과 같은 쪽을 고른다.
+export function displayRoleKey(workerRole: string | null | undefined, staffRole?: string | null) {
+  return usesStaffRole(workerRole, staffRole) ? (staffRole as string) : workerRole ?? '';
+}
+function usesStaffRole(workerRole: string | null | undefined, staffRole?: string | null) {
+  return Boolean((!workerRole || workerRole === 'other') && staffRole && staffRole !== 'other' && STAFF_ROLE_LABEL[staffRole]);
 }

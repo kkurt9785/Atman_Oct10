@@ -99,3 +99,27 @@ describe('안전한 커서 페이지 조회', () => {
     await expect(readAllRows(factory)).rejects.toThrow('조회 순서');
   });
 });
+
+describe('단기 운영판 지각 칩(v2.3: 라벨 문구 대신 isLate 로 판정)', () => {
+  // 칩이 호박인지: 예전 규칙(라벨이 '지각'으로 시작) == 새 규칙(isLate). 어느 행이 호박인지 바뀌면 안 된다.
+  const amberOld = (row: { status: string; statusLabel: string }) => row.status === 'working' && row.statusLabel.startsWith('지각');
+  const amberNew = (row: { status: string; isLate: boolean }) => row.status === 'working' && row.isLate;
+  it('근태 상태마다 호박 칩 행이 예전과 같다', async () => {
+    const statuses = ['working', 'late', 'checkout_pending', 'absent', 'completed'];
+    state.tables = {
+      facility_staff: [...statuses.map(status => staff(status)), staff('late-missing'), staff('none')],
+      staff_attendances: [
+        ...statuses.map((status, index) => attendance(`s${index}`, status, status)),
+        { ...attendance('s-miss', 'late-missing', 'late'), missing_checkout_at: '2026-10-19T00:00:00Z' },
+      ],
+      gig_bank_account_shares: [],
+    };
+    const board = await getGigOperationsBoard('admin');
+    expect(board.workers).toHaveLength(statuses.length + 2);
+    for (const row of board.workers) expect(amberNew(row)).toBe(amberOld(row));
+    expect(board.workers.filter(amberNew).map(row => row.staffId)).toEqual(['late']);
+    expect(board.workers.find(row => row.staffId === 'late')).toMatchObject({ status: 'working', isLate: true, statusLabel: '지각 · 근무 중' });
+    expect(board.workers.find(row => row.staffId === 'working')).toMatchObject({ status: 'working', isLate: false, statusLabel: '근무 중' });
+    expect(board.workers.find(row => row.staffId === 'late-missing')).toMatchObject({ status: 'review', isLate: false });
+  });
+});

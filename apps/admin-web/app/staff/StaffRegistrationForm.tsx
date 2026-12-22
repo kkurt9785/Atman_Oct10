@@ -40,9 +40,9 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
       <section className="mt-7 rounded-2xl bg-bg p-4">
         <h3 className="text-[0.8125rem] font-extrabold text-ink">언제 근무하나요?</h3>
         <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="근무 일정 방식">
-          <button type="button" onClick={()=>setScheduleMode('single')} aria-pressed={scheduleMode==='single'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='single'?'bg-primary text-white':'border border-line bg-white text-sub'}`}>하루 근무</button>
-          <button type="button" onClick={()=>setScheduleMode('range')} aria-pressed={scheduleMode==='range'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='range'?'bg-primary text-white':'border border-line bg-white text-sub'}`}>연속 며칠</button>
-          <button type="button" onClick={()=>setScheduleMode('repeat')} aria-pressed={scheduleMode==='repeat'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='repeat'?'bg-primary text-white':'border border-line bg-white text-sub'}`}>요일 반복</button>
+          <button type="button" onClick={()=>setScheduleMode('single')} aria-pressed={scheduleMode==='single'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='single'?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'border border-line bg-white text-sub'}`}>하루 근무</button>
+          <button type="button" onClick={()=>setScheduleMode('range')} aria-pressed={scheduleMode==='range'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='range'?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'border border-line bg-white text-sub'}`}>연속 며칠</button>
+          <button type="button" onClick={()=>setScheduleMode('repeat')} aria-pressed={scheduleMode==='repeat'} className={`h-11 rounded-xl text-[0.8125rem] font-extrabold ${scheduleMode==='repeat'?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'border border-line bg-white text-sub'}`}>요일 반복</button>
         </div>
         {scheduleMode==='single'?<div className="mt-4">
           <label className="text-label font-medium text-sub">근무 날짜<input type="date" required value={singleDate} onChange={(event)=>setSingleDate(event.target.value)} className={inputClass}/></label>

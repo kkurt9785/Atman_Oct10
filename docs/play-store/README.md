@@ -21,8 +21,8 @@
 
 | 파일 | 규격 | 검사 결과 |
 |---|---|---|
-| `assets/icon-512.png` | 512×512, 32비트 PNG | 512×512 · RGBA(불투명) · 16KB |
-| `assets/feature-graphic.png` | 1024×500, 알파 없음 | 1024×500 · RGB · 100KB |
+| `assets/icon-512.png` | 512×512, 32비트 PNG | 512×512 · RGBA(불투명) · 27KB |
+| `assets/feature-graphic.png` | 1024×500, 알파 없음 | 1024×500 · RGB · 240KB |
 | `assets/phone-1.png` ~ `phone-6.png` | 1080×1920(9:16), 알파 없음 | 6장 모두 1080×1920 · RGB · 223~284KB |
 | `assets/og-install.png` | 1200×630 | 1200×630 · RGB · 글자 전부 가운데 800×400 안 |
 | `assets/og-invite.png` | 1200×630 | 1200×630 · RGB · 글자 전부 가운데 800×400 안('잇닿' 바닥 줄만 밖, 잘려도 되는 보조 정보) |
@@ -341,7 +341,9 @@ https://itdot.co.kr
 - 앱 아이콘: `assets/icon-512.png`
   - 원본 `apps/worker-web/public/icon-512.png` 은 512×512, RGBA, 17.7KB로 크기와 용량은 맞는다. 그런데 모서리가 이미 둥글게 투명 처리돼 있다. (2,2)~(30,30) 픽셀이 투명이고 반지름은 약 110px로, Play 마스크 반지름 20% = 102px 보다 크다.
   - Play 는 '정사각형 전체 아트를 올리면 Play 가 모서리를 깎는다'는 규칙이라, 그대로 올리면 모서리에 흰 틈이 생길 수 있다.
-  - 그래서 같은 디자인의 전체 칸 버전 `public/icon-512-maskable.png`(배경 #3182F6, 마크 크기·위치 동일)을 32비트 RGBA 로 저장해 썼다. 512×512, 불투명, 16KB.
+  - 그래서 같은 디자인의 전체 칸 버전 `apps/worker-web/public/icon-512-maskable.png`(기본색 A: 배경 #4A2FD0→#1C1250 대각, 마크 크기·위치 동일)을 32비트 RGBA 로 저장해 썼다. 512×512, 불투명(알파 전부 255), 27KB. `node docs/play-store/assets/src/render.mjs icon-512` 로 다시 만든다.
+  - Play 앱 아이콘에는 안드로이드 `store_icon.png`·`icon-512.png`(모서리 투명)가 아니라 이 불투명 전체 칸 그림을 올린다(2026-12-22 기본색 A v2).
+- 색(2026-12-22 기본색 A): `assets/src/*.html` 은 남보라 #4A2FD0 → deep #1C1250. 그래픽 이미지·og-install·og-invite·icon-512 는 다시 렌더했다. **phone-1~6 은 아직 옛 파랑 화면**이다 — 화면 캡처(`capture-screens.mjs`)가 운영 itdot.co.kr 공개 시연을 찍으므로, 기본색 A 를 운영에 배포한 뒤 `node docs/play-store/assets/src/capture-screens.mjs && node docs/play-store/assets/src/render.mjs phone` 로 다시 만든다.
 - 그래픽 이미지: `assets/feature-graphic.png`. 시작 화면 제목 3줄과 로고 '맞닿음'을 크게 넣었다.
 - 휴대전화 스크린샷(순서대로 올림):
 

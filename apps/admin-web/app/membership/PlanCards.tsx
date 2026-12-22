@@ -50,7 +50,7 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
             type="button"
             onClick={() => setCycle(c.key)}
             aria-pressed={cycle === c.key}
-            className={`h-10 rounded-xl text-[0.75rem] font-bold ${cycle === c.key ? 'bg-primary text-white' : 'bg-bg text-sub'}`}
+            className={`h-10 rounded-xl text-[0.75rem] font-bold ${cycle === c.key ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-bg text-sub'}`}
           >
             {c.label}
           </button>
@@ -82,7 +82,7 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-title font-extrabold">{plan.name}</p>
                   {popular && <span className="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-full bg-primary text-white">★ 인기</span>}
-                  {isCurrent && <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-success/15 text-success">이용 중</span>}
+                  {isCurrent && <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-success-light text-success">이용 중</span>}
                 </div>
                 <div className="text-right flex-shrink-0">
                   {plan.monthly_fee === 0 ? (

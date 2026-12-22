@@ -109,7 +109,7 @@ export function AppInstallLanding() {
         <p className="mt-1 text-[14px] leading-6 text-sub">{info.chromeIos ? '크롬' : '사파리'} 버튼을 순서대로 눌러 주세요.</p>
         <InstallGallery steps={steps} className="mt-3" />
         <InstallSteps steps={steps} className="mt-3" />
-        <p className="mt-3 rounded-2xl bg-primary-light px-3 py-2.5 text-[13px] leading-5 text-ink">추가한 <b>잇닿 근무자</b> 아이콘을 누르고 카카오로 한 번 로그인하면 끝이에요. 알림도 설치한 앱에서 켜요.</p>
+        <p className="mt-3 rounded-2xl bg-bg px-3 py-2.5 text-[13px] leading-5 text-ink">추가한 <b>잇닿 근무자</b> 아이콘을 누르고 카카오로 한 번 로그인하면 끝이에요. 알림도 설치한 앱에서 켜요.</p>
       </>;
     }
 

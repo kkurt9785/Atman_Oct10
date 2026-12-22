@@ -1,5 +1,6 @@
 'use client';
 
+import { toneOf } from '@/brand-palette';
 import Link from 'next/link';
 import { useState } from 'react';
 import { GigActionForm } from './GigActionForm';
@@ -10,8 +11,9 @@ import { UnlinkWorkerButton } from '@/app/staff/UnlinkWorkerButton';
 import type { GigCandidate, GigProject } from '@/lib/db/gig-projects';
 
 const STATUS: Record<string, [string, string]> = {
-  working: ['근무 중', 'bg-emerald-50 text-emerald-700'], late: ['지각 · 근무 중', 'bg-amber-50 text-amber-700'],
-  checkout_pending: ['조기 퇴근 승인', 'bg-amber-50 text-amber-700'], completed: ['오늘 완료', 'bg-bg text-sub'], absent: ['결근', 'bg-red-50 text-red-600'],
+  // 두 앱 공통 표(Q10). 지각이 섞이면 호박(단기 운영판 '지각 · 근무 중'과 같은 규칙)
+  working: ['근무 중', toneOf('working')], late: ['지각 · 근무 중', toneOf('late')],
+  checkout_pending: ['조기 퇴근 승인', toneOf('checkout_pending')], completed: ['오늘 완료', toneOf('completed')], absent: ['결근', toneOf('absent')],
 };
 
 // 근무 건의 참여자. 기존 긱 근무자를 고르거나 새 사람을 바로 초대한다(여러 명 한 번에 가능).
@@ -32,8 +34,8 @@ export function GigParticipantsPanel({ project, candidates, workerOrigin }: { pr
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2"><b className="text-[0.9375rem] text-ink">{member.name}</b>
               {status ? <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-extrabold ${status[1]}`}>{status[0]}</span>
-                : member.workerLinked ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-extrabold text-primary">이어짐</span>
-                : member.invitePending ? <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[0.6875rem] font-extrabold text-violet-700">초대 대기</span>
+                : member.workerLinked ? <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-extrabold ${toneOf('linked')}`}>이어짐</span>
+                : member.invitePending ? <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-extrabold ${toneOf('invited')}`}>초대 대기</span>
                 : <span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-extrabold text-sub">초대 링크 필요</span>}
             </div>
             {member.workerLinked && member.accountName && member.accountName !== member.name && <p className="mt-0.5 text-[0.6875rem] font-bold text-warn">수락한 계정: {member.accountName} · 본인 확인</p>}

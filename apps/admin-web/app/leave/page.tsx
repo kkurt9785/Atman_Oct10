@@ -11,7 +11,7 @@ import { todayKST } from '@/lib/date';
 import { LeaveGrantFields } from './LeaveGrantFields';
 import { leaveTypeLabel } from '@/lib/leave-label';
 
-const STATUS:Record<string,{label:string;style:string}>={pending:{label:'승인 대기',style:'text-warn bg-warn/10'},approved:{label:'승인',style:'text-success bg-success/10'},rejected:{label:'반려',style:'text-red-600 bg-red-50'},cancelled:{label:'취소',style:'text-sub bg-bg'}};
+const STATUS:Record<string,{label:string;style:string}>={pending:{label:'승인 대기',style:'text-warning bg-warning-light'},approved:{label:'승인',style:'text-success bg-success-light'},rejected:{label:'반려',style:'text-red-600 bg-red-50'},cancelled:{label:'취소',style:'text-sub bg-bg'}};
 const days=(minutes:number)=>(minutes/480).toLocaleString('ko-KR',{maximumFractionDigits:1});
 
 export default async function LeavePage(){
@@ -37,7 +37,7 @@ export default async function LeavePage(){
         {staff.length>8&&<details><summary className="flex h-12 cursor-pointer list-none items-center justify-between px-5 text-label font-bold text-primary">나머지 {staff.length-8}명 보기<span aria-hidden>⌄</span></summary><div className="divide-y divide-line border-t border-line">{staff.slice(8).map(balanceRow)}</div></details>}
       </Card>
     </section>}
-    <details className="mt-3 bg-primary/5 border border-primary/15 rounded-2xl group">
+    <details className="mt-3 bg-white border border-line rounded-2xl group">
       <summary className="list-none px-5 py-4 flex justify-between cursor-pointer"><b className="text-primary">연차 일수 정하기</b><span className="text-sub">⌄</span></summary>
       <WorkforceActionForm kind="set_balance" className="px-5 pb-5 grid grid-cols-2 gap-3" successMessage="연차 일수를 저장했어요. 쓴 만큼 빼고 남은 연차를 보여 드려요.">
         <LeaveGrantFields today={today} staff={staff.map((s)=>({id:s.id,name:s.name,leaveDays:days(s.leaveMinutes),hireDate:s.hireDate,regular:s.workerKind==='staff'&&s.engagementType==='regular'}))}/>

@@ -21,7 +21,7 @@ const html = (card) => `<!doctype html><html lang="ko"><head><meta charset="utf-
   html,body{margin:0;width:1200px;height:630px;background:#fff;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;}
   .wrap{height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
   h1{margin:0;font-size:76px;line-height:1.22;font-weight:800;letter-spacing:-2px;color:#191F28;}
-  h1 em{font-style:normal;color:#1B64DA;}
+  h1 em{font-style:normal;color:#4A2FD0;}
   p{margin:34px 0 0;font-size:34px;font-weight:600;color:#4E5968;letter-spacing:-0.5px;}
   .brand{position:absolute;bottom:40px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:26px;font-weight:800;color:#191F28;}
   .brand img{width:34px;height:34px;border-radius:8px;}

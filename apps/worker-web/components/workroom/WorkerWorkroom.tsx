@@ -229,7 +229,7 @@ export function WorkerWorkroom({ variant }: { variant: 'gig' | 'medical' }) {
     </header>
 
     <Link href="/safety" className="mt-2 inline-flex min-h-11 items-center self-end text-[13px] font-bold text-sub underline">대화 안전·차단 관리</Link>
-    {notice && <p role="status" className="mt-2 rounded-xl bg-primary/5 px-3 py-3 text-[14px] font-bold text-primary">{notice}</p>}
+    {notice && <p role="status" className="mt-2 rounded-xl bg-bg px-3 py-3 text-[14px] font-bold text-primary">{notice}</p>}
     {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[14px] font-bold text-red-600">{error}</p>}
     {loading ? <div className="mt-4 flex-1 rounded-2xl bg-white py-20 text-center text-[13px] text-sub">대화방을 불러오고 있어요...</div>
       : roomLoadFailed ? <section className="mt-4 rounded-2xl bg-white p-6 text-center"><button type="button" onClick={() => window.location.reload()} className="min-h-12 rounded-xl bg-primary px-5 text-[15px] font-bold text-white">다시 불러오기</button><Link href="/" className="mt-2 flex min-h-11 items-center justify-center text-[14px] font-bold text-sub">로그인 화면</Link></section>

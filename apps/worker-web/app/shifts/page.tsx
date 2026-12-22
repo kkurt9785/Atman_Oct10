@@ -70,7 +70,7 @@ function ChipRow<T extends string>({
           type="button" aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={`min-h-11 whitespace-nowrap px-3.5 py-2 rounded-full text-[13px] font-bold ${
-            value === option.value ? 'bg-primary text-white' : 'bg-white text-sub border border-line'
+            value === option.value ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-white text-sub border border-line'
           }`}
         >
           {option.label}
@@ -317,10 +317,10 @@ export default function ShiftsPage() {
           </>
         )}
         </div>
-        {!isGuest&&<Link href="/map" className="h-11 px-4 rounded-xl bg-primary/10 text-primary flex items-center text-[13px] font-bold whitespace-nowrap">지도 보기</Link>}
+        {!isGuest&&<Link href="/map" className="h-11 px-4 rounded-xl border border-line bg-white text-ink flex items-center text-[13px] font-bold whitespace-nowrap">지도 보기</Link>}
       </div>
 
-      {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-primary-light">
+      {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-bg">
         <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-bold text-primary">
           {filterTitle}
           {filterSummary && <span className="ml-2 text-xs font-medium text-sub"> {filterSummary}</span>}

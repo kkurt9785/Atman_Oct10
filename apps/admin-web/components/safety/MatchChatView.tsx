@@ -28,7 +28,7 @@ export function MatchChatView({ client, applicationId, variant, title, subtitle 
       <div className="min-w-0 flex-1"><h1 className="truncate text-[17px] font-extrabold text-ink">{title}</h1><p className="mt-1 text-[12px] leading-5 text-sub">{subtitle}</p></div>
       <Link href="/safety" className="inline-flex min-h-11 shrink-0 items-center text-[12px] font-bold text-sub underline">차단 관리</Link>
     </header>
-    {notice && <p role="status" className="shrink-0 bg-primary/5 px-4 py-3 text-[14px] font-bold text-primary">{notice}</p>}
+    {notice && <p role="status" className="shrink-0 bg-bg px-4 py-3 text-[14px] font-bold text-primary">{notice}</p>}
     {chat.connectionIssue && !chat.loadError && <div role="status" className="shrink-0 bg-amber-50 px-4 py-2 text-[13px] text-sub">자동 갱신이 지연돼요. <button type="button" onClick={() => void chat.load()} className="min-h-11 font-bold text-primary underline">새로 불러오기</button></div>}
     <section aria-label="대화 내용" aria-busy={chat.loading} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-4">
       {chat.loading ? <p role="status" className="m-auto text-[14px] text-sub">대화를 불러오고 있어요…</p>

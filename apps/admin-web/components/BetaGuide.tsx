@@ -17,7 +17,7 @@ export function BetaGuide({ id, title, steps, note, className = 'mb-4' }: { id: 
     setOpen(false);
     try { window.localStorage.setItem(guideKey(id), 'closed'); } catch { /* 저장이 막힌 브라우저는 이번 화면에서만 닫는다 */ }
   };
-  return <section aria-label="사용 안내" className={`${className} rounded-2xl border border-primary/20 bg-primary/5 p-4 print:hidden`}>
+  return <section aria-label="사용 안내" className={`${className} rounded-2xl border border-line bg-white p-4 print:hidden`}>
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0"><p className="text-[0.6875rem] font-bold text-primary">처음이세요? 이렇게 해요</p><h2 className="mt-0.5 text-[0.9375rem] font-extrabold leading-5 text-ink">{title}</h2></div>
       <button type="button" onClick={close} className="-mr-1 -mt-1 flex h-9 shrink-0 items-center rounded-lg px-2 text-[0.75rem] font-bold text-sub active:bg-white">닫기</button>

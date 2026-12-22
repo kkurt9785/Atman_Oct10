@@ -11,6 +11,7 @@ import { ManageBackLink } from '@/components/ManageBackLink';
 import { facilityTypeLabel } from '@/lib/facility-label';
 import { OperationsFlow } from '@/components/OperationsFlow';
 import { SegmentTabs } from '@/components/SegmentTabs';
+import { moneyStepIcon, moneyStepMark, statusTone, tone } from '@/brand-palette';
 
 const STATUS: Record<string,string> = { collecting:'집계 중',draft:'검토 전',approved:'지급 승인',exported:'이체 준비',paid:'지급 완료',worker_confirmed:'입금 확인',disputed:'확인 요청',cancelled:'취소' };
 const ENGAGEMENT:Record<string,string>={regular:'상시 직원',fixed_term:'기간제',temporary:'임시 계약',daily:'단기 근무'};
@@ -70,7 +71,7 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
         {unsettled.length>0&&<p className="mt-1 text-[0.6875rem] font-bold text-amber-700">금액 미정 {unsettled.length}명 제외</p>}
         {attendanceCheckRows.length>0&&<p className="mt-1 text-[0.6875rem] text-amber-700">근태 확인 필요 {attendanceCheckRows.length}명</p>}
       </Card>
-      <Card><p className="text-label text-sub">지급 완료</p><p className="text-title font-extrabold text-primary mt-1">{won(completed)}</p></Card>
+      <Card><p className="text-label text-sub">지급 완료</p><p className="text-title font-extrabold text-success mt-1">{won(completed)}</p></Card>
     </div>
     <details className="mb-4 rounded-2xl bg-white px-4 py-1 shadow-sm"><summary className="flex h-11 cursor-pointer list-none items-center justify-between text-label font-bold text-ink">지급 흐름·공제·CSV 안내<span aria-hidden className="text-sub">›</span></summary><div className="pb-3"><p className="text-label text-sub mt-2 leading-5">근무 완료 → 금액 검토 → 지급 승인(마감 전 달이면 근태 마감을 겸함) → {facilityWord} 지급 완료 → 근무자 입금 확인</p><p className="text-[0.8125rem] text-sub mt-2">3.3% 공제는 자동으로 적용하지 않아요. 고용·세무 분류를 확인한 뒤 사업장이 결정해요.</p><p className="text-[0.75rem] text-sub mt-2 leading-5">CSV는 검토·회계 전달용이며 계좌번호는 끝 4자리만 담겨요. 실제 계좌 이체는 사업장이 직접 실행하고, 지급완료 표시는 실제 이체 확인 후 처리해 주세요. 모든 상태 변경은 감사 기록에 남아요.</p></div></details>
     <SegmentTabs basePath="/payroll" active={tab} params={{month:params.month}} tabs={[{key:'staff',label:'직원 급여',count:staffTodo,warn:true},{key:'shift',label:'공고 지원 인력',count:shiftTodo,warn:true}]}/>
@@ -86,13 +87,13 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
       ?<Card className="py-8 text-center"><p className="font-bold">이 달에 급여를 볼 직원이 없어요</p><p className="mt-2 text-label leading-5 text-sub">직원 {hiddenBeforeStart}명은 이 달 뒤에 등록했어요.<br/>이 달에도 일했다면 직원관리에서 입사일을 넣어 주세요.</p><a href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원관리 열기 →</a></Card>
       :<Card className="py-8 text-center"><p className="font-bold">등록된 직원이 없어요</p><a href="/staff" className="mt-2 inline-block text-label font-bold text-primary">직원 등록하기 →</a></Card>):<div className="space-y-3">{staffRows.map(row=><Card key={row.staffId}>
       <div className="flex justify-between gap-3">
-        <div><b className="text-body">{row.workerName}</b> <span className="text-[0.6875rem] font-bold text-primary">{ENGAGEMENT[row.engagementType]??'등록 직원'}</span></div>
-        <span className="h-fit rounded-full bg-bg px-2.5 py-1 text-[0.75rem] font-bold">{row.status==='config_required'?'설정 필요':STATUS[row.status]??row.status}</span>
+        <div><b className="text-body">{row.workerName}</b> <span className="text-[0.6875rem] font-bold text-sub">{ENGAGEMENT[row.engagementType]??'등록 직원'}</span></div>
+        <span className={`h-fit rounded-full px-2.5 py-1 text-[0.75rem] font-bold ${row.status==='config_required'?tone.warning:tone[statusTone[row.status]??'neutral']}`}>{row.status!=='config_required'&&moneyStepIcon[row.status]&&<span aria-hidden className={moneyStepMark(moneyStepIcon[row.status])}>{moneyStepIcon[row.status]}</span>}{row.status==='config_required'?'설정 필요':STATUS[row.status]??row.status}</span>
       </div>
       <div className="mt-4 space-y-2 rounded-xl bg-bg p-3 text-label">
         <div className="flex justify-between"><span className="text-sub">완료 근태</span><b>{row.workedDays}일 · {hours(row.workedMinutes)}</b></div>
         {row.stored?.legacy?<p>기존 확정 기록</p>:row.segments.map((segment,i)=><p key={i} className="text-[0.75rem] leading-5">{segmentText(segment)}</p>)}
-        <div className="flex justify-between border-t border-line pt-2"><span>{row.stored?'세전 확정액':'세전 예상액'}</span><b className="text-primary">{row.grossAmount===null?(row.status==='config_required'?'미정 · 급여 기준 필요':row.needsProration?'미정 · 최종 세전액 입력':'미정'):won(row.grossAmount)}</b></div>
+        <div className="flex justify-between border-t border-line pt-2"><span>{row.stored?'세전 확정액':'세전 예상액'}</span><b className="text-ink">{row.grossAmount===null?(row.status==='config_required'?'미정 · 급여 기준 필요':row.needsProration?'미정 · 최종 세전액 입력':'미정'):won(row.grossAmount)}</b></div>
         {row.stored&&<div className="flex justify-between"><span>확정 지급액</span><b>{won(row.stored.net_amount)}</b></div>}
         {row.stored?.deduction_amount?<p>결근 공제 {won(row.stored.deduction_amount)}</p>:null}
         {row.stored?.manual_reason&&<p className="break-words">{row.stored.deduction_amount?'공제':'최종액'} 사유 · {row.stored.manual_reason}</p>}
@@ -122,8 +123,8 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
     {error ? <Card className="py-8 text-center border border-red-200"><p role="alert" className="font-bold text-red-600">급여 정보를 불러오지 못했어요</p><p className="text-label text-sub mt-2">{error}</p><a href="/payroll" className="inline-flex mt-4 px-4 h-10 items-center rounded-xl bg-ink text-white text-label font-bold">다시 불러오기</a></Card>
     : rows.length===0 ? <Card className="py-10 text-center"><p className="font-bold">지급 요청이 없어요</p><p className="text-label text-sub mt-1">퇴근 처리 후 자동으로 만들어져요.</p></Card>
     : <div className="space-y-3">{rows.map(row => <Card key={row.id} className={row.status==='disputed'?'border border-red-200':''}>
-      <div className="flex justify-between gap-3"><div><p className="text-body font-extrabold">{row.workerName}</p><p className="text-label text-sub mt-1">{formatDate(row.shiftDate)} 근무</p></div><span className="h-fit rounded-full bg-bg px-2.5 py-1 text-[0.8125rem] font-bold">{STATUS[row.status] ?? '처리 중'}</span></div>
-      <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-label"><div className="flex justify-between"><span className="text-sub">세전 예상액</span><b>{won(row.grossAmount)}</b></div><div className="flex justify-between"><span className="text-sub">공제 상태</span><b>{row.deductionStatus==='unconfirmed'?'미확정 · 사업장 확인 필요':'사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span>지급 예정액</span><b className="text-primary">{won(row.netAmount)}</b></div>{row.dueDate&&<div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.dueDate}</b></div>}</div>
+      <div className="flex justify-between gap-3"><div><p className="text-body font-extrabold">{row.workerName}</p><p className="text-label text-sub mt-1">{formatDate(row.shiftDate)} 근무</p></div><span className={`h-fit rounded-full px-2.5 py-1 text-[0.8125rem] font-bold ${tone[statusTone[row.status] ?? 'neutral']}`}>{moneyStepIcon[row.status]&&<span aria-hidden className={moneyStepMark(moneyStepIcon[row.status])}>{moneyStepIcon[row.status]}</span>}{STATUS[row.status] ?? '처리 중'}</span></div>
+      <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-label"><div className="flex justify-between"><span className="text-sub">세전 예상액</span><b>{won(row.grossAmount)}</b></div><div className="flex justify-between"><span className="text-sub">공제 상태</span><b>{row.deductionStatus==='unconfirmed'?'미확정 · 사업장 확인 필요':'사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span>지급 예정액</span><b className="text-ink">{won(row.netAmount)}</b></div>{row.dueDate&&<div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.dueDate}</b></div>}</div>
       {row.bankName&&row.accountLast4&&<p className="mt-2 rounded-lg bg-blue-50 p-3 text-[0.75rem] font-bold text-blue-700">근무자 등록 지급계좌 · {row.bankName} ****{row.accountLast4}</p>}
       {/* 계좌 없이 퇴근한 근무도 지급 요청은 만든다(D8) — 근무자가 계좌를 등록하면 자동으로 채워진다 */}
       {!(row.bankName&&row.accountLast4)&&['draft','disputed'].includes(row.status)&&<p className="mt-2 rounded-lg bg-amber-50 p-3 text-[0.75rem] font-bold text-amber-700">지급 계좌 대기 · 근무자가 앱에서 계좌를 등록하면 자동으로 채워져요. 그 전에는 승인할 수 없어요.</p>}

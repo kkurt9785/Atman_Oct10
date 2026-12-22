@@ -64,8 +64,8 @@ export function BankAccount({ onNext, onSkip, submitting, submitError, compact =
       <div className="relative mb-4">
         <p id="bank-label" className="block text-[13px] font-bold text-ink mb-2">은행</p>
         <div role="group" aria-labelledby="bank-label" className="grid grid-cols-3 gap-2">
-          {QUICK_BANK_CODES.map((code) => { const bank = BANKS.find((item) => item.code === code)!; const on = bankCode === code; return <button key={code} type="button" aria-pressed={on} onClick={() => { setBankCode(code); setShowDropdown(false); }} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${on ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink'}`}>{bank.name}</button>; })}
-          {(() => { const other = selected && !(QUICK_BANK_CODES as readonly string[]).includes(selected.code); return <button type="button" aria-haspopup="listbox" aria-expanded={showDropdown} aria-controls="bank-options" aria-pressed={Boolean(other)} onClick={() => setShowDropdown((value) => !value)} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${other ? 'border-primary bg-primary text-white' : 'border-line bg-white text-sub'}`}>{other ? selected!.name : '다른 은행'} <span aria-hidden="true">⌄</span></button>; })()}
+          {QUICK_BANK_CODES.map((code) => { const bank = BANKS.find((item) => item.code === code)!; const on = bankCode === code; return <button key={code} type="button" aria-pressed={on} onClick={() => { setBankCode(code); setShowDropdown(false); }} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${on ?'border-primary bg-primary-light text-primary-dark' : 'border-line bg-white text-ink'}`}>{bank.name}</button>; })}
+          {(() => { const other = selected && !(QUICK_BANK_CODES as readonly string[]).includes(selected.code); return <button type="button" aria-haspopup="listbox" aria-expanded={showDropdown} aria-controls="bank-options" aria-pressed={Boolean(other)} onClick={() => setShowDropdown((value) => !value)} className={`h-11 rounded-xl border px-2 text-[14px] font-bold ${other ?'border-primary bg-primary-light text-primary-dark' : 'border-line bg-white text-sub'}`}>{other ? selected!.name : '다른 은행'} <span aria-hidden="true">⌄</span></button>; })()}
         </div>
         {showDropdown && <div id="bank-options" role="listbox" aria-labelledby="bank-label" className="absolute top-full left-0 right-0 mt-1 bg-white rounded-card shadow-card border border-line z-10 overflow-hidden">{BANKS.map((bank) => <button type="button" role="option" aria-selected={bank.code === bankCode} key={bank.code} onClick={() => { setBankCode(bank.code); setShowDropdown(false); }} className="w-full px-4 py-3.5 text-left text-[16px] text-ink hover:bg-bg border-b border-line last:border-0">{bank.name}</button>)}</div>}
       </div>
@@ -76,7 +76,7 @@ export function BankAccount({ onNext, onSkip, submitting, submitError, compact =
       <p id="account-paste" className="mb-3 text-[13px] leading-5 text-sub">
         목록의 은행명과 계좌번호를 띄어 써서 붙여넣으면 은행도 선택돼요. 그 외에는 숫자만 입력돼요. 저장 전에 두 칸을 확인해 주세요.
       </p>
-      <div className={`bg-primary/5 border border-primary/15 rounded-xl p-3 ${compact ? "mb-4" : "mb-10"}`}>
+      <div className={`bg-bg border border-line rounded-xl p-3 ${compact ? "mb-4" : "mb-10"}`}>
         <p id="account-help" className="text-[13px] text-sub leading-5">{shareOnInviteAccept
           ? '계좌번호는 서버에서 암호화해요. 다음 화면에서 초대를 수락하면 해당 근무지의 지급 담당자에게만 전달돼요.'
           : '계좌번호는 서버에서 암호화해요. 등록만으로 관리자에게 공개되지 않으며, 내가 전달한 근무지에서만 확인할 수 있어요.'}</p>

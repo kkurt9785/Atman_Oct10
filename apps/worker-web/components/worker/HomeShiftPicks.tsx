@@ -116,16 +116,16 @@ export function HomeShiftPicks({ onApplied }: { onApplied?: () => void }) {
       <ShiftCard shift={shift} slotName={slotLabel(shift.start_time, workerRole)} onApply={() => setSelected(shift)} onFacility={() => setFacilityInfo({ id: shift.facility_id, name: facilityName(shift), shiftId: shift.id })} showRole={shift.id === repeatId} flags={flags.get(shift.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis} />
     </div>)}
     {/* 7일 요약은 첫 공고 카드 아래 — 375×667 첫 화면에서 첫 공고의 공고 상세 버튼이 시연 띠에 가리지 않게(T3-02b) */}
-    {state === 'ready' && total > 0 && <div data-home-roster="1" className="mb-3 rounded-[20px] bg-[#102B56] p-4 text-white">
+    {state === 'ready' && total > 0 && <div data-home-roster="1" className="mb-3 rounded-[20px] bg-deep p-4 text-white">
       <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-bold">
         <p>오늘부터 7일 · 첫 시작 시각</p>
-        <p className="text-[13px] text-blue-100">{displayRoleLabel(workerRole)}</p>
+        <p className="text-[13px] text-peach">{displayRoleLabel(workerRole)}</p>
       </div>
       <dl className="mt-3 grid grid-cols-3 divide-x divide-white/20">
         {homeRoster(open, workerRole).map(cell => <div key={cell.key} className="text-center">
-          <dt className="text-[13px] text-blue-100">{cell.name}</dt>
+          <dt className="text-[13px] text-white/75">{cell.name}</dt>
           <dd className="text-[22px] font-extrabold tabular-nums">{cell.count}<span className="ml-0.5 text-xs">건</span></dd>
-          {cell.first && <dd className="text-xs tabular-nums text-blue-100">{cell.first}</dd>}
+          {cell.first && <dd className="text-xs tabular-nums text-white/75">{cell.first}</dd>}
         </div>)}
       </dl>
     </div>}

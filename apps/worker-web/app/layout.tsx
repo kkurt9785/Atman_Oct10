@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#1B64DA',
+  themeColor: '#1C1250', // 기본색 A: 상단 띠·스플래시 = deep(TWA·manifest 와 같은 값)
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
