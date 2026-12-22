@@ -15,6 +15,7 @@ vi.mock('@/components/worker/WorkAgenda', () => ({ WorkAgenda: () => null }));
 vi.mock('@/components/worker/PushNudge', () => ({ PushNudge: () => null }));
 vi.mock('@/components/worker/HomePayCard', () => ({ HomePayCard: () => null }));
 vi.mock('@/components/worker/HomeBankCard', () => ({ HomeBankCard: () => null }));
+vi.mock('@/components/worker/HomeCredentialCard', () => ({ HomeCredentialCard: () => null }));
 vi.mock('@/components/worker/HomeShiftPicks', () => ({ HomeShiftPicks: () => null }));
 vi.mock('@/components/guide/BetaGuide', () => ({ BetaGuide: () => null }));
 vi.mock('@/lib/use-staff-first', () => ({ useStaffFirst: () => staffFirstMock.value }));

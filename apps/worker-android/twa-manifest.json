@@ -19,6 +19,18 @@
   "splashScreenFadeOutDuration": 300,
   "shortcuts": [
     {
+      "name": "출근하기",
+      "shortName": "출근하기",
+      "url": "https://itdot.co.kr/workplace?from=shortcut",
+      "chosenIconUrl": "https://itdot.co.kr/icon-192.png"
+    },
+    {
+      "name": "내 근무",
+      "shortName": "내 근무",
+      "url": "https://itdot.co.kr/applications?from=shortcut",
+      "chosenIconUrl": "https://itdot.co.kr/icon-192.png"
+    },
+    {
       "name": "근무 찾기",
       "shortName": "근무 찾기",
       "url": "https://itdot.co.kr/home",

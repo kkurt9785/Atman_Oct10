@@ -232,6 +232,7 @@ export default function ProfileEditPage() {
               className="hidden"
               onChange={handleFileChange}
             />
+            <p className="mt-2 text-[13px] text-sub">주민등록번호 뒷자리는 가리고 찍어 주세요.</p>
             </>
           ) : (
             <div className="flex items-center gap-2 bg-bg rounded-xl px-4 py-3.5">

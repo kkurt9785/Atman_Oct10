@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { toneOf } from '@/brand-palette';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ui';
 import { getShop } from '@/lib/db/shop';
@@ -22,6 +23,8 @@ import { attendanceReviewCount as countAttendanceReview, todayHeadcount } from '
 import { getMissingCheckouts } from '@/lib/db/missing-checkouts';
 import { getTrialNotice } from '@/lib/trial-notice';
 import { getCurrentFacilityId } from '@/lib/facility';
+import { todayKST } from '@/lib/date';
+import { lastMonthLeftovers, staffBelowNextMinimum, wageCheckHref, wageNoticePhase } from '@/lib/home-month-cards';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ brn?: string }> }) {
   const brnFailed = (await searchParams).brn === 'failed';
@@ -81,6 +84,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     </main>;
   }
 
+  // 고리 3차 ② 2027 최저임금 미리 점검(12/23~1/31, KST) · ⑤ 월초 정리할 일(1~7일만). 이미 읽은 값만 쓴다 — 조회 추가 없음
+  const homeToday = todayKST();
+  const wagePhase = canViewPayroll ? wageNoticePhase(homeToday) : null;
+  const wageCheck = wagePhase ? staffBelowNextMinimum(clinicStaff) : [];
+  const leftovers = lastMonthLeftovers({ today: homeToday, missingCheckouts: missingCheckouts.items, pendingLeaveCount, pendingWageCount: ops.pendingWageCount, pendingWageMonth: ops.pendingWageMonth, pendingWageTab: ops.pendingWageTab, canViewPayroll });
+
   // 체험 끝 7일 전부터만 보인다. 시연 사업장은 뺀다
   const trial = shop.isDemo ? null : trialNoticeRow;
 
@@ -130,6 +139,32 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         </Card>
         {coverToApprove+pendingCount+pendingLeaveCount+attendanceReviewCount+(canViewPayroll?ops.pendingWageCount:0)===0&&<p className="mt-2 px-1 text-[0.8125rem] font-medium text-success">오늘 바로 처리할 업무를 모두 마쳤어요.</p>}
       </section>
+
+      {/* 고리 3차 ⑤: 월초(1~7일) 정리할 일 — 숫자가 지난달 것만은 아니라서 달을 박지 않는다. 0건 줄은 빼고, 전부 0이면 카드도 없다. 각 줄은 그 목록으로 바로 */}
+      {leftovers.length > 0 && <section data-last-month-leftovers={leftovers.length} className="mt-3 overflow-hidden rounded-2xl border border-line bg-white">
+        <p className="px-4 pt-3 text-[0.875rem] font-extrabold text-ink">월초에 정리할 일이 있어요</p>
+        <div className="divide-y divide-line">
+          {leftovers.map((line) => <Link key={line.key} href={line.href} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 active:bg-bg">
+            <span className="text-[0.875rem] text-ink">{line.label}</span>
+            <span className="flex items-center gap-1"><span className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-bold ${toneOf('pending')}`}>{line.countLabel}</span><span className="text-sub">›</span></span>
+          </Link>)}
+        </div>
+      </section>}
+
+      {/* 고리 3차 ②: 2027 최저임금 미리 점검 — 확인할 직원이 있을 때만. 시급은 여기서 고치지 않고 기존 직원 급여 화면으로 보낸다 */}
+      {wageCheck.length > 0 && <details data-wage-check={wageCheck.length} className="group mt-3 overflow-hidden rounded-2xl border border-line bg-white">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 active:bg-bg">
+          <span className="min-w-0"><b className="block text-[0.875rem] font-extrabold text-ink">{wagePhase === 'before' ? '1월 1일부터 최저임금이 올라요' : '1월 1일부터 최저임금이 올랐어요'} · 확인할 직원 {wageCheck.length}명</b><span className="mt-0.5 block text-[0.8125rem] leading-5 text-sub">2027년 기준은 시간당 {wageCheck[0].minimum.toLocaleString('ko-KR')}원이에요. 저장된 시급이 이보다 낮은 직원이에요.</span></span>
+          <span className="shrink-0 text-label font-bold text-primary group-open:hidden">보기 ›</span><span className="hidden shrink-0 text-label font-bold text-sub group-open:inline">접기</span>
+        </summary>
+        <ul className="divide-y divide-line border-t border-line">
+          {wageCheck.map((row) => <li key={row.id}><Link href={wageCheckHref(row)} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 active:bg-bg">
+            <span className="text-[0.875rem] font-bold text-ink">{row.name}</span>
+            <span className="flex items-center gap-1 text-[0.8125rem]"><span className="text-sub">지금 {row.rate.toLocaleString('ko-KR')}원 →</span><span className={`rounded-full px-2 py-0.5 font-bold ${toneOf('bank')}`}>2027 기준 {row.minimum.toLocaleString('ko-KR')}원</span><span className="text-sub">›</span></span>
+          </Link></li>)}
+        </ul>
+        <p className="border-t border-line px-4 py-2 text-[0.8125rem] leading-5 text-sub">시급제 직원만 봐요. 월급·일급 환산과 수습 감액은 앱이 판단하지 않으니 계약서로 확인해 주세요. 1월부터 올린 시급을 미리 저장했다면 그대로 두셔도 돼요.</p>
+      </details>}
 
       {/* 고리 1차: 체험 끝 7일 전부터 날짜와 '기록은 보관'만 알린다(압박 문구 없음). 처리할 일 바로 아래 — 첫 화면은 그대로 */}
       {trial && <Link href="/membership" data-trial-notice={trial.daysLeft} className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 active:bg-bg">

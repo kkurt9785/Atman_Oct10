@@ -10,6 +10,7 @@ import type { AttendanceStaff } from '@/lib/attendance-staff';
 import type { StaffRow } from '@/lib/db/staff';
 import type { UpcomingShiftRow } from '@/lib/db/staff';
 import { AttendanceRealtime } from './AttendanceRealtime';
+import { NextShiftRequest } from './NextShiftRequest';
 import { attendanceRowsByFilter, todayHeadcount } from '@/lib/today-headcount';
 import { STAFF_ROLE_LABEL } from '@/lib/constants';
 
@@ -98,6 +99,8 @@ export function AttendanceDashboard({staff,matched,upcoming,failures,arrivalAler
             {staffRow&&(staffRow.lateMinutes>0||staffRow.earlyLeaveMinutes>0)&&<div className="mt-1 text-[0.8125rem] font-bold text-warning">{[staffRow.lateMinutes>0?`지각 ${staffRow.lateMinutes}분`:'',staffRow.earlyLeaveMinutes>0?`조퇴 ${staffRow.earlyLeaveMinutes}분`:''].filter(Boolean).join(' · ')}</div>}
           </div>
           <AttendanceReview reasons={staffRow?.reviews??shiftRow?.reviews}/>
+          {/* 고리 3차 ③: 공고로 들어온 근무자가 퇴근을 마치면 이 줄에서 다음 근무를 요청한다(상시 직원·초대 근무 사업장은 대상 아님). StaffRow.id 는 근무자 ID 다. */}
+          {person.status==='completed'&&shiftRow&&!isGigworker&&<NextShiftRequest workerId={shiftRow.id} name={person.name}/>}
           {/* 조기 퇴근 승인·반려 버튼은 위 '확인 필요' 카드 한 곳에만 둔다 — 같은 버튼이 두 군데 있었다 */}
           {person.status==='checkout_pending'&&<a href="#approvals" className="mt-2 flex min-h-11 items-center text-[0.8125rem] font-bold text-warning">예정 시간 전 퇴근 요청 · 위 '확인 필요'에서 승인해요 ↑</a>}
           <details className="mt-3">

@@ -138,9 +138,11 @@ describe('AAB 에 굳는 값이 웹·생성 파일과 어긋나지 않는다', (
   });
 
   it('바로가기 이름·주소가 TWA·Gradle·웹 manifest 에서 같다', () => {
-    const fromTwa = twa.shortcuts.map((s: { name: string; url: string }) => [s.name, new URL(s.url).pathname]);
-    const fromWeb = webManifest.shortcuts.map((s: { name: string; url: string }) => [s.name, s.url]);
-    const fromGradle = [...gradle.matchAll(/\[name:'([^']+)', short_name:'[^']+', url:'([^']+)'/g)].map((m) => [m[1], new URL(m[2]).pathname]);
+    // 고리 3차 ①: 바로가기 주소에 ?from=shortcut 이 붙으므로 경로+쿼리로 비교한다
+    const pq = (url: string) => { const u = new URL(url, 'https://itdot.co.kr'); return u.pathname + u.search; };
+    const fromTwa = twa.shortcuts.map((s: { name: string; url: string }) => [s.name, pq(s.url)]);
+    const fromWeb = webManifest.shortcuts.map((s: { name: string; url: string }) => [s.name, pq(s.url)]);
+    const fromGradle = [...gradle.matchAll(/\[name:'([^']+)', short_name:'[^']+', url:'([^']+)'/g)].map((m) => [m[1], pq(m[2])]);
     expect(fromGradle).toEqual(fromTwa);
     expect(fromWeb).toEqual(fromTwa);
   });

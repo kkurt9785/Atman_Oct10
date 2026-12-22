@@ -76,6 +76,7 @@ export function LicenseUpload({ role, onNext, onSkip }: { role?: WorkerRole | nu
             {file ? <p className="text-[15px] font-medium text-primary px-4 text-center break-all">{file.name}</p> : <><span className="text-4xl">📋</span><span className="text-[16px] font-semibold text-primary">{isResume ? '이력서 파일을 올려 주세요' : '사진을 올려 주세요'}</span></>}
           </button>
           <p className="text-[13px] text-tertiary text-center mb-2">{isResume ? 'PDF · JPG · PNG, 10MB 이내' : 'JPG · PNG · WEBP · HEIC · PDF, 10MB 이내'}</p>
+          {!isResume && <p className="text-[13px] text-sub text-center mb-2">주민등록번호 뒷자리는 가리고 찍어 주세요.</p>}
         </>
       ) : (
         <>

@@ -37,6 +37,32 @@
   ],
   "shortcuts": [
     {
+      "name": "출근하기",
+      "short_name": "출근하기",
+      "description": "오늘 근무 출퇴근",
+      "url": "/workplace?from=shortcut",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "내 근무",
+      "short_name": "내 근무",
+      "description": "확정·지원한 근무 목록",
+      "url": "/applications?from=shortcut",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "근무 찾기",
       "short_name": "근무 찾기",
       "description": "공고 보기·지원·근무표",

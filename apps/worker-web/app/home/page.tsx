@@ -7,6 +7,7 @@ import { WorkAgenda } from '@/components/worker/WorkAgenda';
 import { PushNudge } from '@/components/worker/PushNudge';
 import { HomePayCard } from '@/components/worker/HomePayCard';
 import { HomeBankCard } from '@/components/worker/HomeBankCard';
+import { HomeCredentialCard } from '@/components/worker/HomeCredentialCard';
 import { HomeShiftPicks } from '@/components/worker/HomeShiftPicks';
 import { useStaffFirst } from '@/lib/use-staff-first';
 import { BetaGuide } from '@/components/guide/BetaGuide';
@@ -25,6 +26,8 @@ export default function HomePage() {
     <h1 className="sr-only">내 근무와 급여</h1>
     <WorkAgenda compact revision={String(revision)} />
     <HomePayCard />
+    {/* 고리 3차 ④: 30일 안에 끝나는 내 서류가 있을 때만 한 줄 */}
+    <HomeCredentialCard />
     <HomeBankCard staffLinked={staffFirst === true} />
     {staffFirst === true && <>
       <BetaGuide id="worker-home" title="출퇴근·연차는 이렇게 해요" steps={[
