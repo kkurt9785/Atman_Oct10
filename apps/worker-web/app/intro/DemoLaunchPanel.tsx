@@ -37,12 +37,12 @@ export function DemoLaunchPanel() {
               ))}
             </div>
           </fieldset>
-          <button type="button" onClick={() => setRole(role === 'admin' ? 'worker' : 'admin')} className="mt-1 flex min-h-11 w-full items-center justify-center text-[12px] font-bold text-sub underline">{role === 'admin' ? '근무자 화면 보기' : '사장님·관리자 화면 보기'}</button>
+          <button type="button" onClick={() => setRole(role === 'admin' ? 'worker' : 'admin')} className="mt-1 flex min-h-11 w-full items-center justify-center text-[13px] font-bold text-sub underline">{role === 'admin' ? '근무자 화면 보기' : '사장님·관리자 화면 보기'}</button>
         </div>
       )}
-      <p className="text-[12px] leading-5 text-sub">{role === 'admin' ? (gig ? '근무자 초대 → 일정·출퇴근 확인 → 지급 기록' : '인력 모집 → 기존 직원·근태 관리 → 급여 검토') : (gig ? '초대 수락 → 내 근무 확인 → 출퇴근·지급 확인' : '직군 선택 → 근무 찾기 → 지원·출퇴근 확인')}</p>
+      <p className="text-[13px] leading-5 text-sub">{role === 'admin' ? (gig ? '근무자 초대 → 일정·출퇴근 확인 → 지급 기록' : '인력 모집 → 기존 직원·근태 관리 → 급여 검토') : (gig ? '초대 수락 → 내 근무 확인 → 출퇴근·지급 확인' : '직군 선택 → 근무 찾기 → 지원·출퇴근 확인')}</p>
       <a href={demoHref} className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-primary px-3 py-3 text-[15px] font-extrabold text-white">설치 없이 시연하기 →</a>
-      <p className="mt-2 text-[11px] leading-4 text-sub">공용 시연 계정을 사용해요. 실제 개인정보는 입력하지 마세요.</p>
+      <p className="mt-2 text-[13px] leading-5 text-sub">공용 시연 계정을 사용해요. 실제 개인정보는 입력하지 마세요.</p>
     </section>
   );
 }

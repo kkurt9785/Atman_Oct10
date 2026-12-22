@@ -221,9 +221,9 @@ export default function GigSettlementPage() {
 
   return <main className="min-h-screen bg-bg px-4 pb-8 pt-5">
     <header className="rounded-3xl bg-ink px-5 py-5 text-white shadow-btn">
-      <p className="text-[11px] font-extrabold text-primary-light">내 근무 기록</p>
+      <p className="text-[13px] font-extrabold text-primary-light">내 근무 기록</p>
       <h1 className="mt-2 text-[25px] font-extrabold">근태·지급</h1>
-      <p className="mt-1 text-[12px] leading-5 text-white/65">근무 시작 전에 지급 계좌를 전달해 두고, 근무 기록과 지급 현황을 여기서 확인해요.</p>
+      <p className="mt-1 text-[13px] leading-5 text-white/65">근무 시작 전에 지급 계좌를 전달해 두고, 근무 기록과 지급 현황을 여기서 확인해요.</p>
     </header>
 
     {loading ? <div className="mt-3 rounded-2xl bg-white p-8 text-center text-[13px] text-sub">근태와 정산을 불러오고 있어요...</div>
@@ -232,60 +232,60 @@ export default function GigSettlementPage() {
       : <>
         {confirmFirst && <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-[18px] font-extrabold text-ink">입금 확인</h2>
-          <p className="mt-1 text-[12px] text-sub">{staffList.length > 1 && confirmFirstOwner ? `${facilityOf(confirmFirstOwner)?.name ?? '근무지'} ` : ''}사장님이 지급 완료로 기록한 건이에요.</p>
-          <PayoutDetail key={confirmFirst.id} defaultOpen statement={toStatement(confirmFirst, confirmFirstOwner)} confirm={{ status: confirmFirst.worker_confirm_status, onConfirm: (received) => confirmPayout(confirmFirst.id, received) }} right={<span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-600">지급 완료</span>} />
+          <p className="mt-1 text-[13px] text-sub">{staffList.length > 1 && confirmFirstOwner ? `${facilityOf(confirmFirstOwner)?.name ?? '근무지'} ` : ''}사장님이 지급 완료로 기록한 건이에요.</p>
+          <PayoutDetail key={confirmFirst.id} defaultOpen statement={toStatement(confirmFirst, confirmFirstOwner)} confirm={{ status: confirmFirst.worker_confirm_status, onConfirm: (received) => confirmPayout(confirmFirst.id, received) }} right={<span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[13px] font-extrabold text-emerald-600">지급 완료</span>} />
         </section>}
 
         <a href="#gig-archive" className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-white px-3 text-sm font-bold text-primary">모든 사업장 지급 {payouts.length}건 · 수락 조건 보기 ↓</a>
-        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[12px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => { rememberGigStaff(userId, event.target.value); setSelectedStaffId(event.target.value); }} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
+        {staffList.length > 1 && <label className="mt-3 block rounded-2xl bg-white p-4 text-[13px] font-bold text-sub shadow-sm">근무지 선택<select value={selectedStaffId} onChange={(event) => { rememberGigStaff(userId, event.target.value); setSelectedStaffId(event.target.value); }} className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-ink">{staffList.map((item) => <option key={item.id} value={item.id}>{facilityOf(item)?.name ?? '근무지'} · {item.name}</option>)}</select></label>}
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
-          <p className="text-[11px] font-extrabold text-primary">기본 계약 조건</p>
+          <p className="text-[13px] font-extrabold text-primary">기본 계약 조건</p>
           <div className="mt-2 flex items-end justify-between gap-3">
             <h2 className="text-[20px] font-extrabold text-ink">{staff.pay_basis === 'hourly' ? `시급 ${won(Number(staff.pay_rate ?? 0))}` : staff.pay_basis === 'daily' ? `일급 ${won(Number(staff.pay_rate ?? 0))}` : staff.pay_rate ? `월 ${won(Number(staff.pay_rate))}` : '급여 기준 미정'}</h2>
-            {staff.default_break_minutes ? <span className="text-[12px] font-bold text-sub">예정 휴게 {staff.default_break_minutes}분</span> : null}
+            {staff.default_break_minutes ? <span className="text-[13px] font-bold text-sub">예정 휴게 {staff.default_break_minutes}분</span> : null}
           </div>
-          <p className="mt-1 text-[12px] text-sub">{[weekdayText(staff.work_weekdays), staff.default_start_time ? `${hhmm(staff.default_start_time)}–${hhmm(staff.default_end_time)}` : '', staff.contract_start ? `${staff.contract_start}${staff.contract_end ? ` ~ ${staff.contract_end}` : '~'}` : ''].filter(Boolean).join(' · ') || '사장님이 정한 일정이 여기에 보여요'}</p>
-          <p className="mt-2 text-[12px] text-sub">행사별 배정 날짜·시간은 기본 계약과 다를 수 있어요. <Link href="/gig" className="font-bold text-primary underline">오늘·다음 근무 확인</Link></p>
+          <p className="mt-1 text-[13px] text-sub">{[weekdayText(staff.work_weekdays), staff.default_start_time ? `${hhmm(staff.default_start_time)}–${hhmm(staff.default_end_time)}` : '', staff.contract_start ? `${staff.contract_start}${staff.contract_end ? ` ~ ${staff.contract_end}` : '~'}` : ''].filter(Boolean).join(' · ') || '사장님이 정한 일정이 여기에 보여요'}</p>
+          <p className="mt-2 text-[13px] text-sub">행사별 배정 날짜·시간은 기본 계약과 다를 수 있어요. <Link href="/gig" className="font-bold text-primary underline">오늘·다음 근무 확인</Link></p>
           {snap && (termsChanged
-            ? <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-700"><b>수락할 때와 조건이 달라요.</b> 수락한 조건: {snap.payBasis === 'hourly' ? `시급 ${won(Number(snap.payRate ?? 0))}` : snap.payBasis === 'daily' ? `일급 ${won(Number(snap.payRate ?? 0))}` : ''}{snap.startTime ? ` · ${hhmm(snap.startTime)}–${hhmm(snap.endTime)}` : ''}{snap.breakMinutes ? ` · 휴게 ${snap.breakMinutes}분` : ''} ({(staff?.terms_snapshot_at ?? '').slice(0, 10)} 수락). 바뀐 이유는 사장님께 확인해 주세요.</p>
-            : <p className="mt-2 text-[11px] text-sub">{(staff?.terms_snapshot_at ?? '').slice(0, 10)}에 수락한 조건 그대로예요.</p>)}
-          {attendanceStaffId !== staff.id ? <p role="status" className="mt-4 text-[12px] text-sub">근무 시간을 확인하고 있어요.</p>
-            : attendanceError ? <div className="mt-4"><p role="alert" className="text-[12px] text-red-600">{attendanceError}</p><button type="button" onClick={() => setReloadKey(key => key + 1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[12px] font-bold">다시 불러오기</button></div> : <>
+            ? <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-700"><b>수락할 때와 조건이 달라요.</b> 수락한 조건: {snap.payBasis === 'hourly' ? `시급 ${won(Number(snap.payRate ?? 0))}` : snap.payBasis === 'daily' ? `일급 ${won(Number(snap.payRate ?? 0))}` : ''}{snap.startTime ? ` · ${hhmm(snap.startTime)}–${hhmm(snap.endTime)}` : ''}{snap.breakMinutes ? ` · 휴게 ${snap.breakMinutes}분` : ''} ({(staff?.terms_snapshot_at ?? '').slice(0, 10)} 수락). 바뀐 이유는 사장님께 확인해 주세요.</p>
+            : <p className="mt-2 text-[13px] text-sub">{(staff?.terms_snapshot_at ?? '').slice(0, 10)}에 수락한 조건 그대로예요.</p>)}
+          {attendanceStaffId !== staff.id ? <p role="status" className="mt-4 text-[13px] text-sub">근무 시간을 확인하고 있어요.</p>
+            : attendanceError ? <div className="mt-4"><p role="alert" className="text-[13px] text-red-600">{attendanceError}</p><button type="button" onClick={() => setReloadKey(key => key + 1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[13px] font-bold">다시 불러오기</button></div> : <>
           <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-bg p-3 text-center">
-            <div><p className="text-[11px] text-sub">이번 달 근무</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{hoursText(month.minutes)}</p><p className="text-[10px] text-sub">{month.days}일</p></div>
-            <div><p className="text-[11px] text-sub">예상 세전</p><p className="mt-0.5 text-[13px] font-extrabold text-primary">{month.expected === null ? '급여 기준 확인 중' : won(month.expected)}</p><p className="text-[10px] text-sub">근무별 적용 단가 합산</p></div>
-            <div><p className="text-[11px] text-sub">지급 완료 기록</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{won(month.received)}</p><p className="text-[10px] text-sub">실제 입금은 별도 확인</p></div>
+            <div><p className="text-[13px] text-sub">이번 달 근무</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{hoursText(month.minutes)}</p><p className="text-[13px] leading-5 text-sub">{month.days}일</p></div>
+            <div><p className="text-[13px] text-sub">예상 세전</p><p className="mt-0.5 text-[13px] font-extrabold text-primary">{month.expected === null ? '급여 기준 확인 중' : won(month.expected)}</p><p className="text-[13px] leading-5 text-sub">근무별 적용 단가 합산</p></div>
+            <div><p className="text-[13px] text-sub">지급 완료 기록</p><p className="mt-0.5 text-[13px] font-extrabold text-ink">{won(month.received)}</p><p className="text-[13px] leading-5 text-sub">실제 입금은 별도 확인</p></div>
           </div>
           {month.holiday > 0
-            ? <p className="mt-2 text-[11px] leading-4 text-sub">이번 주 기록 {hoursText(month.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(month.holiday)}</b>. 실제 대상과 금액은 계약한 시간·개근 여부를 사장님과 확인해 주세요. 지급액에 자동 합산하지 않아요.</p>
-            : <p className="mt-2 text-[11px] leading-4 text-sub">이번 주 기록 {hoursText(month.weekMinutes)}. 주휴수당은 실제 기록만으로 판단하지 않으며, 계약한 시간과 개근 여부를 사장님과 확인해 주세요.</p>}
-          <p className="mt-2 text-[11px] leading-4 text-sub">근무시간은 출퇴근 시각을 초까지 계산해요. 화면의 시·분으로 뺀 값과 1분 다를 수 있어요.</p>
+            ? <p className="mt-2 text-[13px] leading-5 text-sub">이번 주 기록 {hoursText(month.weekMinutes)} 기준 주휴 참고액 <b className="text-ink">약 {won(month.holiday)}</b>. 실제 대상과 금액은 계약한 시간·개근 여부를 사장님과 확인해 주세요. 지급액에 자동 합산하지 않아요.</p>
+            : <p className="mt-2 text-[13px] leading-5 text-sub">이번 주 기록 {hoursText(month.weekMinutes)}. 주휴수당은 실제 기록만으로 판단하지 않으며, 계약한 시간과 개근 여부를 사장님과 확인해 주세요.</p>}
+          <p className="mt-2 text-[13px] leading-5 text-sub">근무시간은 출퇴근 시각을 초까지 계산해요. 화면의 시·분으로 뺀 값과 1분 다를 수 있어요.</p>
           </>}
         </section>
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
-            <div><p className="text-[11px] font-extrabold text-primary">지급 계좌</p><h2 className="mt-1 text-[18px] font-extrabold text-ink">{bank?.bank_name && bank.account_number_last4 ? `${bank.bank_name} · ****${bank.account_number_last4}` : '계좌를 먼저 등록해 주세요'}</h2></div>
-            {bank && demo === false && <button type="button" onClick={() => setBankOpen((open) => !open)} className="min-h-11 min-w-11 shrink-0 rounded-lg bg-bg px-3 py-2 text-[12px] font-extrabold text-sub">{bankOpen ? '닫기' : '변경'}</button>}
+            <div><p className="text-[13px] font-extrabold text-primary">지급 계좌</p><h2 className="mt-1 text-[18px] font-extrabold text-ink">{bank?.bank_name && bank.account_number_last4 ? `${bank.bank_name} · ****${bank.account_number_last4}` : '계좌를 먼저 등록해 주세요'}</h2></div>
+            {bank && demo === false && <button type="button" onClick={() => setBankOpen((open) => !open)} className="min-h-11 min-w-11 shrink-0 rounded-lg bg-bg px-3 py-2 text-[13px] font-extrabold text-sub">{bankOpen ? '닫기' : '변경'}</button>}
           </div>
           {demo
-            ? <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-ink">시연에서는 시연용 가상 계좌만 써요.</b> 시연 계정은 여러 사람이 같이 써서 계좌를 저장하거나 바꿀 수 없어요. 내 계좌는 시연을 끝내고 내 계정으로 등록해 주세요.</p>
-            : <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[11px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>}
+            ? <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[13px] leading-5 text-sub"><b className="text-ink">시연에서는 시연용 가상 계좌만 써요.</b> 시연 계정은 여러 사람이 같이 써서 계좌를 저장하거나 바꿀 수 없어요. 내 계좌는 시연을 끝내고 내 계정으로 등록해 주세요.</p>
+            : <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-[13px] leading-5 text-sub"><b className="text-primary">등록과 전달은 달라요.</b> 저장한 계좌는 내가 전달한 근무지의 지급 담당자만 볼 수 있어요. 근무 시작 전에 전달해 두면 지급이 늦어지지 않아요.</p>}
 
           {bankOpen && demo === false && <div className="mt-3 rounded-xl bg-bg p-3"><BankAccount compact onNext={(value) => void saveBank(value)} submitting={bankSaving} submitError={bankError} /></div>}
 
           {bank && !bankOpen && (currentShare
-            ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-[13px] font-extrabold text-emerald-700">{facility?.name}에 전달됨 ✓</p><p className="mt-1 text-[11px] leading-4 text-emerald-700/80">이 근무지의 지급 권한이 있는 담당자만 계좌를 확인할 수 있어요.</p></div>
-            : <>{reshareNeeded && <p role="status" className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-700">계좌를 바꿨어요. 새 계좌는 아직 {facility?.name}에 전달되지 않았어요. 아래 버튼으로 다시 전달해 주세요.</p>}<button type="button" onClick={() => void shareBank()} disabled={sharing} className={`${reshareNeeded ? 'mt-2' : 'mt-4'} h-12 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-60`}>{sharing ? '안전하게 전달 중...' : `${facility?.name}에 계좌 전달`}</button></>)}
-          {shareError && <p role="alert" className="mt-2 text-[12px] font-bold text-red-600">{shareError}</p>}
+            ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-[13px] font-extrabold text-emerald-700">{facility?.name}에 전달됨 ✓</p><p className="mt-1 text-[13px] leading-5 text-emerald-700/80">이 근무지의 지급 권한이 있는 담당자만 계좌를 확인할 수 있어요.</p></div>
+            : <>{reshareNeeded && <p role="status" className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-bold leading-5 text-amber-700">계좌를 바꿨어요. 새 계좌는 아직 {facility?.name}에 전달되지 않았어요. 아래 버튼으로 다시 전달해 주세요.</p>}<button type="button" onClick={() => void shareBank()} disabled={sharing} className={`${reshareNeeded ? 'mt-2' : 'mt-4'} h-12 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-60`}>{sharing ? '안전하게 전달 중...' : `${facility?.name}에 계좌 전달`}</button></>)}
+          {shareError && <p role="alert" className="mt-2 text-[13px] font-bold text-red-600">{shareError}</p>}
         </section>
 
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-[18px] font-extrabold text-ink">내 근태</h2>
-          <p className="mt-1 text-[12px] text-sub">{facility?.name}에서 기록된 출퇴근만 보여요.</p>
+          <p className="mt-1 text-[13px] text-sub">{facility?.name}에서 기록된 출퇴근만 보여요.</p>
           <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} includeShiftAttendance={false} staffSourceLabel="초대 근무" /></div>
-          <p className="mt-3 text-[11px] leading-5 text-sub">수정이 필요한 기록은 대화 탭에서 사장님께 요청해 주세요.</p>
+          <p className="mt-3 text-[13px] leading-5 text-sub">수정이 필요한 기록은 대화 탭에서 사장님께 요청해 주세요.</p>
         </section>
 
         <GigArchive

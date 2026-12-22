@@ -41,13 +41,13 @@ export function DemoSharePanel() {
 
   return (
     <div className="mt-3 border-t border-line pt-3">
-      <p className="text-[12px] leading-5 text-sub">같이 볼 사람에게 보내거나 다른 기기에서 열어요.</p>
+      <p className="text-[13px] leading-5 text-sub">같이 볼 사람에게 보내거나 다른 기기에서 열어요.</p>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={() => void share()} className="min-h-11 flex-1 rounded-xl bg-bg px-2 text-[12px] font-bold text-sub">선택한 시연 공유</button>
-        <button type="button" aria-expanded={qrOpen} onClick={() => setQrOpen(!qrOpen)} className="min-h-11 flex-1 rounded-xl bg-bg px-2 text-[12px] font-bold text-sub">{qrOpen ? 'QR 닫기' : '다른 기기에서 보기 · QR'}</button>
+        <button type="button" onClick={() => void share()} className="min-h-11 flex-1 rounded-xl bg-bg px-2 text-[13px] font-bold text-sub">선택한 시연 공유</button>
+        <button type="button" aria-expanded={qrOpen} onClick={() => setQrOpen(!qrOpen)} className="min-h-11 flex-1 rounded-xl bg-bg px-2 text-[13px] font-bold text-sub">{qrOpen ? 'QR 닫기' : '다른 기기에서 보기 · QR'}</button>
       </div>
-      {qrOpen && <div className="mt-3 flex flex-col items-center"><canvas ref={canvas} aria-label="선택한 시연 링크 QR" /><label className="w-full text-[11px] text-sub">공유 주소<input readOnly value={url} onFocus={(event) => event.target.select()} className="mt-1 w-full rounded-lg border border-line p-2 text-[12px]" /></label></div>}
-      <p role="status" className="mt-2 text-[12px] text-primary">{message}</p>
+      {qrOpen && <div className="mt-3 flex flex-col items-center"><canvas ref={canvas} aria-label="선택한 시연 링크 QR" /><label className="w-full text-[13px] text-sub">공유 주소<input readOnly value={url} onFocus={(event) => event.target.select()} className="mt-1 w-full rounded-lg border border-line p-2 text-[13px]" /></label></div>}
+      <p role="status" className="mt-2 text-[13px] text-primary">{message}</p>
     </div>
   );
 }

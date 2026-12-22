@@ -48,17 +48,17 @@ export function GigPayConfirmCard({ read, staffIds, facilityNameOf }: { read: Wo
   return <section aria-label="입금 확인" className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
     {first && <>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="text-[12px] font-extrabold text-primary">입금 확인</p><p className="mt-1 break-words text-[15px] font-extrabold text-ink">{facilityNameOf(first.staff_id) || '근무지'} · {md(first.period_start)}{first.period_end !== first.period_start ? `–${md(first.period_end)}` : ''} 근무</p></div>
+        <div className="min-w-0"><p className="text-[13px] font-extrabold text-primary">입금 확인</p><p className="mt-1 break-words text-[15px] font-extrabold text-ink">{facilityNameOf(first.staff_id) || '근무지'} · {md(first.period_start)}{first.period_end !== first.period_start ? `–${md(first.period_end)}` : ''} 근무</p></div>
         <p className="shrink-0 text-[18px] font-extrabold text-ink">{won(amount)}</p>
       </div>
-      <p className="mt-1 text-[12px] leading-5 text-sub">사장님이 보냈다고 알려 왔어요. 계좌를 확인하고 눌러 주세요.</p>
+      <p className="mt-1 text-[13px] leading-5 text-sub">사장님이 보냈다고 알려 왔어요. 계좌를 확인하고 눌러 주세요.</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" disabled={busy} onClick={() => void confirm(first, false)} className="h-11 rounded-xl border border-line text-[13px] font-bold text-sub disabled:opacity-50">아직 안 들어왔어요</button>
         <button type="button" disabled={busy} onClick={() => void confirm(first, true)} className="h-11 rounded-xl bg-primary text-[13px] font-extrabold text-white disabled:opacity-50">입금 확인했어요</button>
       </div>
-      <Link href="/gig/settlement" className="mt-2 flex min-h-11 items-center text-[12px] font-bold text-primary">{rows.length > 1 ? `확인할 지급 ${rows.length - 1}건 더 · 명세 보기 →` : '명세 보기 →'}</Link>
+      <Link href="/gig/settlement" className="mt-2 flex min-h-11 items-center text-[13px] font-bold text-primary">{rows.length > 1 ? `확인할 지급 ${rows.length - 1}건 더 · 명세 보기 →` : '명세 보기 →'}</Link>
     </>}
     {done && <p role="status" className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-[13px] font-bold text-emerald-700">{done}</p>}
-    {error && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600">{error}</p>}
+    {error && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-bold text-red-600">{error}</p>}
   </section>;
 }

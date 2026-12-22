@@ -41,7 +41,7 @@ export function GigReturnCard({ row, reload }: { row: GigReturn; reload: () => v
   }
   const done = status === 'done';
   return <article className="mt-3 rounded-2xl bg-white p-4 shadow-sm [overflow-wrap:anywhere]">
-    <p className="text-[12px] font-bold text-primary">다시 함께하는 근무 · {t.site}</p>
+    <p className="text-[13px] font-bold text-primary">다시 함께하는 근무 · {t.site}</p>
     <h3 className="mt-1 text-[18px] font-extrabold text-ink">{t.title}</h3>
     <p className="mt-2 text-[14px] font-bold text-ink">{when}</p>
     <p className="mt-1 text-[14px] text-sub">{pay}</p>
@@ -61,8 +61,8 @@ export function GigReturnCard({ row, reload }: { row: GigReturn; reload: () => v
     </div>
     {done && !row.overlaps && <div className="mt-2">
       <button type="button" onClick={downloadCalendar} className="min-h-11 w-full rounded-xl bg-primary/5 px-3 text-[14px] font-bold text-primary">달력 파일 받기 · 30분 전 알림</button>
-      <p className="mt-2 text-xs leading-5 text-sub">달력에서 저장하고 알림을 허용해야 해요. 일정이 바뀌면 달력도 직접 고쳐 주세요.</p>
-      {calendarNote && <p role="status" className="mt-2 text-xs font-bold text-sub">{calendarNote}</p>}
+      <p className="mt-2 text-[13px] leading-5 text-sub">달력에서 저장하고 알림을 허용해야 해요. 일정이 바뀌면 달력도 직접 고쳐 주세요.</p>
+      {calendarNote && <p role="status" className="mt-2 text-[13px] font-bold text-sub">{calendarNote}</p>}
     </div>}
   </article>;
 }

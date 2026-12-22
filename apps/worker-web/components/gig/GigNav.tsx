@@ -30,7 +30,7 @@ export function GigNav() {
             className={`flex min-h-[var(--bottom-nav-height)] min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 ${active ? 'text-primary' : 'text-tertiary'}`}
           >
             <span className={`flex h-6 w-12 items-center justify-center rounded-full ${active ? 'bg-primary/10' : ''}`}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[tab.icon as keyof typeof ICONS]}</svg></span>
-            <span className="text-[12px] leading-4 font-semibold whitespace-nowrap">{tab.label}</span>
+            <span className="text-[13px] leading-5 font-semibold whitespace-nowrap">{tab.label}</span>
           </Link>
         );
       })}

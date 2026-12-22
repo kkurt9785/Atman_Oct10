@@ -89,7 +89,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
   const copyBlock = <div className="mt-3 rounded-2xl bg-bg p-3">
     <p className="select-all break-all text-center text-[0.8125rem] font-bold text-ink">{pageUrl.replace(/^https?:\/\//, '')}</p>
     <button type="button" onClick={() => void copy()} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl bg-white text-[0.8125rem] font-extrabold text-primary">주소 복사</button>
-    {copied && <p role="status" className="mt-2 text-center text-[0.75rem] leading-5 text-sub">{copied}</p>}
+    {copied && <p role="status" className="mt-2 text-center text-[0.8125rem] leading-5 text-sub">{copied}</p>}
   </div>;
 
   const afterInstall = dental
@@ -105,7 +105,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
       <p className="text-[1.0625rem] font-extrabold leading-7 text-ink">{info.ios ? '사파리에서 이어서 설치해요' : '브라우저에서 이어서 설치해요'}</p>
       <p className="mt-1 text-[0.875rem] leading-6 text-sub">카카오톡 안에서는 앱을 설치할 수 없어요. 열린 {info.ios ? '사파리' : '브라우저'} 화면에서 이어서 설치해 주세요.</p>
       <button type="button" onClick={() => openInExternalBrowser(pageUrl)} className={`mt-4 ${primaryButton}`}>{info.ios ? '사파리로 열기' : '브라우저로 열기'}</button>
-      <p className="mt-3 text-[0.75rem] leading-5 text-sub">그래도 안 열리면 카카오톡 화면의 ⋯ 메뉴에서 <b className="text-ink">다른 브라우저로 열기</b>를 눌러 주세요.</p>
+      <p className="mt-3 text-[0.8125rem] leading-5 text-sub">그래도 안 열리면 카카오톡 화면의 ⋯ 메뉴에서 <b className="text-ink">다른 브라우저로 열기</b>를 눌러 주세요.</p>
       {copyBlock}
     </>;
 
@@ -125,14 +125,14 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
       <button type="button" disabled={install.busy} onClick={() => void install.install()} className={`mt-3 ${primaryButton}`}>{install.busy ? '설치 창 여는 중…' : '관리자 앱 설치하기'}</button>
       {/* 읽던 사람 발밑에서 단계가 사라지지 않게 — 접어서 남긴다 */}
       {steps && <details className="mt-3 rounded-2xl bg-bg px-3 py-2"><summary className="min-h-11 cursor-pointer list-none text-[0.8125rem] font-bold text-sub [&::-webkit-details-marker]:hidden">메뉴로 직접 설치하기 ▾</summary><InstallSteps steps={steps} className="mt-2" /></details>}
-      {install.error && <p role="alert" className="mt-3 text-[0.75rem] font-bold text-warn">{install.error}</p>}
+      {install.error && <p role="alert" className="mt-3 text-[0.8125rem] font-bold text-warn">{install.error}</p>}
     </>;
 
     if (info.android) return <>
       <p className="text-[1.0625rem] font-extrabold leading-7 text-ink">버튼 세 번이면 설치돼요</p>
       {install.dismissed && <p role="status" className="mt-3 rounded-xl bg-bg px-3 py-2 text-[0.8125rem] leading-5 text-sub">설치 창을 닫았어요. 아래 메뉴 순서로도 설치할 수 있어요.</p>}
       {steps && <><InstallSteps steps={steps} className="mt-3" /><InstallGallery steps={steps} className="mt-3" /></>}
-      {install.error && <p role="alert" className="mt-3 text-[0.75rem] font-bold text-warn">{install.error}</p>}
+      {install.error && <p role="alert" className="mt-3 text-[0.8125rem] font-bold text-warn">{install.error}</p>}
       {afterInstall}
     </>;
 
@@ -163,7 +163,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
 
   const demoEntry = <>
     <a href={tryHref} className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl border border-line text-[0.875rem] font-bold text-primary active:bg-bg">{info && (standalone || install.installed) ? '바로 눌러 보기 →' : '설치 없이 바로 눌러 보기 →'}</a>
-    <p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">{dental ? '이 치과 전용 시연이에요. 직원·근태·대화는 모두 예시 데이터예요.' : '공용 시연 계정이에요. 실제 개인정보는 입력하지 마세요.'}</p>
+    <p className="mt-2 text-center text-[0.8125rem] leading-5 text-sub">{dental ? '이 치과 전용 시연이에요. 직원·근태·대화는 모두 예시 데이터예요.' : '공용 시연 계정이에요. 실제 개인정보는 입력하지 마세요.'}</p>
   </>;
 
   return (
@@ -188,8 +188,8 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
               이 브라우저에서는 영상을 재생할 수 없어요.
             </video>
           </div>
-          <p className="mt-1.5 text-center text-[0.75rem] text-tertiary">{content.videoLabel} · 소리를 켜면 더 쉬워요</p>
-          {kind === 'gigworker' && <p className="mt-1 text-center text-[0.75rem] text-tertiary">사장님 화면 영상은 준비 중이에요</p>}
+          <p className="mt-1.5 text-center text-[0.8125rem] text-tertiary">{content.videoLabel} · 소리를 켜면 더 쉬워요</p>
+          {kind === 'gigworker' && <p className="mt-1 text-center text-[0.8125rem] text-tertiary">사장님 화면 영상은 준비 중이에요</p>}
         </section>
 
         <section className="mt-6" aria-labelledby="demo-install-title">
@@ -206,7 +206,7 @@ export function DemoLanding({ kind, demoKey }: { kind: DemoKind; demoKey?: strin
 }
 
 function Num({ n }: { n: number }) {
-  return <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[0.75rem] font-extrabold text-white">{n}</span>;
+  return <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[0.8125rem] font-extrabold text-white">{n}</span>;
 }
 
 function Done({ title, text }: { title: string; text: string }) {

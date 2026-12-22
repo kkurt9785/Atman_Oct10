@@ -16,8 +16,8 @@ export function PayoutDetail({ statement, right }: { statement: PayoutStatement;
   return <div className="py-3">
     <div className="flex items-center justify-between gap-3">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={detailId} className="min-h-[44px] min-w-0 flex-1 text-left active:opacity-70">
-        <p className="text-[1.125rem] font-extrabold text-ink">{won(s.netAmount)} <span className="text-[0.75rem] font-bold text-sub">{open ? '명세 접기' : '명세 보기'} <span aria-hidden="true">{open ? '⌃' : '⌄'}</span></span></p>
-        <p className="mt-0.5 text-[0.75rem] text-sub">{periodText(s.periodStart, s.periodEnd)} · {s.workedDays}일 · {hoursText(s.workedMinutes)}</p>
+        <p className="text-[1.125rem] font-extrabold text-ink">{won(s.netAmount)} <span className="text-[0.8125rem] font-bold text-sub">{open ? '명세 접기' : '명세 보기'} <span aria-hidden="true">{open ? '⌃' : '⌄'}</span></span></p>
+        <p className="mt-0.5 text-[0.8125rem] text-sub">{periodText(s.periodStart, s.periodEnd)} · {s.workedDays}일 · {hoursText(s.workedMinutes)}</p>
       </button>
     </div>
     {right && <div className="mt-2 flex flex-wrap items-center gap-2">{right}</div>}
@@ -30,7 +30,7 @@ export function PayoutDetail({ statement, right }: { statement: PayoutStatement;
         <div className="flex justify-between gap-3 py-1.5"><dt className="text-sub">{s.status === 'paid' ? '지급일' : '지급 예정일'}</dt><dd className="font-bold">{(s.status === 'paid' ? payoutDateKST(s.paidAt, s.payAt) : (s.payAt ?? '').slice(0, 10)) || '-'}</dd></div>
       </dl>
       <button type="button" onClick={() => void share()} className="mt-3 h-11 w-full rounded-xl border border-primary/30 bg-white text-[0.8125rem] font-extrabold text-primary active:opacity-80">명세 공유 · 복사</button>
-      {notice && <p role="status" className="mt-2 text-center text-[0.75rem] font-bold text-sub">{notice}</p>}
+      {notice && <p role="status" className="mt-2 text-center text-[0.8125rem] font-bold text-sub">{notice}</p>}
     </div>}
   </div>;
 }

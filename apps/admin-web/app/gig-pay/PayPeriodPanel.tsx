@@ -79,7 +79,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
   return <section aria-labelledby="pay-period-title" className="mt-4 rounded-2xl bg-white p-4 shadow-card">
     <div className="flex items-baseline justify-between gap-2">
       <h2 id="pay-period-title" className="text-[0.9375rem] font-extrabold text-ink">정산 기간</h2>
-      <span className="text-[0.75rem] font-bold text-primary">{untilLabel(until, today)}까지 끝난 근무</span>
+      <span className="text-[0.8125rem] font-bold text-primary">{untilLabel(until, today)}까지 끝난 근무</span>
     </div>
     <nav aria-label="정산 기간 끝" className="mt-3 flex flex-wrap gap-2">
       {chips.map((chip) => <Link key={chip.until} href={href(chip.until)} aria-current={chip.until === until ? 'page' : undefined}
@@ -88,25 +88,25 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
     </nav>
     <form action="/gig-pay" method="get" className="mt-2 flex items-end gap-2">
       {Object.entries(keep).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-      <label className="min-w-0 flex-1 text-[0.6875rem] font-bold text-sub">날짜 직접 고르기
+      <label className="min-w-0 flex-1 text-[0.8125rem] font-bold text-sub">날짜 직접 고르기
         <input key={until} type="date" name="until" defaultValue={until} min="2020-01-01" max={today} className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem] text-ink" />
       </label>
       <button className="h-11 shrink-0 rounded-xl bg-bg px-4 text-[0.8125rem] font-bold text-ink">적용</button>
     </form>
-    <p className="mt-2 text-[0.75rem] leading-5 text-sub">{until < today ? `${untilLabel(until, today)}까지 끝난 근무만 묶어요. 그 뒤 근무는 다음 지급에 그대로 남아요.` : '오늘까지 퇴근·승인이 끝난 근무를 묶어요. 금요일에 지난주분만 주려면 "지난주까지"를 고르세요.'}</p>
-    {openNames.length > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.75rem] font-bold leading-5 text-amber-800">
+    <p className="mt-2 text-[0.8125rem] leading-5 text-sub">{until < today ? `${untilLabel(until, today)}까지 끝난 근무만 묶어요. 그 뒤 근무는 다음 지급에 그대로 남아요.` : '오늘까지 퇴근·승인이 끝난 근무를 묶어요. 금요일에 지난주분만 주려면 "지난주까지"를 고르세요.'}</p>
+    {openNames.length > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[0.8125rem] font-bold leading-5 text-amber-800">
       아직 퇴근 전인 근무가 있어요 · {openNames.slice(0, 3).join(', ')}{openNames.length > 3 ? ` 외 ${openNames.length - 3}명` : ''}. 그 근무는 이번 지급에 들어가지 않아요.
     </p>}
 
     {showPicker && <div className="mt-4 border-t border-line pt-4" aria-busy={pending}>
       <h3 className="text-[0.875rem] font-extrabold text-ink">한 번에 지급 기록 · {items.length}명 중 {rows.length}명 선택</h3>
       <fieldset disabled={pending} className="min-w-0">
-        <div className="flex gap-4 text-xs font-bold text-primary">
+        <div className="flex gap-4 text-[0.8125rem] font-bold text-primary">
           {items.length <= MAX_GIG_BATCH && <button type="button" className="min-h-11 disabled:text-sub" disabled={allSelected} onClick={() => choose(new Set(items.map(item => item.staffId)))}>전체 선택</button>}
           <button type="button" className="min-h-11 disabled:text-sub" disabled={selected.size === 0} onClick={() => choose(new Set())}>선택 해제</button>
         </div>
-        <p className="text-xs leading-5 text-sub">같은 공제 기준인 근무자만 골라요. 선택을 바꾸면 공제와 메모가 초기화돼요.</p>
-        <ul className="mt-2 divide-y divide-line rounded-xl bg-bg px-3 text-[0.75rem]">
+        <p className="text-[0.8125rem] leading-5 text-sub">같은 공제 기준인 근무자만 골라요. 선택을 바꾸면 공제와 메모가 초기화돼요.</p>
+        <ul className="mt-2 divide-y divide-line rounded-xl bg-bg px-3 text-[0.8125rem]">
           {items.map(item => <li key={item.staffId}>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 py-2">
               <input type="checkbox" checked={selected.has(item.staffId)} className="h-4 w-4 shrink-0 accent-primary"
@@ -120,23 +120,23 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
             </label>
           </li>)}
         </ul>
-        {ambiguous && <p role="alert" className="mt-2 text-xs font-bold text-amber-800">같은 이름이 있어요. 동명이인은 모두 선택에서 빼고, 아래 근무자별 지급에서 계좌를 확인해 주세요.</p>}
-        {!bulkReady && !ambiguous && <p role="status" className="mt-2 text-xs font-bold text-amber-800">한 번에 1~{MAX_GIG_BATCH}명을 골라 주세요. 금액이 달라졌다면 다시 확인해 주세요.</p>}
+        {ambiguous && <p role="alert" className="mt-2 text-[0.8125rem] font-bold text-amber-800">같은 이름이 있어요. 동명이인은 모두 선택에서 빼고, 아래 근무자별 지급에서 계좌를 확인해 주세요.</p>}
+        {!bulkReady && !ambiguous && <p role="status" className="mt-2 text-[0.8125rem] font-bold text-amber-800">한 번에 1~{MAX_GIG_BATCH}명을 골라 주세요. 금액이 달라졌다면 다시 확인해 주세요.</p>}
         {excluded.length > 0 && <details className="mt-2 rounded-xl border border-line px-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[0.75rem] font-bold text-sub">지급 조건 확인이 필요한 근무자 {excluded.length}명<span aria-hidden>›</span></summary>
-          <ul className="pb-2 text-[0.75rem] leading-5 text-sub">{excluded.map((row, index) => <li key={index}>{row.name} · {row.reason}</li>)}</ul>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[0.8125rem] font-bold text-sub">지급 조건 확인이 필요한 근무자 {excluded.length}명<span aria-hidden>›</span></summary>
+          <ul className="pb-2 text-[0.8125rem] leading-5 text-sub">{excluded.map((row, index) => <li key={index}>{row.name} · {row.reason}</li>)}</ul>
         </details>}
-        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-[0.75rem] font-bold text-ink">
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-[0.8125rem] font-bold text-ink">
           <input type="checkbox" checked={withhold} disabled={!bulkReady} onChange={(event) => { setMode('idle'); setWithhold(event.target.checked); }} className="h-4 w-4 accent-primary" />
           선택한 근무자에게만 3.3% 적용
         </label>
-        <p className="mt-1 text-[0.6875rem] leading-4 text-sub">선택한 근무자가 모두 프리랜서 계약일 때만 켜 주세요.</p>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-sub">선택한 근무자가 모두 프리랜서 계약일 때만 켜 주세요.</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div><p className="text-[0.6875rem] text-sub">세전 합계</p><p className="text-[0.8125rem] font-bold text-ink">{won(gross)}</p></div>
-          <div><p className="text-[0.6875rem] text-sub">공제</p><p className="text-[0.8125rem] font-bold text-red-600">−{won(deducted)}</p></div>
-          <div><p className="text-[0.6875rem] text-sub">실지급 합계</p><p className="text-[0.9375rem] font-extrabold text-primary">{won(net)}</p></div>
+          <div><p className="text-[0.8125rem] text-sub">세전 합계</p><p className="text-[0.8125rem] font-bold text-ink">{won(gross)}</p></div>
+          <div><p className="text-[0.8125rem] text-sub">공제</p><p className="text-[0.8125rem] font-bold text-red-600">−{won(deducted)}</p></div>
+          <div><p className="text-[0.8125rem] text-sub">실지급 합계</p><p className="text-[0.9375rem] font-extrabold text-primary">{won(net)}</p></div>
         </div>
-        <p className="mt-2 text-[0.75rem] leading-5 text-sub">앱에서 송금하지 않아요. 선택한 근무자마다 지급 기록이 한 건씩 생기고, 근무자 앱에 알림이 가요.</p>
+        <p className="mt-2 text-[0.8125rem] leading-5 text-sub">앱에서 송금하지 않아요. 선택한 근무자마다 지급 기록이 한 건씩 생기고, 근무자 앱에 알림이 가요.</p>
 
         {bulkReady && mode === 'idle' && <div className="mt-2 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setMode('confirm')} className="min-h-14 rounded-xl bg-primary px-3 py-2 text-[0.8125rem] font-extrabold leading-5 text-white">{rows.length}명 이체 완료 기록<span className="block">{won(net)}</span></button>
@@ -144,34 +144,34 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
         </div>}
         {mode === 'confirm' && <div className="mt-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
           <p className="text-[0.8125rem] font-bold leading-5 text-ink">{rows.length}명에게 실지급 {won(net)}을 모두 이체했나요?</p>
-          <p className="mt-1 break-words text-xs text-ink">{rows.map(row => row.name).join(', ')} · {withhold ? '3.3% 적용' : '공제 없음'}</p>
-          <p className="mt-1 text-[0.6875rem] leading-4 text-sub">이체를 마친 뒤에만 기록해 주세요. 완료 기록은 되돌릴 수 없어요.</p>
+          <p className="mt-1 break-words text-[0.8125rem] text-ink">{rows.map(row => row.name).join(', ')} · {withhold ? '3.3% 적용' : '공제 없음'}</p>
+          <p className="mt-1 text-[0.8125rem] leading-5 text-sub">이체를 마친 뒤에만 기록해 주세요. 완료 기록은 되돌릴 수 없어요.</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setMode('idle')} className="h-11 rounded-xl bg-white text-[0.75rem] font-bold text-sub">아직이에요</button>
-            <button type="button" onClick={() => submit('now')} className="h-11 rounded-xl bg-primary text-[0.75rem] font-extrabold text-white">{pending ? '기록 중...' : `네, ${rows.length}명 기록`}</button>
+            <button type="button" onClick={() => setMode('idle')} className="h-11 rounded-xl bg-white text-[0.8125rem] font-bold text-sub">아직이에요</button>
+            <button type="button" onClick={() => submit('now')} className="h-11 rounded-xl bg-primary text-[0.8125rem] font-extrabold text-white">{pending ? '기록 중...' : `네, ${rows.length}명 기록`}</button>
           </div>
         </div>}
         {mode === 'later' && <div className="mt-2 rounded-xl bg-bg p-3">
-          <label className="block text-[0.6875rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={today} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
-          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[0.6875rem] font-bold">
+          <label className="block text-[0.8125rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={today} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
+          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[0.8125rem] font-bold">
             {([['내일', 1], ['7일 뒤', 7], ['2주 뒤', 14]] as const).map(([label, days]) => <button key={label} type="button" onClick={() => setPayAt(addDays(today, days))} className="h-11 rounded-lg bg-white text-sub">{label}</button>)}
           </div>
-          <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={80} aria-label="일괄 지급 메모 (선택)" placeholder="메모 (선택) · 예: 10월 마지막 주 정산" className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.75rem]" />
+          <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={80} aria-label="일괄 지급 메모 (선택)" placeholder="메모 (선택) · 예: 10월 마지막 주 정산" className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" />
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setMode('idle')} className="h-11 rounded-xl bg-white text-[0.75rem] font-bold text-sub">취소</button>
-            <button type="button" onClick={() => submit('later')} className="h-11 rounded-xl bg-ink text-[0.75rem] font-extrabold text-white">{pending ? '기록 중...' : `${rows.length}명 지급 예정으로 기록`}</button>
+            <button type="button" onClick={() => setMode('idle')} className="h-11 rounded-xl bg-white text-[0.8125rem] font-bold text-sub">취소</button>
+            <button type="button" onClick={() => submit('later')} className="h-11 rounded-xl bg-ink text-[0.8125rem] font-extrabold text-white">{pending ? '기록 중...' : `${rows.length}명 지급 예정으로 기록`}</button>
           </div>
         </div>}
       </fieldset>
-      {pending && <p role="status" className="mt-2 text-[0.75rem] font-bold text-sub">{rows.length}명 지급 기록을 저장 중이에요. 잠시만 기다려 주세요.</p>}
-      {error && <p role="alert" className="mt-2 text-[0.75rem] font-bold text-red-600">{error}</p>}
+      {pending && <p role="status" className="mt-2 text-[0.8125rem] font-bold text-sub">{rows.length}명 지급 기록을 저장 중이에요. 잠시만 기다려 주세요.</p>}
+      {error && <p role="alert" className="mt-2 text-[0.8125rem] font-bold text-red-600">{error}</p>}
     </div>}
 
     {outcome && <div className="mt-3 rounded-xl border border-line p-3" aria-live="polite">
-      {done.length > 0 && <p role="status" className="text-[0.75rem] font-bold text-emerald-700">
+      {done.length > 0 && <p role="status" className="text-[0.8125rem] font-bold text-emerald-700">
         {done.length}명 {outcome.mode === 'now' ? '이체 완료로' : `${outcome.payAt} 지급 예정으로`} 기록했어요 · 실지급 {won(done.reduce((sum, row) => sum + (row.net ?? 0), 0))}
       </p>}
-      {failed.length > 0 && <div role="alert" className="mt-1 text-[0.75rem] leading-5 text-red-600">
+      {failed.length > 0 && <div role="alert" className="mt-1 text-[0.8125rem] leading-5 text-red-600">
         <p className="font-bold">{failed.length}명은 기록하지 못했어요. 근무자별 칸에서 다시 확인해 주세요.</p>
         <ul>{failed.map((row) => <li key={row.staffId}>{row.name} · {row.error}</li>)}</ul>
       </div>}

@@ -56,7 +56,7 @@ const GIG_VIDEO = (
         이 브라우저에서는 영상을 재생할 수 없어요.
       </video>
     </div>
-    <p className="mt-3 text-center text-[12px] text-tertiary">약 1분 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
+    <p className="mt-3 text-center text-[13px] text-tertiary">약 1분 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
   </>
 );
 
@@ -197,7 +197,7 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
                 이 브라우저에서는 영상을 재생할 수 없어요.
               </video>
             </div>
-            <p className="mt-3 text-center text-[12px] text-tertiary">약 1분 37초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
+            <p className="mt-3 text-center text-[13px] text-tertiary">약 1분 37초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
           </>}
           worker={<>
             <p className="text-[13px] font-bold text-primary">병원·약국 근무자 · 참고 영상</p>
@@ -222,12 +222,12 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
                 이 브라우저에서는 영상을 재생할 수 없어요.
               </video>
             </div>
-            <p className="mt-3 text-center text-[12px] text-tertiary">약 1분 25초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
+            <p className="mt-3 text-center text-[13px] text-tertiary">약 1분 25초 · 소리와 함께 보시면 흐름을 더 쉽게 이해할 수 있어요.</p>
           </>}
           workerGig={GIG_VIDEO}
         />
         <div className="mt-5 rounded-card bg-white p-5 shadow-card">
-          <p className="text-[12px] font-extrabold text-primary">시연이 마음에 드셨나요?</p>
+          <p className="text-[13px] font-extrabold text-primary">시연이 마음에 드셨나요?</p>
           <h3 className="mt-1 text-[18px] font-extrabold text-ink">선택한 화면으로 이어서 확인하세요</h3>
           <SelectedDemoActions />
           <DemoSharePanel />
@@ -331,7 +331,7 @@ export default async function IntroPage({ searchParams }: { searchParams: IntroS
 
       <footer className="px-6 pb-12 pt-2">
         <BusinessInfo className="text-[12px] leading-5 text-sub [word-break:keep-all]" />
-        <p className="mt-2 text-[11px] leading-5 text-tertiary">
+        <p className="mt-2 text-[12px] leading-5 text-tertiary">
           잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공해요. 특정 구인자와 구직자를
           직접 연결하거나 특정 상대를 권하지 않으며, 채용 성사에 따른 수수료를 받지 않아요.
         </p>

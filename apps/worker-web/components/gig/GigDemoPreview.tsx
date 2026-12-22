@@ -17,13 +17,13 @@ export function GigDemoPreview({ today, tab = 'today' }: { today?: string; tab?:
   return <details aria-label="시연 예시" className="group mt-3 rounded-2xl bg-white p-4 text-left shadow-sm">
     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-[14px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
       <span>{summaryTitle}</span>
-      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-extrabold text-primary">시연 예시 ▾</span>
+      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-extrabold text-primary">시연 예시 ▾</span>
     </summary>
     <div className="mt-3 hidden group-open:block">
-      <p className="rounded-xl bg-bg px-3 py-2 text-[12px] font-bold leading-normal text-primary">시연 예시 · 초대를 수락하면 이렇게 보여요. 이 예시는 저장되거나 사업장에 보내지지 않아요.</p>
+      <p className="rounded-xl bg-bg px-3 py-2 text-[13px] font-bold leading-normal text-primary">시연 예시 · 초대를 수락하면 이렇게 보여요. 이 예시는 저장되거나 사업장에 보내지지 않아요.</p>
       {tab === 'today' ? (
         <article className="mt-3 rounded-2xl border border-line bg-white p-4 [overflow-wrap:anywhere]">
-          <p className="text-[12px] font-bold text-primary">다시 함께하는 근무 · {reply.site}</p>
+          <p className="text-[13px] font-bold text-primary">다시 함께하는 근무 · {reply.site}</p>
           <h3 className="mt-1 text-[18px] font-extrabold text-ink">{reply.title}</h3>
           <p className="mt-2 text-[14px] font-bold text-ink">{when}</p>
           <p className="mt-1 text-[14px] text-sub">{pay}</p>
