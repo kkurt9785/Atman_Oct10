@@ -78,42 +78,42 @@ function RewardsContent(){
   return <main className="min-h-screen bg-bg pb-28">
     <header className="bg-white px-5 pb-6 pt-4">
       <BackButton href="/settings" label="내 정보" />
-      <p className="text-[12px] font-bold text-primary">가입보다 실제 활동을 응원해요</p>
+      <p className="text-[13px] font-bold text-primary">가입보다 실제 활동을 응원해요</p>
       <h1 className="mt-1 text-[26px] font-extrabold text-ink">잇닿 리워드</h1>
       <p className="mt-2 text-[13px] leading-5 text-sub">임금과 별개인 가입 혜택이에요. 첫 근무 리워드는 사업장이 근무 기록을 확정한 뒤 7일 안에 확인해요.</p>
     </header>
 
-    {notice&&<p role="alert" className="mx-5 mt-4 rounded-xl bg-amber-50 p-3 text-[12px] font-bold text-amber-700">{notice}</p>}
-    {!data.eligible&&<div className="mx-5 mt-4 rounded-2xl border border-line bg-white p-4"><p className="text-[13px] font-bold text-ink">{data.isDemo?'시연 계정에서는 진행 화면만 보여드려요':'신규 가입 혜택 대상이 아니에요'}</p><p className="mt-1 text-[12px] text-sub">친구 초대는 가능하며 실제 지급 조건은 캠페인 안내를 기준으로 해요.</p></div>}
+    {notice&&<p role="alert" className="mx-5 mt-4 rounded-xl bg-amber-50 p-3 text-[13px] font-bold text-amber-700">{notice}</p>}
+    {!data.eligible&&<div className="mx-5 mt-4 rounded-2xl border border-line bg-white p-4"><p className="text-[13px] font-bold text-ink">{data.isDemo?'시연 계정에서는 진행 화면만 보여드려요':'신규 가입 혜택 대상이 아니에요'}</p><p className="mt-1 text-[13px] text-sub">친구 초대는 가능하며 실제 지급 조건은 캠페인 안내를 기준으로 해요.</p></div>}
 
     <section className="mx-5 mt-5 rounded-3xl bg-ink p-5 text-white">
-      <p className="text-[12px] font-semibold text-white/60">확정·검토 중 리워드</p>
+      <p className="text-[13px] font-semibold text-white/60">확정·검토 중 리워드</p>
       <p className="mt-1 text-[28px] font-extrabold">{won(qualified)}</p>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-primary" style={{width:`${steps.filter(s=>s.done).length/steps.length*100}%`}}/></div>
-      <p className="mt-2 text-[11px] text-white/60">{steps.filter(s=>s.done).length}/{steps.length}단계 완료</p>
+      <p className="mt-2 text-[13px] text-white/60">{steps.filter(s=>s.done).length}/{steps.length}단계 완료</p>
     </section>
 
     <section className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-sm">
       <h2 className="text-[17px] font-extrabold">첫 근무까지</h2>
       <div className="mt-4 space-y-4">{steps.map((step,index)=><div key={step.label} className="flex gap-3">
-        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold ${step.done?'bg-success text-white':'bg-bg text-tertiary'}`}>{step.done?'✓':index+1}</div>
-        <div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><p className="text-[14px] font-bold">{step.label}</p>{step.reward&&<span className="shrink-0 text-[12px] font-bold text-primary">{step.reward}</span>}</div><p className="mt-0.5 text-[12px] text-sub">{step.description}</p></div>
+        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${step.done?'bg-success text-white':'bg-bg text-tertiary'}`}>{step.done?'✓':index+1}</div>
+        <div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><p className="text-[14px] font-bold">{step.label}</p>{step.reward&&<span className="shrink-0 text-[13px] font-bold text-primary">{step.reward}</span>}</div><p className="mt-0.5 text-[13px] text-sub">{step.description}</p></div>
       </div>)}</div>
       {!data.milestones.profileVerified?<Link href="/settings/profile" className="mt-5 flex h-11 items-center justify-center rounded-xl bg-primary text-[13px] font-extrabold text-white">프로필 완성하기</Link>:!data.milestones.firstApplied?<Link href="/shifts" className="mt-5 flex h-11 items-center justify-center rounded-xl bg-primary text-[13px] font-extrabold text-white">근무 직접 찾아보기</Link>:null}
     </section>
 
     <section className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-sm">
-      <p className="text-[12px] font-bold text-primary">친구도 첫 근무를 완료하면</p>
+      <p className="text-[13px] font-bold text-primary">친구도 첫 근무를 완료하면</p>
       <h2 className="mt-1 text-[19px] font-extrabold">친구 5천원 · 나는 1만원</h2>
-      <p className="mt-2 text-[12px] leading-5 text-sub">친구가 초대 링크로 신규 가입하고 첫 근무를 완료해야 리워드가 확정돼요.</p>
+      <p className="mt-2 text-[13px] leading-5 text-sub">친구가 초대 링크로 신규 가입하고 첫 근무를 완료해야 리워드가 확정돼요.</p>
       <button onClick={share} className="mt-4 h-12 w-full rounded-xl bg-[#FEE500] text-[14px] font-extrabold text-[#191919]">{copied?'초대 링크를 복사했어요':'친구 초대 링크 공유'}</button>
-      <p className="mt-2 text-center text-[11px] text-tertiary">나를 직접 초대했거나 중복 계정이면 대상에서 빠져요.</p>
-      {data.referrals.length>0&&<div className="mt-4 border-t border-line pt-3"><p className="text-[13px] font-bold">초대 현황</p><div className="mt-2 divide-y divide-line">{data.referrals.map(row=><div key={row.id} className="flex justify-between py-2.5 text-[12px]"><span>{row.name}</span><b className={row.status==='first_shift_completed'?'text-success':'text-primary'}>{REFERRAL_STATUS[row.status]??row.status}</b></div>)}</div></div>}
+      <p className="mt-2 text-center text-[13px] text-tertiary">나를 직접 초대했거나 중복 계정이면 대상에서 빠져요.</p>
+      {data.referrals.length>0&&<div className="mt-4 border-t border-line pt-3"><p className="text-[13px] font-bold">초대 현황</p><div className="mt-2 divide-y divide-line">{data.referrals.map(row=><div key={row.id} className="flex justify-between py-2.5 text-[13px]"><span>{row.name}</span><b className={row.status==='first_shift_completed'?'text-success':'text-primary'}>{REFERRAL_STATUS[row.status]??row.status}</b></div>)}</div></div>}
     </section>
 
-    {data.rewards.length>0&&<section className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-sm"><h2 className="text-[15px] font-extrabold">리워드 내역</h2><div className="mt-2 divide-y divide-line">{data.rewards.map(row=><div key={row.id} className="flex items-center justify-between py-3"><div><p className="text-[13px] font-bold">{row.note}</p><p className="mt-0.5 text-[11px] text-sub">{REWARD_STATUS[row.status]??row.status}</p></div><b className="text-[14px] text-primary">+{won(row.amount)}</b></div>)}</div></section>}
+    {data.rewards.length>0&&<section className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-sm"><h2 className="text-[15px] font-extrabold">리워드 내역</h2><div className="mt-2 divide-y divide-line">{data.rewards.map(row=><div key={row.id} className="flex items-center justify-between py-3"><div><p className="text-[13px] font-bold">{row.note}</p><p className="mt-0.5 text-[13px] text-sub">{REWARD_STATUS[row.status]??row.status}</p></div><b className="text-[14px] text-primary">+{won(row.amount)}</b></div>)}</div></section>}
 
-    <details className="mx-5 mt-5 rounded-2xl border border-line bg-white p-4 text-[12px] text-sub">
+    <details className="mx-5 mt-5 rounded-2xl border border-line bg-white p-4 text-[13px] text-sub">
       <summary className="cursor-pointer font-bold text-ink">지급 조건 확인</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-4 leading-5"><li>신규 가입·휴대전화 등록과 직군별 프로필 확인이 필요해요.</li><li>첫 근무는 정상 퇴근 기록과 사업장의 근무 기록 확정 후 인정돼요.</li><li>취소·노쇼·분쟁 기록은 검토 또는 지급 제외될 수 있어요.</li><li>캠페인 예산 소진 시 사전 안내 후 종료될 수 있어요.</li></ul>
     </details>

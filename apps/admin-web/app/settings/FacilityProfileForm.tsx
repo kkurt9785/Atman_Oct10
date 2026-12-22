@@ -111,12 +111,12 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
             max={10000}
             className="w-full border border-line rounded-xl px-4 py-3 text-[0.9375rem] outline-none focus:border-primary"
           />
-          <p id="employee_count_help" className="mt-1.5 text-[0.6875rem] leading-5 text-tertiary">
+          <p id="employee_count_help" className="mt-1.5 text-[0.8125rem] leading-5 text-tertiary">
             {/* 이 값으로 DB 가 5인 이상(is_5plus)을 정한다 — 아직 입력하지 않은 사업장은 5인 이상으로 본다(H10, 20261222230000) */}
             5인 이상이면 공고 정산에 야간·연장·휴일 가산을 계산해요. 입력 전에는 5인 이상으로 보고 가산해요.
             {isGig?'':' 등록 직원 수와 비교해 부족 인원과 요금제 한도도 계산해요.'}
           </p>
-          <details className="group mt-1.5 rounded-xl bg-bg px-3 py-1 text-[0.6875rem] leading-5 text-sub">
+          <details className="group mt-1.5 rounded-xl bg-bg px-3 py-1 text-[0.8125rem] leading-5 text-sub">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-bold text-sub [&::-webkit-details-marker]:hidden">
               <span>? 상시 근로자 수 산정 기준 보기 (5인 경계 사업장)</span>
               <span aria-hidden="true" className="text-tertiary transition-transform group-open:rotate-180">▾</span>
@@ -165,7 +165,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
           <label className="col-span-2 text-[0.8125rem] text-sub">약국 전산 프로그램<input name="pharmacy_system" defaultValue={profile?.pharmacy_system??''} placeholder="예: 유팜, PM2000" className="mt-1.5 h-12 w-full rounded-xl border border-line px-4"/></label>
           <label className="text-[0.8125rem] text-sub">일평균 처방전 건수<input name="average_daily_prescriptions" type="number" min="0" max="10000" defaultValue={profile?.average_daily_prescriptions??''} placeholder="예: 120건" className="mt-1.5 h-12 w-full rounded-xl border border-line px-3"/></label>
           <label className="text-[0.8125rem] text-sub">인수인계 시간<input name="handover_minutes" type="number" min="0" max="240" step="10" defaultValue={profile?.handover_minutes??''} placeholder="예: 20분" className="mt-1.5 h-12 w-full rounded-xl border border-line px-3"/></label>
-          <p className="col-span-2 rounded-xl bg-bg px-3 py-2 text-[0.6875rem] leading-5 text-sub">최근 평일 기준 실제 일평균 건수를 입력해 주세요. 처방전 건수와 전산 프로그램은 대체약사가 업무 난이도를 판단하는 핵심 정보예요.</p>
+          <p className="col-span-2 rounded-xl bg-bg px-3 py-2 text-[0.8125rem] leading-5 text-sub">최근 평일 기준 실제 일평균 건수를 입력해 주세요. 처방전 건수와 전산 프로그램은 대체약사가 업무 난이도를 판단하는 핵심 정보예요.</p>
         </div>}
       </section>
 
@@ -181,7 +181,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
       {/* 사업장 소개 */}
       <section className="bg-white rounded-2xl p-5 mb-6">
         <p className="text-[0.8125rem] font-bold text-sub mb-2">{facilityWord} 설명</p>
-        <p className="text-[0.75rem] text-tertiary mb-3">근무자에게 보이는 한두 줄 설명이에요</p>
+        <p className="text-[0.8125rem] text-tertiary mb-3">근무자에게 보이는 한두 줄 설명이에요</p>
         <textarea
           name="intro"
           defaultValue={profile?.intro ?? ''}
@@ -196,12 +196,12 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
       <section id="attendance-auth" className="scroll-mt-20 bg-white rounded-2xl p-5 mb-6">
         <AttendanceOptions mode={profile?.attendance_mode ?? 'gps_or_qr'} fallback={profile?.qr_fallback_enabled ?? true}/>
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-[0.75rem] text-sub">GPS 반경
+          <label className="text-[0.8125rem] text-sub">GPS 반경
             <select name="gps_radius_meters" defaultValue={profile?.gps_radius_meters??30} className="mt-1 w-full h-11 rounded-xl border border-line bg-white px-3">
               {[10,20,30,50,100,200].map(v=><option key={v} value={v}>{v}m{v>=100?' (대형 건물·실내)':''}</option>)}
             </select>
           </label>
-          <label className="text-[0.75rem] text-sub">GPS 허용 오차(m)
+          <label className="text-[0.8125rem] text-sub">GPS 허용 오차(m)
             <input name="max_gps_accuracy_meters" type="number" min="10" max="500" defaultValue={profile?.max_gps_accuracy_meters??80} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/>
           </label>
         </div>
@@ -209,21 +209,21 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
         <details className="mt-3 rounded-xl border border-line px-3 py-2">
           <summary className="cursor-pointer py-1 text-[0.8125rem] font-bold text-ink">세부 시간 설정 <span className="font-normal text-sub">· 출퇴근 가능 시간, 지각·조퇴 유예</span></summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <label className="text-[0.75rem] text-sub">출근 가능 · 예정 전(분)<input name="check_in_before_minutes" type="number" min="0" max="360" defaultValue={profile?.check_in_before_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
-          <label className="text-[0.75rem] text-sub">출근 가능 · 예정 후(분)<input name="check_in_after_minutes" type="number" min="0" max="360" defaultValue={profile?.check_in_after_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
-          <label className="text-[0.75rem] text-sub">퇴근 가능 · 예정 전(분)<input name="check_out_before_minutes" type="number" min="0" max="360" defaultValue={profile?.check_out_before_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
-          <label className="text-[0.75rem] text-sub">퇴근 가능 · 예정 후(분)<input name="check_out_after_minutes" type="number" min="0" max="720" defaultValue={profile?.check_out_after_minutes??120} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
-          <label className="text-[0.75rem] text-sub">지각 유예(분)<input name="late_grace_minutes" type="number" min="0" max="120" defaultValue={profile?.late_grace_minutes??20} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
-          <label className="text-[0.75rem] text-sub">조퇴 유예(분)<input name="early_leave_grace_minutes" type="number" min="0" max="120" defaultValue={profile?.early_leave_grace_minutes??10} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">출근 가능 · 예정 전(분)<input name="check_in_before_minutes" type="number" min="0" max="360" defaultValue={profile?.check_in_before_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">출근 가능 · 예정 후(분)<input name="check_in_after_minutes" type="number" min="0" max="360" defaultValue={profile?.check_in_after_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">퇴근 가능 · 예정 전(분)<input name="check_out_before_minutes" type="number" min="0" max="360" defaultValue={profile?.check_out_before_minutes??60} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">퇴근 가능 · 예정 후(분)<input name="check_out_after_minutes" type="number" min="0" max="720" defaultValue={profile?.check_out_after_minutes??120} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">지각 유예(분)<input name="late_grace_minutes" type="number" min="0" max="120" defaultValue={profile?.late_grace_minutes??20} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
+          <label className="text-[0.8125rem] text-sub">조퇴 유예(분)<input name="early_leave_grace_minutes" type="number" min="0" max="120" defaultValue={profile?.early_leave_grace_minutes??10} className="mt-1 w-full h-11 rounded-xl border border-line px-3"/></label>
         </div>
-        <p className="mt-2 text-[0.75rem] leading-5 text-tertiary">예정 출근시각에서 <b className="text-ink">지각 유예</b>까지는 지각으로 기록하지 않아요. 기본 20분이고, 0분으로 두면 1분만 늦어도 지각으로 남아요.</p>
-        <p className="mt-1 text-[0.75rem] leading-5 text-tertiary">예정 퇴근시각에서 <b className="text-ink">조퇴 유예</b> 안에 퇴근을 누르면 승인 없이 바로 퇴근이 확정돼요. 일이 예정보다 조금 일찍 끝나는 경우를 위한 값이라 기본 10분이에요. 유예를 넘겨 퇴근하면 지금처럼 관리자 승인 대기로 남고, <b className="text-ink">승인하지 않으면 그날 근무는 급여에 0분으로 잡혀요.</b> 0분으로 두면 1분만 일찍 눌러도 승인이 필요해요.</p>
+        <p className="mt-2 text-[0.8125rem] leading-5 text-tertiary">예정 출근시각에서 <b className="text-ink">지각 유예</b>까지는 지각으로 기록하지 않아요. 기본 20분이고, 0분으로 두면 1분만 늦어도 지각으로 남아요.</p>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-tertiary">예정 퇴근시각에서 <b className="text-ink">조퇴 유예</b> 안에 퇴근을 누르면 승인 없이 바로 퇴근이 확정돼요. 일이 예정보다 조금 일찍 끝나는 경우를 위한 값이라 기본 10분이에요. 유예를 넘겨 퇴근하면 지금처럼 관리자 승인 대기로 남고, <b className="text-ink">승인하지 않으면 그날 근무는 급여에 0분으로 잡혀요.</b> 0분으로 두면 1분만 일찍 눌러도 승인이 필요해요.</p>
         </details>
         <div className="mt-5 border-t border-line pt-4">
           <p className="text-[0.8125rem] font-bold text-ink">{facilityWord} 네트워크 인증</p>
-          <p className="text-[0.75rem] text-tertiary mt-1 leading-5">{facilityWord} Wi-Fi에 연결한 뒤 등록해 주세요. Wi-Fi 이름이 아닌 공인 IP를 비교해요. 통신사·공유기·VPN 변경 또는 IPv4/IPv6 차이로 인증되지 않으면 다시 등록해 주세요. GPS 위주·간편 인증의 보완 수단이나 ‘등록 네트워크만’에서 사용해요. 강화 인증을 대신할 수는 없어요.</p>
+          <p className="text-[0.8125rem] text-tertiary mt-1 leading-5">{facilityWord} Wi-Fi에 연결한 뒤 등록해 주세요. Wi-Fi 이름이 아닌 공인 IP를 비교해요. 통신사·공유기·VPN 변경 또는 IPv4/IPv6 차이로 인증되지 않으면 다시 등록해 주세요. GPS 위주·간편 인증의 보완 수단이나 ‘등록 네트워크만’에서 사용해요. 강화 인증을 대신할 수는 없어요.</p>
           {allowedIps.length > 0 && (
-            <p className="mt-2 text-[0.75rem] text-sub">등록된 네트워크 {allowedIps.length}개: {allowedIps.join(', ')}</p>
+            <p className="mt-2 text-[0.8125rem] text-sub">등록된 네트워크 {allowedIps.length}개: {allowedIps.join(', ')}</p>
           )}
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={handleRegisterNetwork} disabled={netPending}
@@ -237,7 +237,7 @@ export function FacilityProfileForm({ profile,facilityType,part }: { profile: Fa
               </button>
             )}
           </div>
-          {netMessage && <p role="status" className="mt-2 text-[0.75rem] text-sub">{netMessage}</p>}
+          {netMessage && <p role="status" className="mt-2 text-[0.8125rem] text-sub">{netMessage}</p>}
         </div>
       </section>
       </div>}
