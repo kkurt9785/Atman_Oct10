@@ -114,8 +114,8 @@ async function flowSignup(run){
   await step('terms',{page,taps:1+Number(fillBirth),performed:1+Number(fillBirth),cta:TERMS_CTA,anchorMs:ms,note:(fillBirth?'생년월일 입력 1 + ':'생년월일 미리 채움 + ')+'필수 동의·계속 1. 마케팅은 제외',extra:{manualInputs:Number(fillBirth),ctaInViewBeforeInput:termsShot.ctaInView,birthInputs:await page.locator('input[inputmode=numeric]').count()}});
   await page.getByRole('button',{name:TERMS_CTA}).click();
   ms=await timed(()=>page.getByText('어떤 자격이신가요?').waitFor({timeout:15000}));
-  await step('role',{page,taps:1,performed:1,cta:'간호사 (RN)',anchorMs:ms,note:'직군 7개 중 1 — 누르면 바로 다음 화면(다음 단계 버튼 없음)',extra:{roleOptions:await page.locator('button:has(p.text-\\[18px\\])').count(),nextButton:await page.getByRole('button',{name:'다음 단계'}).count()}});
-  await page.getByRole('button',{name:/간호사 \(RN\)/}).click();
+  await step('role',{page,taps:1,performed:1,cta:'간호사',anchorMs:ms,note:'직군 7개 중 1 — 누르면 바로 다음 화면(다음 단계 버튼 없음)',extra:{roleOptions:await page.locator('button:has(p.text-\\[18px\\])').count(),nextButton:await page.getByRole('button',{name:'다음 단계'}).count()}});
+  await page.getByRole('button',{name:/^간호사( \(RN\))?(\s|$)/}).first().click(); // 12/22 깎기8 에서 '간호사 (RN)' → '간호사'
   ms=await timed(()=>page.getByText(/^본인 정보를 (입력|확인)해 주세요$/).waitFor({timeout:15000}));
   const licenseStepShown=await has(page,'면허증');
   const name=page.getByPlaceholder('홍길동'),phone=page.getByPlaceholder('010-0000-0000');
@@ -145,7 +145,7 @@ async function flowMedical(run){
   const viaTab=(await findTab.count())>0;
   // 2026-12-09 부터 홈에 '나에게 맞는 근무'(바로 지원)·'오늘 출퇴근'(오늘 확정 공고 근무가 있을 때)·'받을 돈'(받을 돈이 있을 때)이 있다.
   // 홈에 '나에게 맞는 근무' 묶음이 있으면 새 흐름(홈에서 끝냄)으로, 없으면 옛 흐름(근무 찾기 → 내 근무 → 지급 현황)으로 잰다.
-  const homePicks=page.getByRole('region',{name:'나에게 맞는 근무'});
+  const homePicks=page.getByRole('region',{name:/^(나에게 맞는 근무|내 조건 공고)$/}); // 12/22 깎기8 에서 제목이 '내 조건 공고'로 바뀜
   const homeFlow=(await homePicks.count())>0;
   // 공고 카드는 상세만 연다. 시트의 실제 지원 버튼을 누르지 않는다.
   const detailCta='공고 상세';

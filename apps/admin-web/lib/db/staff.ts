@@ -49,8 +49,8 @@ export async function getUpcomingMatchedShifts(days=7):Promise<UpcomingShiftRow[
 
 function roleLabel(role: string | null): string {
   switch (role) {
-    case 'rn':  return '간호사 (RN)';
-    case 'na':  return '간호조무사 (NA)';
+    case 'rn':  return '간호사';
+    case 'na':  return '간호조무사';
     case 'pharmacist': return '약사';
     case 'dental_hygienist': return '치과위생사';
     case 'care_worker': return '요양보호사';

@@ -32,9 +32,9 @@ describe('A2-05: 한 분에게 근무 요청 직군 제한·제목 정리 및 �
     );
     expect(html).toContain('>한 분에게 근무 요청<');
     expect(html).not.toContain('>새 공고<');
-    expect(html).toContain('간호사 (RN)');
+    expect(html).toContain('>간호사<'); // 깎기 9: 약어 뺌
     expect(html).toContain('자격 무관');
-    expect(html).not.toContain('간호조무사 (NA)');
+    expect(html).not.toContain('간호조무사');
     expect(html).not.toContain('치과위생사');
     expect(html).not.toContain('>약사<');
   });
@@ -48,8 +48,8 @@ describe('A2-05: 한 분에게 근무 요청 직군 제한·제목 정리 및 �
       }),
     );
     expect(html).toContain('>새 공고<');
-    expect(html).toContain('간호사 (RN)');
-    expect(html).toContain('간호조무사 (NA)');
+    expect(html).toContain('>간호사<'); // 깎기 9: 약어 뺌
+    expect(html).toContain('>간호조무사<');
     expect(html).toContain('치과위생사');
     expect(html).toContain('약사');
     expect(html).toContain('자격 무관');

@@ -7,7 +7,8 @@ import { won } from '@/lib/format';
 import { kstDateTime } from '@/lib/date';
 import { roleToneOf } from '@/brand-palette';
 
-const ROLE_LABEL: Record<string, string> = { rn: 'RN', na: 'NA', dental_hygienist: '치과위생사', pharmacist: '약사', pharmacy_staff: '약국 전산·사무직' };
+// 깎기 9(12/22): 'RN'·'NA' 약어 → 근무자 앱과 같은 직군 이름(lib/constants ROLE_FULL_LABEL 과 같은 말)
+const ROLE_LABEL: Record<string, string> = { rn: '간호사', na: '간호조무사', dental_hygienist: '치과위생사', pharmacist: '약사', pharmacy_staff: '약국 전산·사무직' };
 
 function km(m: number | null) {
   if (m == null) return null;
@@ -272,13 +273,17 @@ export function ApplicantCard({
             </div>
             <p className="text-[0.8125rem] text-sub mt-3">잇닿 이용료는 이 임금과 별도로 월 이용료 청구서에 반영돼요.</p>
 
+            {/* 깎기 9(12/22): 확정 직전에 보는 기록이라 펼치지 않아도 방식·시각이 보이게(1클릭 줄임). 관리자 ID 는 감사용이라 작게 접어 둔다 */}
             {alreadyConfirmed && (
-              <details className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                <summary className="cursor-pointer text-[0.8125rem] font-extrabold text-emerald-700">사업장 확인 기록 보기</summary>
-                <p className="mt-2 text-[0.8125rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
+              <section data-credential-record="1" aria-label="사업장 확인 기록" className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                <p className="text-[0.8125rem] font-extrabold text-emerald-700">✓ 사업장 확인 기록</p>
+                <p className="mt-1 text-[0.8125rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
                 <p className="text-[0.8125rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? kstDateTime(applicant.credentialConfirmedAt) : '기록된 시간 없음'}</p>
-                <p className="break-all text-[0.8125rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
-              </details>
+                <details className="mt-1">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.8125rem] font-bold text-emerald-700">확인한 관리자 보기</summary>
+                  <p className="break-all text-[0.8125rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
+                </details>
+              </section>
             )}
 
             {/* 자격 확인과 채용 확정을 버튼 하나로(2026-12-09). 체크 칸을 따로 누르던 것을 버튼 문구가 대신한다 —

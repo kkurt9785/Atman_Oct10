@@ -9,7 +9,9 @@ export function StaffRegistrationPanel({ gigworkerMode, isGigworkerEntry, hasSta
   children: ReactNode;
 }) {
   // 첫 등록 뒤 목록을 새로 읽어도 방금 만든 초대 링크가 접히지 않게 첫 진입 때만 정해요.
-  const [open, setOpen] = useState(gigworkerMode ? !hasStaff : isGigworkerEntry);
+  // 깎기 9(12/22): 병원·약국도 아직 직원이 없으면 펼친 채 시작(첫 직원 등록 1클릭 줄임).
+  const [open, setOpen] = useState(gigworkerMode ? !hasStaff : isGigworkerEntry || !hasStaff);
+  // #staff-register 로 오면 접혀 있어도 staff/page.tsx 의 OpenOnHash 가 펼친다 — 홈 '＋ 직원 등록'도 그 주소로 보낸다.
 
   return (
     <details id="staff-register" open={open} onToggle={event => setOpen(event.currentTarget.open)}

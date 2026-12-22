@@ -24,7 +24,10 @@ describe('T3-02b 근무자 홈 첫 공고 상세 버튼과 시연 띠', () => {
 
   it('작은 화면(≤700px)에서 시연 띠의 위아래 여백과 하단 탭 간격을 줄이고 --demo-bar 계산은 그대로 둔다', () => {
     expect(demoBar).toContain("root.style.setProperty('--demo-bar', `${el.offsetHeight + 8}px`)");
-    expect(demoBar).toContain('[@media(max-height:700px)]:py-1 ');
+    // 깎기9 ⑤: 작은 화면에서는 오른쪽 작은 알약(시작 단추 하나)으로 줄인다
+    expect(demoBar).toContain('[@media(max-height:700px)]:p-1 ');
+    expect(demoBar).toContain('[@media(max-height:700px)]:left-auto');
+    expect(demoBar).toContain('flex-1 leading-snug [@media(max-height:700px)]:hidden');
     expect(demoBar).toContain('[@media(max-height:700px)]:bottom-[calc(var(--bottom-nav-height)+4px+env(safe-area-inset-bottom))]');
     expect(demoBar).toContain('min-h-11'); // 두 버튼 누르는 칸 44px 유지
   });

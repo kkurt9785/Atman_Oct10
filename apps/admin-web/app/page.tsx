@@ -106,7 +106,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <div className="mb-2 grid grid-cols-2 gap-2">
         {staffFirst
           ? <Link href="/timesheet" className="flex min-h-11 items-center justify-center rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85">오늘 출퇴근</Link>
-          : <Link href="/staff" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
+          : <Link href="/staff#staff-register" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
         <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white text-body font-extrabold text-ink active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
       </div>
 
@@ -155,7 +155,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 </p>
                 <p className="mt-1 text-body text-sub">기준 {targetStaffCount}명 중 등록 {activeStaffCount}명{endedStaffCount>0?` · 계약 종료 ${endedStaffCount}명 제외`:''}</p>
               </div>
-              <Link href={registeredShortage > 0 ? '/staff' : '/operations#staffing-settings'} className="inline-flex min-h-[44px] items-center text-label font-bold text-primary whitespace-nowrap">
+              <Link href={registeredShortage > 0 ? '/staff#staff-register' : '/operations#staffing-settings'} className="inline-flex min-h-[44px] items-center text-label font-bold text-primary whitespace-nowrap">
                 {registeredShortage > 0 ? '직원 등록 →' : '운영 기준 →'}
               </Link>
             </div>

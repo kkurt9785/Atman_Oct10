@@ -14,7 +14,8 @@ it.each([
   [true, false, true, false],
   [true, true, false, true],
   [false, true, true, true],
-  [false, false, false, false],
+  [false, false, false, true], // 깎기 9: 병원·약국도 직원이 없으면 펼친 채 시작
+  [false, false, true, false],
 ])('등록 폼의 첫 상태 · 단기 %s, 초대 입구 %s, 명단 있음 %s → 펼침 %s', (gigworkerMode, isGigworkerEntry, hasStaff, open) => {
   const html: string = renderToStaticMarkup(React.createElement(StaffRegistrationPanel, {
     gigworkerMode, isGigworkerEntry, hasStaff, children: React.createElement('form'),

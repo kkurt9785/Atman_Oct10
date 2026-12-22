@@ -47,9 +47,9 @@ function renderForm(props: {
 
 describe('새 공고 배치 — 지난 공고 요약·일정 우선 및 하단 제출 바 가림 해소', () => {
   it.each([
-    ['clinic', 'rn', '간호사 (RN)', '09:00', '17:00', 18000, '병동 지원'],
+    ['clinic', 'rn', '간호사', '09:00', '17:00', 18000, '병동 지원'],
     ['pharmacy', 'pharmacist', '약사', '09:00', '18:00', 35000, '토요일 대체약사'],
-    ['nursing_hospital', 'na', '간호조무사 (NA)', '22:00', '06:00', 15000, '야간 병동 보조'],
+    ['nursing_hospital', 'na', '간호조무사', '22:00', '06:00', 15000, '야간 병동 보조'],
   ] as const)('%s 지난 공고를 불러오면 요약과 일정 칸이 필요 자격보다 먼저 나오고 하단 고정 바가 없다', (facilityType, required_role, roleLabel, start_time, end_time, hourly_wage, description) => {
     const recentShift: RecentShift = { required_role, start_time, end_time, hourly_wage, description, department: null, notes: null };
     const html = renderForm({ facilityType, recentShift });

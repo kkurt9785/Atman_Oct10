@@ -11,8 +11,8 @@ import { todayKST } from '@/lib/date';
 type Role = 'rn' | 'na' | 'dental_hygienist' | 'pharmacist' | 'pharmacy_staff' | 'any';
 
 const ALL_ROLES: { value: Role; label: string }[] = [
-  { value: 'rn', label: '간호사 (RN)' },
-  { value: 'na', label: '간호조무사 (NA)' },
+  { value: 'rn', label: '간호사' },
+  { value: 'na', label: '간호조무사' },
   { value: 'dental_hygienist', label: '치과위생사' },
   { value: 'pharmacist', label: '약사' },
   { value: 'pharmacy_staff', label: '약국 전산·사무직' },

@@ -186,9 +186,12 @@ export default function ClaimFacilityPage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSearch()}
-            placeholder={canSearch?'병원·의원·약국 이름 검색':'위에서 시작 방식을 선택해 주세요'}
+            // 깎기 9(12/22): 검색창은 처음부터 열어 둔다. 검색창을 누르면 '병원·의원·약국'을 고른 것으로 본다(갈림길 1클릭 줄임).
+            // 단기·행사는 위 버튼 그대로 — 고르면 이 화면 대신 단기 시작 화면이 나온다.
+            onFocus={() => { if (entryChoice === null) setEntryChoice('recruit'); }}
+            placeholder="병원·의원·약국 이름 검색"
             aria-label="사업장명 검색"
-            disabled={!canSearch}
+            disabled={entryChoice !== null && !canSearch}
             className="h-11 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-sub disabled:cursor-not-allowed"
           />
           <button

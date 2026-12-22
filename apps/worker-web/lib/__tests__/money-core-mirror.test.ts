@@ -222,7 +222,7 @@ describe('미달 안내와 새 계약 링크(U-W6·W7 · L2)', () => {
     expect(staff).toContain('gigworkerMode={gigworkerMode} isGigworkerEntry={isGigworkerEntry}');
     expect(staff).toContain('<OpenOnHash />');
     expect(panel).toContain('<details id="staff-register" open={open}');
-    expect(panel).toContain('useState(gigworkerMode ? !hasStaff : isGigworkerEntry)');
+    expect(panel).toContain('useState(gigworkerMode ? !hasStaff : isGigworkerEntry || !hasStaff)');
     expect(staff).toContain("workerKind={gigworkerMode||isGigworkerEntry?'gig':'staff'}");
     expect(form).toContain("const useGigForm=isGigworker||workerKind==='gig';");
     expect(form).toContain('<input type="hidden" name="worker_kind" value="gig"/>');
