@@ -6,6 +6,8 @@ import { adminClient } from '@/lib/supabase';
 import { getCurrentFacilityId } from '@/lib/facility';
 import { OperationsFlow } from '@/components/OperationsFlow';
 import { publicPostingBlockReason, type PostingFacility } from '@/lib/posting-gate';
+import { getAdminContext } from '@/lib/admin-auth';
+import { getWorkerNotes } from '@/lib/db/worker-notes';
 
 export default async function NewShiftPage({searchParams}:{searchParams:Promise<{copy?:string;workerId?:string;workerName?:string}>}) {
   const {copy:requestedCopy,workerId,workerName}=await searchParams;
@@ -56,5 +58,9 @@ export default async function NewShiftPage({searchParams}:{searchParams:Promise<
       <Link href="/workforce" className="flex min-h-12 items-center font-bold text-primary">함께한 근무자 보기 →</Link>
     </main>;
   }
-  return <><div className="px-4 pt-2"><OperationsFlow active="recruit" compact/></div><NewShiftForm key={JSON.stringify([facilityId,invite?.id,requestedCopy])} invitedWorker={invite} facilityType={shop?.facilityType ?? 'clinic'} recentShift={recent as any} copiedShift={Boolean(requestedCopy&&recent)} /></>;
+  // 다시 요청할 때 우리 메모를 읽기 전용으로 위에 보여 준다(고리 2차 ②). owner·operator 만 읽힌다(RLS) — 그 밖이면 숨김
+  const context = invite ? await getAdminContext().catch(() => null) : null;
+  const inviteNote = invite && context && facilityId && ['owner','operator'].includes(context.accessRole)
+    ? (await getWorkerNotes(context.accessToken, facilityId, [invite.id]).catch(() => null))?.get(invite.id) ?? null : null;
+  return <><div className="px-4 pt-2"><OperationsFlow active="recruit" compact/>{inviteNote && <p className="mt-3 rounded-xl bg-bg px-3 py-2 text-label text-ink"><b className="mr-1 text-sub">우리 메모</b>{inviteNote}</p>}</div><NewShiftForm key={JSON.stringify([facilityId,invite?.id,requestedCopy])} invitedWorker={invite} facilityType={shop?.facilityType ?? 'clinic'} recentShift={recent as any} copiedShift={Boolean(requestedCopy&&recent)} /></>;
 }

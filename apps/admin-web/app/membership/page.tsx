@@ -7,7 +7,7 @@ import ServiceInvoicePayButton from './CreditChargePanel';
 import { PlanCards } from './PlanCards';
 import { getAdminContext } from '@/lib/admin-auth';
 import { redirect } from 'next/navigation';
-import { todayKST } from '@/lib/date';
+import { todayKST, kstMonthStartISO } from '@/lib/date';
 import { ManageBackLink } from '@/components/ManageBackLink';
 import { JobPostingAddonButton } from './JobPostingAddonButton';
 import { PlanContact } from './PlanContact';
@@ -27,7 +27,7 @@ async function getBilling(facilityId:string) {
     sb.from('service_plans').select('*').eq('is_active',true).order('sort_order'),
     sb.from('facility_subscriptions').select('status,current_period_end,plan_code,trial_started_at,trial_ends_at,trial_converted_at,service_plans(name,monthly_fee)').eq('facility_id',facilityId).in('status',['pending','active','past_due']).or(`trial_ends_at.is.null,trial_ends_at.gte.${todayKST()}`).order('updated_at',{ascending:false}).limit(1).maybeSingle(),
     sb.from('service_invoices').select('id,invoice_number,period_start,period_end,total_amount,status,due_date').eq('facility_id',facilityId).order('created_at',{ascending:false}).limit(12),
-    sb.from('service_usage_events').select('usage_type,quantity,metadata').eq('facility_id',facilityId).gte('occurred_at',new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString()),
+    sb.from('service_usage_events').select('usage_type,quantity,metadata').eq('facility_id',facilityId).gte('occurred_at',kstMonthStartISO()),
     sb.from('facilities').select('facility_type,registration_source').eq('id',facilityId).maybeSingle(),
     sb.from('facility_subscriptions').select('status,current_period_end,plan_code,trial_started_at,trial_ends_at,trial_converted_at,service_plans(name,monthly_fee)').eq('facility_id',facilityId).eq('status','expired').order('updated_at',{ascending:false}).limit(1).maybeSingle(),
   ]);

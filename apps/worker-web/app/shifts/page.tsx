@@ -320,7 +320,7 @@ export default function ShiftsPage() {
         {!isGuest&&<Link href="/map" className="h-11 px-4 rounded-xl border border-line bg-white text-ink flex items-center text-[13px] font-bold whitespace-nowrap">지도 보기</Link>}
       </div>
 
-      {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-bg">
+      {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-bg max-[389px]:-mx-2">
         <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-bold text-primary">
           {filterTitle}
           {filterSummary && <span className="ml-2 text-[13px] font-medium text-sub"> {filterSummary}</span>}

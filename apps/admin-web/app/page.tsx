@@ -133,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* 고리 1차: 체험 끝 7일 전부터 날짜와 '기록은 보관'만 알린다(압박 문구 없음). 처리할 일 바로 아래 — 첫 화면은 그대로 */}
       {trial && <Link href="/membership" data-trial-notice={trial.daysLeft} className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 active:bg-bg">
-        <span className="min-w-0"><b className="block text-[0.875rem] font-extrabold text-ink">{trial.headline}</b><span className="mt-0.5 block text-[0.75rem] leading-5 text-sub">{trial.daysLeft > 1 ? `${trial.endLabel}까지 · ` : ''}끝나도 직원·출퇴근·급여 기록은 그대로 보관돼요.</span></span>
+        <span className="min-w-0"><b className="block text-[0.875rem] font-extrabold text-ink">{trial.headline}</b><span className="mt-0.5 block text-[0.8125rem] leading-5 text-sub">{trial.daysLeft > 1 ? `${trial.endLabel}까지 · ` : ''}끝나도 직원·출퇴근·급여 기록은 그대로 보관돼요.</span></span>
         <span className="shrink-0 text-label font-bold text-primary">요금제 보기 →</span>
       </Link>}
 
@@ -155,7 +155,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 </p>
                 <p className="mt-1 text-body text-sub">기준 {targetStaffCount}명 중 등록 {activeStaffCount}명{endedStaffCount>0?` · 계약 종료 ${endedStaffCount}명 제외`:''}</p>
               </div>
-              <Link href={registeredShortage > 0 ? '/staff' : '/operations#staffing-settings'} className="text-label font-bold text-primary whitespace-nowrap">
+              <Link href={registeredShortage > 0 ? '/staff' : '/operations#staffing-settings'} className="inline-flex min-h-[44px] items-center text-label font-bold text-primary whitespace-nowrap">
                 {registeredShortage > 0 ? '직원 등록 →' : '운영 기준 →'}
               </Link>
             </div>

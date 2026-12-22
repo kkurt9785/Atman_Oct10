@@ -12,7 +12,7 @@ import { dateKST, kstDate } from '@/lib/date';
 import { isActive, isApplyClosed, isEndedWithoutRecord, startsAtOf } from '@/lib/application-activity';
 import { cancelApplication, respondToInvitation } from '@/lib/shifts';
 import { cancelCover, listMyCovers, requestCover, type MyCover } from '@/lib/cover';
-import { facilityName, mobilityLabel, timeLabel } from '@/lib/shift-display';
+import { dateLabel, facilityName, mobilityLabel, timeLabel } from '@/lib/shift-display';
 import { AttendanceActionButton, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
 import { useStaffFirst } from '@/lib/use-staff-first';
 import { ShiftCalendarButton } from '@/components/shifts/ShiftCalendarButton';
@@ -552,6 +552,21 @@ export default function ApplicationsPage() {
       </div>
 
       <WorkAgenda revision={apps.map(app => `${app.id}:${app.status}:${app.checked_in_at}:${app.checked_out_at}`).join('|')} />
+      {/* 읽기 편의 2차 시안: '폰 달력에 넣기'가 접힌 내역 안에만 있어 펼쳐야 보였다 — 다음 확정 근무 하나는 접힌 상태에서도 바깥에 보인다(펼치면 카드 안 버튼과 겹치므로 숨김) */}
+      {!detailsOpen && (() => {
+        const upcoming = apps
+          .filter(app => app.status === 'accepted' && app.shift.status !== 'cancelled' && canAddToCalendar(startsAtOf(app), { cancelled: false, checkedIn: !!app.checked_in_at || !!app.checked_out_at }))
+          .sort((a, b) => startsAtOf(a) - startsAtOf(b));
+        const next = upcoming[0];
+        if (!next) return null;
+        return <section aria-label="다음 확정 근무 달력에 넣기" data-next-calendar="1" className="mt-4 rounded-xl bg-white p-4">
+          <p className="text-[13px] font-bold text-sub">다음 확정 근무</p>
+          <p className="mt-0.5 text-[15px] font-extrabold text-ink">{dateLabel(next.shift.shift_date)} {timeLabel(next.shift)}</p>
+          <p className="truncate text-[13px] text-sub">{facilityName(next.shift)}</p>
+          <ShiftCalendarButton shift={next.shift} />
+          {upcoming.length > 1 && <p className="mt-2 text-[13px] leading-5 text-sub">확정 근무가 {upcoming.length - 1}건 더 있어요. 아래 내역을 펼치면 하나씩 넣을 수 있어요.</p>}
+        </section>;
+      })()}
       <details open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)} className="mt-6">
       <summary className="min-h-12 cursor-pointer rounded-xl bg-white p-4 font-bold">{staffFirst ? '공고 근무 지원 내역' : '지원·근무 상세 내역'} ({apps.length})</summary>
       <div className="pt-3">

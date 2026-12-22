@@ -23,7 +23,7 @@ const CONTENT = {
     video: 'https://itdot.co.kr/demo/itdot-admin-demo.mp4',
     // 영상 첫 장면은 소개 페이지라 누르는 화면처럼 보인다 — 45초의 '지원 현황·대타 요청' 장면을 대표 그림으로(ffmpeg -ss 45 … -vf scale=720:-1 → public/demo/admin-poster.jpg)
     poster: '/demo/admin-poster.jpg',
-    videoLabel: '관리자 화면 · 약 1분 35초',
+    videoLabel: '관리자 화면 · 약 1분 37초',
     videoAria: '잇닿 관리자 화면 시연 영상',
     intro: 'https://itdot.co.kr/intro',
   },

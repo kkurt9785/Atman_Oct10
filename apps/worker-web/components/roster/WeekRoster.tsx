@@ -14,10 +14,11 @@ export function WeekRoster({ week, cells, selected, onSelect, compact = false, s
   slotNames?: Record<RosterSlot, string>;
 }) {
   // 390px 화면에서 (390 - 바깥 32 - 안쪽 12 - 이름 38) / 7 = 44px.
+  // 390px보다 좁은 폰(375 등)은 칸이 42px로 줄었다 — 근무 찾기의 접는 칸이 바깥 여백을 8px씩 당겨 쓰고(shifts/page.tsx) 여기 안쪽은 4px로 줄인다 → (375 - 16 - 8 - 38) / 7 ≈ 44.7px.
   // 칸 사이 여백도 버튼 안에 두어 누르는 영역이 끊기지 않게 한다.
   const cellHeight = compact ? 'min-h-9' : 'min-h-11';
   return (
-    <div className="rounded-2xl bg-bg px-1.5 py-3">
+    <div className={`rounded-2xl bg-bg px-1.5 py-3 ${compact ? '' : 'max-[389px]:px-1'}`}>
       <div className="grid" style={{ gridTemplateColumns: `${compact ? 30 : 38}px repeat(7, minmax(0, 1fr))` }}>
         <span />
         {week.map((day) => (

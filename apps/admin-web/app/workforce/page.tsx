@@ -9,6 +9,8 @@ import { ManageBackLink } from '@/components/ManageBackLink';
 import { facilityTypeLabel } from '@/lib/facility-label';
 import { ROLE_FULL_LABEL } from '@/lib/constants';
 import { roleToneOf } from '@/brand-palette';
+import { getWorkerNotes } from '@/lib/db/worker-notes';
+import { WorkerNote } from './WorkerNote';
 
 const ROLE_LABEL = ROLE_FULL_LABEL;
 const CREDENTIAL_STYLE = {
@@ -29,6 +31,9 @@ export default async function WorkforcePage() {
   if (shop?.mode === 'gig') redirect('/');
   if (poolResult.failed) return <main className="px-4 pb-28"><ManageBackLink href="/more/operations" label="인력 운영" /><Card className="mt-5 py-8 text-center"><h1 className="text-title font-bold">근무 이력을 불러오지 못했어요</h1><p role="alert" className="mt-2 text-label text-sub">기존 근무 이력은 변경되지 않았어요. 잠시 후 다시 확인해 주세요.</p><a href="/workforce" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-bold text-white">다시 불러오기</a></Card></main>;
   const members = poolResult.members;
+  // 메모는 owner·operator 만(RLS·화면 둘 다 — super 는 숨김). 표가 없거나 읽기 실패면 null → 메모 줄을 숨긴다(고리 2차 ②)
+  const canNote = context.accessRole === 'owner' || context.accessRole === 'operator';
+  const notes = canNote && members.length > 0 ? await getWorkerNotes(context.accessToken, context.facilityId).catch(() => null) : null;
   const facilityWord=facilityTypeLabel(shop?.facilityType);
   const active = members.filter((member) => member.status === 'active' && !member.credentialBlocked);
   const needsAttention = members.filter((member) => member.credentialStatus === 'expired' || member.credentialStatus === 'expiring');
@@ -86,6 +91,8 @@ export default async function WorkforcePage() {
                     {[member.experienceYears, ...member.departmentTags.slice(0, 3)].filter(Boolean).join(' · ')}
                   </p>
                 )}
+
+                {canNote && notes && <WorkerNote workerId={member.workerId} workerName={member.name} initialNote={notes.get(member.workerId) ?? ''} />}
 
                 <Link
                   href={inviteHref}

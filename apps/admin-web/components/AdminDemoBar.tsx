@@ -47,14 +47,14 @@ export function AdminDemoBar({ isGig }: { isGig: boolean }) {
       <div ref={barRef} role="region" aria-label="시연 안내"
         className={`fixed inset-x-3 bottom-[calc(var(--bottom-nav-height)+8px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[30rem] items-center gap-2 rounded-2xl bg-deep px-3 py-2.5 text-white shadow-lg [@media(max-height:700px)]:bottom-[calc(var(--bottom-nav-height)+4px+env(safe-area-inset-bottom))] [@media(max-height:700px)]:rounded-xl [@media(max-height:700px)]:py-1 ${isGig ? '' : 'xl:inset-x-auto xl:bottom-6 xl:right-6 xl:mx-0 xl:w-80 xl:max-w-none'}`}>
         <span className="min-w-0 flex-1 leading-4">
-          <span className="block text-[0.6875rem] font-bold text-white/60 [@media(max-height:700px)]:hidden">지금은 시연 화면이에요</span>
+          <span className="block text-[0.8125rem] font-bold text-white/60 [@media(max-height:700px)]:hidden">지금은 시연 화면이에요</span>
           <button type="button" disabled={Boolean(leaving)} onClick={() => void leave('start')}
-            className="-my-1 inline-flex min-h-[32px] items-center text-[0.8125rem] font-extrabold text-white underline decoration-white/40 underline-offset-2 active:opacity-70">
+            className="-my-1 inline-flex min-h-[44px] items-center text-[0.8125rem] font-extrabold text-white underline decoration-white/40 underline-offset-2 active:opacity-70">
             처음 화면으로
           </button>
         </span>
         <button type="button" disabled={Boolean(leaving)} onClick={() => void leave('signup')}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FEE500] px-3 text-[0.8125rem] font-extrabold text-[#191F28] active:opacity-80 disabled:opacity-60">
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#FEE500] px-3 text-[0.8125rem] font-extrabold text-[#191F28] active:opacity-80 disabled:opacity-60">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none"><path fillRule="evenodd" clipRule="evenodd" d="M10 2C5.582 2 2 4.895 2 8.455c0 2.27 1.512 4.263 3.786 5.39l-.964 3.5a.25.25 0 00.38.273L9.58 15.1A9.18 9.18 0 0010 15.11c4.418 0 8-2.895 8-6.455S14.418 2 10 2z" fill="#191F28" /></svg>
           {leaving === 'signup' ? '여는 중...' : '가입하고 시작'}
         </button>

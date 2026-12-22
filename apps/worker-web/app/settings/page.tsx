@@ -16,6 +16,7 @@ import { PrivacySection } from '@/components/settings/PrivacySection';
 import { DemoSignupCard } from '@/components/DemoSignup';
 import { BankAccountRow } from '@/components/settings/BankAccountRow';
 import { LicenseNumberRow } from '@/components/settings/LicenseNumberRow';
+import { NewShiftNotifyRow } from '@/components/settings/NewShiftNotifyRow';
 import { useDemoSession } from '@/lib/demo-session';
 import { isPlayApp } from '@/lib/play-app';
 import { displayRoleKey, displayRoleLabel } from '@/lib/roles';
@@ -214,18 +215,18 @@ export default function SettingsPage() {
           onClick={handlePushToggle}
           role="switch"
           aria-checked={pushEnabled}
-          aria-label={staffFirst ? '이 기기의 알림' : '이 기기의 새 공고 알림'}
+          aria-label="이 기기의 알림"
           disabled={pushLoading}
           className="w-full bg-white rounded-2xl p-5 mb-4 shadow-sm flex items-center justify-between active:opacity-80 disabled:opacity-60"
         >
           <div className="text-left">
-            <p className="text-[15px] font-bold text-ink">{staffFirst ? '알림' : '새 공고 알림'}</p>
+            <p className="text-[15px] font-bold text-ink">{staffFirst ? '알림' : '이 기기 알림'}</p>
             <p className="text-[13px] text-tertiary mt-0.5">
               {pushLoading ? '알림 설정을 확인하고 있어요...' : staffFirst
                 ? (pushEnabled ? '내 직장 소식을 이 기기로 알려드려요' : '알림을 켜면 내 직장 소식을 바로 받아요')
-                : pushEnabled ? '내 직군·활동 지역의 새 공고를 이 휴대폰으로 알려 드려요' : '알림을 켜면 내 지역 새 공고를 바로 받아요'}
+                : pushEnabled ? '잇닿 알림을 이 휴대폰으로 받아요' : '켜면 잇닿 알림을 이 휴대폰으로 바로 받아요'}
             </p>
-            <p className="mt-1 text-[11px] leading-4 text-sub">{staffFirst ? '출퇴근 안내·사업장 채팅을 앱 푸시로 받아요. 새 공고 알림도 이 스위치로 함께 켜지고 꺼져요' : '새 공고·채용 확정·사업장 채팅을 앱 푸시로 받아요'}</p>
+            <p className="mt-1 text-[13px] leading-5 text-sub">{staffFirst ? '출퇴근 안내·사업장 채팅을 앱 푸시로 받아요. 새 공고만 끄려면 아래 스위치를 써요' : '이 휴대폰에서 받을지 정해요. 어떤 알림을 받을지는 아래 스위치에서 골라요'}</p>
           </div>
           <div className={`w-12 h-7 rounded-full transition-colors flex-shrink-0 flex items-center px-1 ${pushEnabled ? 'bg-primary' : 'bg-line'}`}>
             <div className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${pushEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -277,6 +278,7 @@ export default function SettingsPage() {
           연결이 없는 사람은 지금까지의 순서 그대로다 */}
       {staffFirst ? <>
         {pushCard}
+        <NewShiftNotifyRow />
         <BankAccountRow />
         <details className="mb-4 rounded-2xl bg-bg/60">
           <summary className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-bold text-sub">다른 근무를 찾을 때 쓰는 설정</summary>
@@ -294,6 +296,7 @@ export default function SettingsPage() {
         <BankAccountRow />
         {rewardsCard}
         {pushCard}
+        <NewShiftNotifyRow />
       </>}
 
       {showPwaGuide && <PwaInstallSheet onClose={() => setShowPwaGuide(false)} />}

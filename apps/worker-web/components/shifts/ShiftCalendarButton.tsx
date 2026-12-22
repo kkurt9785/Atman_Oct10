@@ -29,7 +29,7 @@ export function ShiftCalendarButton({ shift }: { shift: CalendarShift }) {
       폰 달력에 넣기 · 30분 전 알림
     </button>
     {/* 누르기 전부터 보이게 — 달력은 잇닿과 자동으로 맞춰지지 않는다. 다시 받은 파일은 같은 UID·더 큰 SEQUENCE 라 고쳐 주는 달력 앱도 있지만(앱마다 다름) 화면에서 약속하지 않는다 */}
-    <p className="mt-1.5 text-[12px] leading-5 text-sub">근무가 바뀌거나 취소되면 달력도 고쳐 주세요.</p>
-    {note && <p role="status" className="mt-1 text-[12px] font-bold leading-5 text-sub">{note}</p>}
+    <p className="mt-1.5 text-[13px] leading-5 text-sub">근무가 바뀌거나 취소되면 달력도 고쳐 주세요.</p>
+    {note && <p role="status" className="mt-1 text-[13px] font-bold leading-5 text-sub">{note}</p>}
   </div>;
 }

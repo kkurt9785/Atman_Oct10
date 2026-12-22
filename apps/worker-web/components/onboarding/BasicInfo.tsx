@@ -80,9 +80,9 @@ export function BasicInfo({
       {!attendanceInvite && <fieldset className="mt-4 min-w-0">
         <legend className="text-[13px] font-semibold text-sub mb-1.5">활동 지역 <span className="font-normal text-tertiary">· 공고 알림을 받을 곳</span></legend>
         <div className="-mx-6 flex gap-1.5 overflow-x-auto whitespace-nowrap px-6 pb-1 [scrollbar-width:none]">
-          <button type="button" onClick={pickNearest} disabled={locating} className="min-h-10 shrink-0 rounded-full border border-line bg-white px-3 text-[13px] font-bold text-ink disabled:opacity-60">{locating ? '위치 확인 중…' : '내 위치로 고르기'}</button>
+          <button type="button" onClick={pickNearest} disabled={locating} className="min-h-11 shrink-0 rounded-full border border-line bg-white px-3 text-[13px] font-bold text-ink disabled:opacity-60">{locating ? '위치 확인 중…' : '내 위치로 고르기'}</button>
           {SUGGESTIONS.map((label) => <button key={label} type="button" data-area={label} aria-pressed={area === label} onClick={() => { setArea(area === label ? null : label); setAreaNote(''); }}
-            className={`min-h-10 shrink-0 rounded-full border px-3 text-[13px] font-bold ${area === label ? 'border-primary bg-primary-light text-primary-dark' : 'border-line bg-white text-sub'}`}>{label}</button>)}
+            className={`min-h-11 shrink-0 rounded-full border px-3 text-[13px] font-bold ${area === label ? 'border-primary bg-primary-light text-primary-dark' : 'border-line bg-white text-sub'}`}>{label}</button>)}
         </div>
         <p role="status" className="mt-2 text-[13px] text-tertiary">{areaNote || (area ? `${area}·반경 ${DEFAULT_AREA_RADIUS}km로 시작해요. 가입 뒤에도 바꿀 수 있어요.` : `고르지 않으면 ${DEFAULT_AREA_TEXT}로 시작해요.`)}</p>
       </fieldset>}

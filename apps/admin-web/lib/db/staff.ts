@@ -91,7 +91,7 @@ export async function getStaff(): Promise<StaffRow[]> {
     sb.from('wage_calculations')            // ← payroll_ledger 대신 wage_calculations
       .select('worker_id, worked_minutes')
       .eq('org_id', facilityId)
-      .gte('calculated_at', `${monthStart}T00:00:00`)
+      .gte('calculated_at', `${monthStart}T00:00:00+09:00`) // 한국 시간 1일 00:00 (오프셋 없으면 DB 가 UTC 로 읽어 1일 0~9시분이 빠짐)
       .in('worker_id', workerIds),
     sb.from('shift_applications').select('id,shift_id,worker_id').in('shift_id',shiftIds).eq('status','accepted'),
   ]);
