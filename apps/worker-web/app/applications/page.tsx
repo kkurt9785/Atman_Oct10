@@ -15,6 +15,8 @@ import { cancelCover, listMyCovers, requestCover, type MyCover } from '@/lib/cov
 import { facilityName, mobilityLabel, timeLabel } from '@/lib/shift-display';
 import { AttendanceActionButton, type AttendanceResult } from '@/components/attendance/AttendanceActionButton';
 import { useStaffFirst } from '@/lib/use-staff-first';
+import { ShiftCalendarButton } from '@/components/shifts/ShiftCalendarButton';
+import { canAddToCalendar } from '@/lib/shift-calendar';
 
 // ── 타입 ───────────────────────────────────────────────────────
 type ApplicationStatus = 'invited' | 'applied' | 'accepted' | 'rejected' | 'cancelled' | 'expired' | 'completed';
@@ -109,7 +111,7 @@ function StatusSteps({ app }: { app: Application }) {
         return (
           <div
             key={step.key}
-            className={`rounded-xl px-2.5 py-2 text-center text-[12px] font-bold ${
+            className={`rounded-xl px-2.5 py-2 text-center text-[13px] font-bold ${
               state === 'done'
                 ? 'bg-[#E7F7EF] text-success'
                 : state === 'current'
@@ -151,7 +153,7 @@ function CoverPanel({
         <p className="text-[13px] font-extrabold text-ink">
           {claimed ? `${cover.claimer_name ?? '동료'}님이 맡겠다고 했어요 · 사업장 승인 대기` : '대타 구하는 중'}
         </p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">
+        <p className="mt-1 text-[13px] leading-5 text-sub">
           {claimed ? '사업장이 승인하면 확정 알림이 와요.' : '함께 일한 동료·인력풀에 알렸어요.'}{' '}
           <b className="text-ink">승인되기 전까지는 내 근무예요.</b>
         </p>
@@ -159,7 +161,7 @@ function CoverPanel({
           type="button"
           disabled={busy}
           onClick={async () => { setBusy(true); await onCancel(cover.id); setBusy(false); }}
-          className="mt-2 text-[12px] font-bold text-sub underline disabled:opacity-50"
+          className="mt-2 text-[13px] font-bold text-sub underline disabled:opacity-50"
         >
           대타 요청 취소하고 직접 나갈게요
         </button>
@@ -182,7 +184,7 @@ function CoverPanel({
   return (
     <div className="mt-2 rounded-xl border border-line bg-bg p-3">
       <p className="text-[13px] font-extrabold text-ink">이 근무의 대타를 구할게요</p>
-      <ul className="mt-1.5 space-y-0.5 text-[12px] leading-5 text-sub">
+      <ul className="mt-1.5 space-y-0.5 text-[13px] leading-5 text-sub">
         <li>· 이 사업장에서 함께 일한 같은 직군에게 알림이 가요</li>
         <li>· 누군가 맡으면 사업장이 승인해야 확정돼요</li>
         <li>· <b className="text-ink">승인되기 전까지는 내 근무예요</b></li>
@@ -273,7 +275,7 @@ function ApplicationCard({
     <div id={`application-${app.id}`} tabIndex={-1} className="scroll-mt-4 bg-white rounded-card shadow-card p-4 mb-3">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[13px] font-semibold text-sub">{app.shift.shift_date}</span>
-        <span className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${className}`}>{label}</span>
+        <span className={`text-[13px] font-bold px-2.5 py-1 rounded-full ${className}`}>{label}</span>
       </div>
       <p className="text-[15px] font-extrabold text-ink truncate mb-1">{facilityName(app.shift)}</p>
       <p className="text-[20px] font-extrabold text-ink leading-tight mb-1">
@@ -296,10 +298,10 @@ function ApplicationCard({
 
       <div className="flex items-center justify-between pt-3 border-t border-line">
         <div>
-          <p className="text-[12px] text-tertiary">예상 지급액</p>
+          <p className="text-[13px] text-tertiary">예상 지급액</p>
           <p className="text-[17px] font-extrabold text-ink">{pay}원</p>
         </div>
-        <p className="text-[12px] text-tertiary">{appliedDate} 지원</p>
+        <p className="text-[13px] text-tertiary">{appliedDate} 지원</p>
       </div>
 
       {app.status === 'accepted' && (
@@ -329,6 +331,8 @@ function ApplicationCard({
               </p>
             </div>
           )}
+          {/* 고리 1차: 웹 푸시를 안 켠 근무자도 폰 달력 알림으로 근무 30분 전에 잇닿을 다시 연다 */}
+          {canAddToCalendar(startsAt, { cancelled: shiftCancelled, checkedIn: isCheckedIn || isCheckedOut }) && <ShiftCalendarButton shift={app.shift} />}
           {canSeekCover && cover !== null && <CoverPanel app={app} cover={cover} onRequest={onRequestCover} onCancel={onCancelCover} />}
           <Link
             href={`/chat/${app.id}`}
@@ -351,7 +355,7 @@ function ApplicationCard({
       {app.status === 'applied' && !shiftCancelled && !applyClosed && (confirmingCancel ? (
         <div className="mt-3 rounded-xl border border-line bg-bg p-3">
           <p className="text-[13px] font-extrabold text-ink">이 근무 지원을 취소할까요?</p>
-          <p className="mt-0.5 text-[12px] leading-5 text-sub">공고가 열려 있으면 다시 지원할 수 있어요.</p>
+          <p className="mt-0.5 text-[13px] leading-5 text-sub">공고가 열려 있으면 다시 지원할 수 있어요.</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" disabled={cancelling} onClick={() => setConfirmingCancel(false)} className="h-11 rounded-btn border border-line bg-white text-[14px] font-bold text-sub disabled:opacity-50">아니요</button>
             <button type="button" disabled={cancelling} onClick={async () => { setCancelling(true); try { await onCancel(app.id); } finally { setCancelling(false); setConfirmingCancel(false); } }} className="h-11 rounded-btn bg-ink text-[14px] font-extrabold text-white disabled:opacity-50">{cancelling ? '취소하는 중…' : '지원 취소할게요'}</button>
@@ -556,7 +560,7 @@ export default function ApplicationsPage() {
       <BankNudge show={apps.some((app) => app.status === 'accepted' || app.status === 'completed')} />
 
       {apps.length>0&&<div className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm">
-        {([['active','진행 중',activityCounts.active],['accepted',AGENDA_STATUS.confirmed,activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${activityFilter===key?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'text-sub'}`}>{label} {count}</button>)}
+        {([['active','진행 중',activityCounts.active],['accepted',AGENDA_STATUS.confirmed,activityCounts.accepted],['completed','완료',activityCounts.completed],['all','전체',apps.length]] as const).map(([key,label,count])=><button key={key} type="button" onClick={()=>setActivityFilter(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[13px] font-extrabold ${activityFilter===key?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'text-sub'}`}>{label} {count}</button>)}
       </div>}
 
       {covers === null && apps.some(app => app.status === 'accepted' || app.status === 'cancelled') && (

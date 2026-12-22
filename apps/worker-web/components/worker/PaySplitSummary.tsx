@@ -24,20 +24,20 @@ export function paySplitSummary(totals: MyPayTotals | null) {
   // 부모(main)의 큰 글자 규칙이 section.grid 의 p 를 한 줄로 둔다 — 줄바꿈이 필요한 안내는 div 로 쓴다
   return <section aria-label="공고 근무 지급 합계" className="grid grid-cols-2 gap-3 px-5 -mt-1 py-5">
     <div className="[grid-column:1/-1] bg-white rounded-2xl p-4 shadow-card">
-      <p className="text-[12px] text-sub">{PAY_SPLIT_LABEL.upcoming} · {upcomingCount}건</p>
+      <p className="text-[13px] text-sub">{PAY_SPLIT_LABEL.upcoming} · {upcomingCount}건</p>
       <p className="text-[20px] font-extrabold text-ink mt-1">{won(upcomingAmount)}</p>
     </div>
     <div className="bg-white rounded-2xl p-4 shadow-card">
-      <p className="text-[12px] text-sub">{PAY_SPLIT_LABEL.sent}</p>
+      <p className="text-[13px] text-sub">{PAY_SPLIT_LABEL.sent}</p>
       <p className="text-[20px] font-extrabold text-ink mt-1">{won(sentAmount)}</p>
-      <p className="text-[11px] text-sub mt-1">{sentCount}건 · 확인 전이에요</p>
+      <p className="text-[13px] text-sub mt-1">{sentCount}건 · 확인 전이에요</p>
     </div>
     <div className="bg-white rounded-2xl p-4 shadow-card">
-      <p className="text-[12px] text-sub">{PAY_SPLIT_LABEL.checked}</p>
+      <p className="text-[13px] text-sub">{PAY_SPLIT_LABEL.checked}</p>
       <p className="text-[20px] font-extrabold text-success mt-1">{won(checkedAmount)}</p>
-      <p className="text-[11px] text-sub mt-1">{checkedCount}건 · 내가 확인했어요</p>
+      <p className="text-[13px] text-sub mt-1">{checkedCount}건 · 내가 확인했어요</p>
     </div>
-    {sentCount + checkedCount > 0 && <div className="[grid-column:1/-1] text-[12px] leading-5 text-sub">
+    {sentCount + checkedCount > 0 && <div className="[grid-column:1/-1] text-[13px] leading-5 text-sub">
       사업장이 지급했다고 알린 전체 금액은 두 칸을 더한 {won(sentAmount + checkedAmount)}이에요.{sentCount > 0 && ' 계좌에 들어왔으면 아래 내역에서 입금 확인을 눌러 주세요.'}
     </div>}
   </section>;

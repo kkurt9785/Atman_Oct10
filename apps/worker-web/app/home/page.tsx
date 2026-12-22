@@ -33,8 +33,8 @@ export default function HomePage() {
         { text: '연차는 앱에서 신청해요. 관리자가 승인하면 반영돼요.', href: '/workplace?tab=leave', cta: '연차 신청' },
       ]} />
       <nav aria-label="내 직장 바로가기" className="mt-4 grid grid-cols-2 gap-3">
-        <Link href="/workplace?tab=leave" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">연차</b><span className="mt-1 text-[11px] text-sub">신청·잔여</span></Link>
-        <Link href="/earnings" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">급여</b><span className="mt-1 text-[11px] text-sub">이번 달 예상</span></Link>
+        <Link href="/workplace?tab=leave" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">연차</b><span className="mt-1 text-[13px] text-sub">신청·잔여</span></Link>
+        <Link href="/earnings" className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl border border-line bg-white px-2 text-center"><b className="text-sm font-extrabold text-ink">급여</b><span className="mt-1 text-[13px] text-sub">이번 달 예상</span></Link>
       </nav>
       <PushNudge staffFirst />
       <nav aria-label="다른 근무도 찾아보기" className="mt-6 grid grid-cols-2 gap-3">

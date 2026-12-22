@@ -209,7 +209,7 @@ export default function EarningsPage() {
     <header className="bg-white px-5 pt-12 pb-5">
       {/* 설치 앱엔 브라우저 뒤로가기가 없고, 알림으로 바로 열리면 앞 화면도 없다 — 상위 화면(내 근무)으로 */}
       <div className="mb-2">{staffFirst ? <BackButton href="/workplace" label="출퇴근" /> : <BackButton href="/applications" label="내 근무" />}</div>
-      <p className="text-[12px] font-bold text-primary mb-1">사업장 직접 지급</p>
+      <p className="text-[13px] font-bold text-primary mb-1">사업장 직접 지급</p>
       <h1 className="text-[26px] font-extrabold text-ink">{staffFirst ? '급여' : '급여 지급 현황'}</h1>
       <p className="text-[13px] text-sub mt-2 leading-5">임금은 근무한 사업장이 내가 등록한 본인 명의 계좌로 직접 보내요.</p>
     </header>
@@ -223,31 +223,31 @@ export default function EarningsPage() {
     {/* 문의 안내는 지급 내역이 있을 때만 — '아래에서 확인 요청'이 가리킬 카드가 있어야 한다 */}
     {rows.length > 0 && <section className="mx-5 mb-5 rounded-2xl border border-line bg-white px-4 py-3" aria-label="지급 문의 안내">
       <p className="text-[13px] font-extrabold text-ink">지급 일정·금액 문의는 근무한 사업장에 해 주세요</p>
-      <p className="mt-1 text-[12px] leading-5 text-sub">금액이나 입금에 문제가 있으면 아래 내역에서 확인 요청을 남길 수 있어요.</p>
+      <p className="mt-1 text-[13px] leading-5 text-sub">금액이나 입금에 문제가 있으면 아래 내역에서 확인 요청을 남길 수 있어요.</p>
     </section>}
 
-    {actionError && <p role="alert" className="mx-5 mb-3 rounded-xl bg-red-50 px-4 py-3 text-[12px] font-bold text-red-600">{actionError}</p>}
+    {actionError && <p role="alert" className="mx-5 mb-3 rounded-xl bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">{actionError}</p>}
     <section className={`px-5 ${staffFirst && rows.length === 0 ? 'pt-3' : ''}`}>
       {loading ? <div className="bg-white rounded-2xl p-8 text-center text-[13px] text-sub">지급 내역을 불러오는 중...</div>
-      : loadError ? <div role="alert" className="bg-white rounded-2xl border border-red-200 p-8 text-center"><p className="font-bold text-red-600">지급 현황을 불러오지 못했어요</p><p className="text-[12px] text-sub mt-2">{loadError}</p><button type="button" onClick={() => void load()} className="mt-4 h-10 px-4 rounded-xl bg-ink text-white text-[13px] font-bold">다시 불러오기</button></div>
-      : rows.length === 0 ? staffFirst ? <p className="rounded-2xl bg-white p-5 text-[13px] leading-5 text-sub">공고 근무로 받을 지급 내역은 없어요. 다른 사업장의 공고 근무를 마치면 그 지급 내역이 여기에 따로 보여요.</p> : <div className="bg-white rounded-2xl p-8 text-center"><p className="font-bold text-ink">아직 지급 내역이 없어요</p><p className="text-[12px] text-sub mt-2 leading-5">근무를 마치고 퇴근하기를 누르면, 사업장이 지급 내역을 만들어 여기에 보여 줘요.</p><Link href="/applications" className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-[13px] font-extrabold text-white">내 근무 보기</Link></div>
+      : loadError ? <div role="alert" className="bg-white rounded-2xl border border-red-200 p-8 text-center"><p className="font-bold text-red-600">지급 현황을 불러오지 못했어요</p><p className="text-[13px] text-sub mt-2">{loadError}</p><button type="button" onClick={() => void load()} className="mt-4 h-10 px-4 rounded-xl bg-ink text-white text-[13px] font-bold">다시 불러오기</button></div>
+      : rows.length === 0 ? staffFirst ? <p className="rounded-2xl bg-white p-5 text-[13px] leading-5 text-sub">공고 근무로 받을 지급 내역은 없어요. 다른 사업장의 공고 근무를 마치면 그 지급 내역이 여기에 따로 보여요.</p> : <div className="bg-white rounded-2xl p-8 text-center"><p className="font-bold text-ink">아직 지급 내역이 없어요</p><p className="text-[13px] text-sub mt-2 leading-5">근무를 마치고 퇴근하기를 누르면, 사업장이 지급 내역을 만들어 여기에 보여 줘요.</p><Link href="/applications" className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-[13px] font-extrabold text-white">내 근무 보기</Link></div>
       : <div className="space-y-3">{rows.map((row) => {
         const shift = row.shifts; const stepKey = Object.prototype.hasOwnProperty.call(STATUS, row.status) ? row.status : 'draft'; const state = STATUS[stepKey]; const stepIcon = moneyStepIcon[stepKey]; // v2.2: 기호도 라벨과 같은 대체 키(모르는 상태 → 검토 전 '–')
         const applicationId = attendanceApplicationId(row.shift_attendances);
         return <article key={row.id} className="bg-white rounded-2xl p-4 shadow-card">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[12px] text-sub mt-1">{kstDate(shift?.shift_date ? `${shift.shift_date}T12:00:00+09:00` : row.created_at)} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${state.style}`}>{stepIcon && <span aria-hidden className={moneyStepMark(stepIcon)}>{stepIcon}</span>}{state.label}</span></div>
-          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">세전 금액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">{row.status === 'paid' || row.status === 'worker_confirmed' ? '지급액' : '지급 예정액'}</span><b className="text-ink">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
+          <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[13px] text-sub mt-1">{kstDate(shift?.shift_date ? `${shift.shift_date}T12:00:00+09:00` : row.created_at)} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${state.style}`}>{stepIcon && <span aria-hidden className={moneyStepMark(stepIcon)}>{stepIcon}</span>}{state.label}</span></div>
+          <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[14px] tabular-nums">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">세전 금액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">{row.status === 'paid' || row.status === 'worker_confirmed' ? '지급액' : '지급 예정액'}</span><b className="text-ink">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
           {row.status === 'paid' && <button disabled={busyId !== null} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">입금 확인했어요</button>}
           {row.status==='worker_confirmed'&&confirmedId===row.id&&<p role="status" className="mt-3 rounded-xl bg-success-light px-3 py-3 text-center text-[13px] font-extrabold text-success">입금 확인을 마쳤어요.</p>}
-          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId !== null} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
-          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">사업장 채팅 열기</button>}
-          {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[11px] text-red-600">요청 내용: {row.dispute_reason}</p>}
+          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId !== null} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[13px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
+          {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[13px] font-bold text-primary">사업장 채팅 열기</button>}
+          {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[13px] text-red-600">요청 내용: {row.dispute_reason}</p>}
         </article>;
       })}
       {hasMore && <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 w-full rounded-xl border border-line bg-white text-[13px] font-bold text-sub disabled:opacity-50">{loadingMore ? '불러오는 중...' : '이전 지급 내역 더 보기'}</button>}
       </div>}
     </section>
-    <p className="px-5 mt-5 text-[11px] leading-relaxed text-sub">표시 금액은 사업장의 최종 공제 판단 전 예상액일 수 있어요. 잇닿은 임금을 받거나 대신 지급하지 않아요.</p>
+    <p className="px-5 mt-5 text-[13px] leading-relaxed text-sub">표시 금액은 사업장의 최종 공제 판단 전 예상액일 수 있어요. 잇닿은 임금을 받거나 대신 지급하지 않아요.</p>
   
     {/* 이의제기 바텀시트 — window.prompt 대체 */}
     {disputeTarget && (

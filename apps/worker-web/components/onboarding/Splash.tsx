@@ -100,8 +100,8 @@ export function Splash({ inviteVariant = null }: { inviteVariant?: WorkerShell |
   return (
     <div className={`flex flex-col min-h-screen px-6 ${attendanceInvite?'bg-gradient-to-b from-primary/10 via-white to-white':''}`}>
       <div className="flex-1 flex flex-col items-center justify-center gap-3">
-        {gigInvite&&<span className="rounded-full bg-primary/10 px-3 py-1.5 text-[10px] font-extrabold text-primary">초대 근무</span>}
-        {inviteVariant==='medical'&&<span className="rounded-full bg-primary/10 px-3 py-1.5 text-[10px] font-extrabold tracking-[0.16em] text-primary">직원 계정 연결</span>}
+        {gigInvite&&<span className="rounded-full bg-primary/10 px-3 py-1.5 text-[13px] font-extrabold text-primary">초대 근무</span>}
+        {inviteVariant==='medical'&&<span className="rounded-full bg-primary/10 px-3 py-1.5 text-[13px] font-extrabold tracking-[0.16em] text-primary">직원 계정 연결</span>}
         <Wordmark size={32} />
         <span className="text-center text-[15px] leading-6 text-tertiary">{gigInvite?'근무부터 지급 확인까지 한 번에.':inviteVariant==='medical'?'초대 근무부터 근태 확인까지 한 번에.':'지원부터 급여 확인까지 한 번에.'}</span>
       </div>
@@ -119,11 +119,11 @@ export function Splash({ inviteVariant = null }: { inviteVariant?: WorkerShell |
           </svg>
           {loading ? '등록 중...' : gigInvite?'카카오로 초대 근무 시작하기':inviteVariant==='medical'?'카카오로 직원 계정 연결하기':'카카오로 근무자 등록하기'}
         </Button>
-        {!attendanceInvite&&<p className="-mt-1 text-center text-[11px] leading-4 text-sub">근무 초대를 받았다면 가입 후 초대 링크를 다시 열어 주세요.</p>}
+        {!attendanceInvite&&<p className="-mt-1 text-center text-[13px] leading-4 text-sub">근무 초대를 받았다면 가입 후 초대 링크를 다시 열어 주세요.</p>}
         {showDemoLogin && (
           <div className="rounded-2xl border border-line bg-white p-4">
             <p className="mb-1 text-[13px] font-bold text-ink">{gigInvite ? '초대 근무 시연 계정' : '시연용 근무자 로그인'}</p>
-            {gigInvite && <p className="mb-3 text-[11px] leading-4 text-sub">내 초대를 연결하기 전, 시연 계정으로 화면을 먼저 볼 수 있어요.</p>}
+            {gigInvite && <p className="mb-3 text-[13px] leading-4 text-sub">내 초대를 연결하기 전, 시연 계정으로 화면을 먼저 볼 수 있어요.</p>}
             <div className="grid grid-cols-1 gap-2">
               {visibleDemoWorkers.map((worker) => (
                 <button
@@ -137,7 +137,7 @@ export function Splash({ inviteVariant = null }: { inviteVariant?: WorkerShell |
                 </button>
               ))}
             </div>
-            {demoError && <p className="mt-3 text-center text-[12px] text-red-600">{demoError}</p>}
+            {demoError && <p className="mt-3 text-center text-[13px] text-red-600">{demoError}</p>}
           </div>
         )}
         <a

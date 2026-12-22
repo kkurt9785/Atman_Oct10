@@ -62,7 +62,7 @@ export function StaffPayEstimate() {
     return (
       <section role="alert" className="mx-5 mt-5 rounded-2xl bg-white p-5 shadow-card">
         <p className="text-[15px] font-extrabold text-ink">이번 달 예상 급여를 불러오지 못했어요</p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">잠시 후 다시 확인해 주세요. 급여 금액은 사업장에 물어봐도 돼요.</p>
+        <p className="mt-1 text-[13px] leading-5 text-sub">잠시 후 다시 확인해 주세요. 급여 금액은 사업장에 물어봐도 돼요.</p>
         <button
           type="button"
           onClick={() => setRetry((value) => value + 1)}
@@ -90,7 +90,7 @@ export function StaffPayEstimate() {
 function breakExceedsNotice(card: StaffPayCardData) {
   if (card.breakExceedsCount <= 0) return null;
   return (
-    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
       휴게 시간이 근무 시간보다 길게 기록된 근태가 {card.breakExceedsCount}건{card.breakExceedsDates?.length ? `(${card.breakExceedsDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
     </p>
   );
@@ -99,7 +99,7 @@ function breakExceedsNotice(card: StaffPayCardData) {
 function outsideContractRecordNotice(card: StaffPayCardData) {
   if (card.outsideContractCount <= 0) return null;
   return (
-    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
       계약 기간 밖 근무 기록이 {card.outsideContractCount}건{card.outsideContractDates?.length ? `(${card.outsideContractDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
     </p>
   );
@@ -140,14 +140,14 @@ function renderStaffPayCard({
     const netAmount = card.stored?.netAmount ?? null;
     return (
       <section key={card.staffId} aria-label={`${card.facilityName} ${label} 확정 급여`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
-        <p className="text-[12px] font-bold text-primary">{card.facilityName} · 직원 급여 · {statusLabel}</p>
+        <p className="text-[13px] font-bold text-primary">{card.facilityName} · 직원 급여 · {statusLabel}</p>
         <h2 className="mt-1 text-[16px] font-extrabold text-ink">
           {label} 확정 급여 <span className="text-[13px] font-bold text-sub">(세전)</span>
         </h2>
         <p className="mt-2 overflow-x-auto whitespace-nowrap text-[28px] font-extrabold tracking-[-0.03em] text-ink">
           {won(card.gross)}
         </p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">
+        <p className="mt-1 text-[13px] leading-5 text-sub">
           확정 근무 {card.days}일 · {workedTimeLabel(card.minutes)}
         </p>
         {showSegments ? (
@@ -164,16 +164,16 @@ function renderStaffPayCard({
           </p>
         )}
         {netAmount !== null && (
-          <p className="mt-1 text-[12px] leading-5 text-sub">공제 후 지급액 {won(netAmount)}</p>
+          <p className="mt-1 text-[13px] leading-5 text-sub">공제 후 지급액 {won(netAmount)}</p>
         )}
         {card.afterFreezeDiff !== null && card.afterFreezeDiff !== 0 && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             확정 뒤 단가가 바뀌어 차액 {signedWon(card.afterFreezeDiff)}은 별도 정정 대상이에요.
           </p>
         )}
         {outsideContractRecordNotice(card)}
         {breakExceedsNotice(card)}
-        <p className="mt-3 border-t border-line pt-3 text-[12px] leading-5 text-sub">
+        <p className="mt-3 border-t border-line pt-3 text-[13px] leading-5 text-sub">
           사업장이 확정한 금액이에요. 급여 문의는 사업장에 해 주세요.
         </p>
         <Link href={`/workplace?staffId=${card.staffId}`} className="mt-1 flex min-h-11 items-center text-[13px] font-bold text-primary">
@@ -187,20 +187,20 @@ function renderStaffPayCard({
   if (hasNoContract) {
     return (
       <section key={card.staffId} aria-label={`${card.facilityName} 이번 달 예상 급여`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
-        <p className="text-[12px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
+        <p className="text-[13px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
         <h2 className="mt-1 text-[16px] font-extrabold text-ink">{label}은 계약 기간이 아니에요</h2>
         <p className="mt-1 text-[13px] leading-5 text-sub">
           {outsideContractNotice(card.contractStart, card.contractEnd, periodMonth, endDate)} 날짜가 다르면 사업장에 확인해 주세요.
         </p>
         {(card.days > 0 || card.outsideContractCount > 0) && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             {card.days > 0
               ? `계약 기간 밖에 확정된 근무가 ${card.days}일 있어요. 이 근무의 급여는 사업장에 확인해 주세요.`
               : `계약 기간 밖 근무 기록이 ${card.outsideContractCount}건 있어요. 이 근무의 급여는 사업장에 확인해 주세요.`}
           </p>
         )}
         {openCount > 0 && (
-          <p className="mt-2 text-[12px] leading-5 text-sub">
+          <p className="mt-2 text-[13px] leading-5 text-sub">
             아직 확정되지 않은 퇴근 기록이 {openCount}건 있어요. 사업장에 확인해 주세요.
           </p>
         )}
@@ -215,25 +215,25 @@ function renderStaffPayCard({
   if (hasConfigRequired) {
     return (
       <section key={card.staffId} aria-label={`${card.facilityName} 이번 달 예상 급여`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
-        <p className="text-[12px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
+        <p className="text-[13px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
         <h2 className="mt-1 text-[16px] font-extrabold text-ink">
           {label} 예상 급여 <span className="text-[13px] font-bold text-sub">(세전)</span>
         </h2>
         <p className="mt-2 text-[15px] font-extrabold text-ink">급여 기준이 아직 등록되지 않았어요</p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">
+        <p className="mt-1 text-[13px] leading-5 text-sub">
           사업장이 월급·시급을 등록하면 여기에 예상 금액이 보여요. 이번 달 확정 근무는 {card.days}일 · {workedTimeLabel(card.minutes)}이에요.
         </p>
         {openCount > 0 && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             아직 확정되지 않은 근태 기록 {openCount}건은 빠져 있어요. 사업장이 확인하면 반영돼요.
           </p>
         )}
         {card.outsideContractCount > 0 && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             계약 기간 밖 근무 기록이 {card.outsideContractCount}건{card.outsideContractDates?.length ? `(${card.outsideContractDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
           </p>
         )}
-        <p className="mt-3 border-t border-line pt-3 text-[12px] leading-5 text-sub">
+        <p className="mt-3 border-t border-line pt-3 text-[13px] leading-5 text-sub">
           세금·4대 보험을 떼기 전 예상 금액이에요. 실제 받는 금액은 사업장이 월 마감 뒤에 확정해요.
         </p>
         <Link href={`/workplace?staffId=${card.staffId}`} className="mt-1 flex min-h-11 items-center text-[13px] font-bold text-primary">
@@ -247,34 +247,34 @@ function renderStaffPayCard({
   if (hasNeedsFinalGross || card.gross === null) {
     return (
       <section key={card.staffId} aria-label={`${card.facilityName} 이번 달 급여 확인 중`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
-        <p className="text-[12px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
+        <p className="text-[13px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
         <h2 className="mt-1 text-[16px] font-extrabold text-ink">{label} 급여 확인 중</h2>
         <p className="mt-2 text-[15px] font-extrabold text-ink">관리자 확인 중이에요</p>
-        <p className="mt-1 text-[12px] leading-5 text-sub">
+        <p className="mt-1 text-[13px] leading-5 text-sub">
           이번 달 급여 기준이 바뀌었거나 일할 계산이 필요해 관리자가 최종 금액을 확인하고 있어요. 이번 달 확정 근무는 {card.days}일 · {workedTimeLabel(card.minutes)}이에요.
         </p>
         {hasInitialUnconfirmed && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             첫 급여 기준의 과거 근무 적용도 함께 확인하고 있어요.
           </p>
         )}
         {hasBelowMinimum && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             최저임금 기준보다 낮은 시급 근무가 있어요.{card.shortfallTotal > 0 ? ` 기준까지 부족 예상액은 ${won(card.shortfallTotal)}이에요.` : ''} 사업장이 단가를 정정한 뒤 확정해요.
           </p>
         )}
         {openCount > 0 && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             아직 확정되지 않은 근태 기록 {openCount}건은 빠져 있어요. 사업장이 확인하면 반영돼요.
           </p>
         )}
         {card.outsideContractCount > 0 && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
             계약 기간 밖 근무 기록이 {card.outsideContractCount}건{card.outsideContractDates?.length ? `(${card.outsideContractDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
           </p>
         )}
         {breakExceedsNotice(card)}
-        <p className="mt-3 border-t border-line pt-3 text-[12px] leading-5 text-sub">
+        <p className="mt-3 border-t border-line pt-3 text-[13px] leading-5 text-sub">
           세금·4대 보험을 떼기 전 기준이며, 실제 받는 금액은 사업장이 월 마감 뒤에 확정해요.
         </p>
         <Link href={`/workplace?staffId=${card.staffId}`} className="mt-1 flex min-h-11 items-center text-[13px] font-bold text-primary">
@@ -287,14 +287,14 @@ function renderStaffPayCard({
   // 5) 자동 계산 가능(초안) — DB가 돌려준 세전 금액·실제 적용 구간·근무 시간·경고를 그대로 표시
   return (
     <section key={card.staffId} aria-label={`${card.facilityName} 이번 달 예상 급여`} className="mx-5 mt-5 rounded-2xl bg-white px-3 py-5 shadow-card">
-      <p className="text-[12px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
+      <p className="text-[13px] font-bold text-primary">{card.facilityName} · 직원 급여</p>
       <h2 className="mt-1 text-[16px] font-extrabold text-ink">
         {label} 예상 급여 <span className="text-[13px] font-bold text-sub">(세전)</span>
       </h2>
       <p className="mt-2 overflow-x-auto whitespace-nowrap text-[28px] font-extrabold tracking-[-0.03em] text-ink">
         {won(card.gross)}
       </p>
-      <p className="mt-1 text-[12px] leading-5 text-sub">
+      <p className="mt-1 text-[13px] leading-5 text-sub">
         이번 달 확정 근무 {card.days}일 · {workedTimeLabel(card.minutes)}
       </p>
       {showSegments && (
@@ -307,46 +307,46 @@ function renderStaffPayCard({
         </div>
       )}
       {!isMonthlyOnly && (
-        <p className="mt-1 text-[12px] leading-5 text-sub">
+        <p className="mt-1 text-[13px] leading-5 text-sub">
           오늘까지 확정된 근태로 계산했어요. 근무가 쌓이면 금액이 늘어요.
         </p>
       )}
       {hasInitialUnconfirmed && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
           첫 급여 기준의 과거 근무 적용을 사업장이 확인하고 있어요. 확인 결과에 따라 예상 금액이 달라질 수 있어요.
         </p>
       )}
       {hasBelowMinimum && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
           최저임금 기준보다 낮은 시급 근무가 있어요.{card.shortfallTotal > 0 ? ` 기준까지 부족 예상액은 ${won(card.shortfallTotal)}이에요.` : ''} 사업장이 단가를 정정한 뒤 확정해요.
         </p>
       )}
       {openCount > 0 && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
           퇴근 미완료 또는 확인 대기 중인 근태 {openCount}건은 빠져 있어요. 사업장이 확인하면 반영돼요.
         </p>
       )}
       {card.excludedCount > 0 && (
-        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-5 text-sub">
+        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[13px] leading-5 text-sub">
           계산에서 제외된 근태 기록이 {card.excludedCount}건 있어요.
         </p>
       )}
       {card.outsideContractCount > 0 && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
           계약 기간 밖 근무 기록이 {card.outsideContractCount}건{card.outsideContractDates?.length ? `(${card.outsideContractDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
         </p>
       )}
       {card.breakExceedsCount > 0 && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-800">
           휴게 시간이 근무 시간보다 길게 기록된 근태가 {card.breakExceedsCount}건{card.breakExceedsDates?.length ? `(${card.breakExceedsDates.join(', ')})` : ''} 있어요. 사업장에 확인해 주세요.
         </p>
       )}
       {card.unknownYear && (
-        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-5 text-sub">
+        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[13px] leading-5 text-sub">
           해당 연도의 최저임금 고시가 아직 등록되지 않아 최저임금 비교는 보류됐어요.
         </p>
       )}
-      <p className="mt-3 border-t border-line pt-3 text-[12px] leading-5 text-sub">
+      <p className="mt-3 border-t border-line pt-3 text-[13px] leading-5 text-sub">
         세금·4대 보험을 떼기 전 예상 금액이에요. 실제 받는 금액은 사업장이 월 마감 뒤에 확정해요.
       </p>
       <Link href={`/workplace?staffId=${card.staffId}`} className="mt-1 flex min-h-11 items-center text-[13px] font-bold text-primary">

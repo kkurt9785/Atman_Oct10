@@ -7,6 +7,7 @@ import { DemoShareCard } from './DemoShareCard';
 import { Wordmark } from '@/components/BrandMark';
 import { AdminInstallButton } from '@/components/AdminInstallButton';
 import { GIG_BETA_INTRO, PLAN_INTRO, TRIAL_DAYS } from '@/lib/plan-intro';
+import { BusinessInfo } from '@/components/BusinessInfo';
 
 // 카카오톡 인앱 브라우저는 OAuth 리다이렉트와 홈 화면 설치를 둘 다 막는다.
 // worker-web의 startKakaoLogin과 같은 방식으로 외부 브라우저로 먼저 내보낸다.
@@ -201,6 +202,38 @@ function LoginInner() {
           {loading ? '시작하는 중...' : '카카오로 시작하기'}
         </button>
         <p className="-mt-1 text-center text-[0.6875rem] leading-4 text-sub">처음이면 관리자 계정이 만들어져요. 단기·행사 근태는 사업자 서류 없이 바로 시작할 수 있어요.</p>
+        {/* 관리자 이용약관 동의 고지 — 누를 곳(체크칸)을 늘리지 않고 시작 버튼 바로 아래에 글로 알린다(2026-12-22 초안, 체크칸 방식은 사용자 결정 대기) */}
+        <p className="-mt-1.5 text-center text-[0.6875rem] leading-4 text-sub">시작하면 <a href="/terms" className="font-bold underline">관리자 이용약관</a>에 동의하고 <a href="/privacy" className="font-bold underline">개인정보 처리방침</a>을 확인한 것으로 봐요.</p>
+
+        {/* 시연 유형 버튼은 카카오 바로 아래 — 375×667 첫 화면 안에 네 유형이 다 보이게(깎기 8 ③, 2026-12-22).
+            주의 문구는 버튼 아래 한 줄로 줄이고, 요금 안내는 시연 다음으로 내렸다. */}
+        {showDemoLogin && (
+          <section className="rounded-2xl border border-line bg-white p-3" aria-labelledby="demo-title">
+            <p id="demo-title" className="px-1 text-[0.8125rem] font-extrabold text-ink"><span className="text-primary">가입 없이 시연하기</span> · 유형을 선택하세요</p>
+            {demoLoadingKey&&<p role={demoParam?undefined:'status'} className="mt-1 px-1 text-sm text-primary">시연 계정과 현장을 연결하고 있어요…</p>}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {DEMO_ACCOUNTS.map((account) => {
+                const key = `${account.email}:${account.demoKind ?? 'default'}`;
+                return (
+                  <button key={account.key} onClick={() => handleDemoLogin(account.email, account.demoKind)} disabled={loading || !!demoLoadingKey}
+                    className="flex h-14 flex-col items-start justify-center rounded-xl border border-line bg-white px-3 text-left active:bg-surface disabled:opacity-60">
+                    <span className="text-[0.875rem] font-extrabold text-ink">{demoLoadingKey === key ? '여는 중...' : account.label}</span>
+                    <span className="text-[0.6875rem] font-semibold text-sub">{account.detail}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {demoError && (
+              <p role={demoParam?undefined:'alert'} className="mt-2 text-center text-[0.75rem] font-bold text-red-500">{demoError}</p>
+            )}
+            <p className="mt-2 px-1 text-[0.6875rem] leading-4 text-sub"><b className="font-bold text-ink">치과·의원은 ‘병원’ 시연과 같은 화면이에요.</b> 공개 시연 계정이라 다른 방문자와 데이터를 함께 쓰고, 이전 시연 내용이 남아 있을 수 있어요. 실제 개인정보는 입력하지 마세요.</p>
+            <details className="mt-1">
+              <summary className="flex h-11 cursor-pointer list-none items-center justify-center text-[0.75rem] font-bold text-sub">시연 링크 보내기 · 앱 설치 ›</summary>
+              {!installRequested && <AdminInstallButton />}
+              <DemoShareCard />
+            </details>
+          </section>
+        )}
 
         {/* 가입 전에 "우리 업종도 되나·월 얼마인가"가 보이게 한다 — 요금은 가입 뒤 설정 → 요금제에만 있었다(2026-11-10 치과원장 QA) */}
         <section aria-labelledby="plan-intro-title" className="rounded-2xl border border-line bg-white p-3">
@@ -217,42 +250,17 @@ function LoginInner() {
           <p className="mt-1.5 rounded-xl bg-bg px-2.5 py-2 text-[0.6875rem] font-semibold leading-4 text-ink">{GIG_BETA_INTRO}</p>
         </section>
 
-        {showDemoLogin && (
-          <section className="mt-1 rounded-2xl border border-line bg-white p-3" aria-labelledby="demo-title">
-            <p id="demo-title" className="px-1 text-[0.8125rem] font-extrabold text-ink"><span className="text-primary">가입 없이 시연하기</span> · 유형을 선택하세요</p>
-            <p className="mt-2 px-1 text-xs font-bold leading-5 text-ink">치과·의원은 ‘병원’ 시연과 같은 화면이에요.</p>
-            <p className="mt-1 px-1 text-xs leading-5 text-sub">공개 시연 계정으로 들어가요. 실제 개인정보는 입력하지 마세요. 다른 방문자와 데이터를 함께 사용하며, 이전 시연 내용이 남아 있을 수 있어요.</p>
-            {demoLoadingKey&&<p role={demoParam?undefined:'status'} className="mt-2 px-1 text-sm text-primary">시연 계정과 현장을 연결하고 있어요…</p>}
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((account) => {
-                const key = `${account.email}:${account.demoKind ?? 'default'}`;
-                return (
-                  <button key={account.key} onClick={() => handleDemoLogin(account.email, account.demoKind)} disabled={loading || !!demoLoadingKey}
-                    className="flex h-14 flex-col items-start justify-center rounded-xl border border-line bg-white px-3 text-left active:bg-surface disabled:opacity-60">
-                    <span className="text-[0.875rem] font-extrabold text-ink">{demoLoadingKey === key ? '여는 중...' : account.label}</span>
-                    <span className="text-[0.6875rem] font-semibold text-sub">{account.detail}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {demoError && (
-              <p role={demoParam?undefined:'alert'} className="mt-2 text-center text-[0.75rem] font-bold text-red-500">{demoError}</p>
-            )}
-            <details className="mt-2">
-              <summary className="flex h-11 cursor-pointer list-none items-center justify-center text-[0.75rem] font-bold text-sub">시연 링크 보내기 · 앱 설치 ›</summary>
-              {!installRequested && <AdminInstallButton />}
-              <DemoShareCard />
-            </details>
-          </section>
-        )}
-
         <a
           href="https://itdot.co.kr"
           className="mt-4 block rounded-xl border border-line bg-white py-3 text-center text-[0.8125rem] font-semibold text-sub active:opacity-70"
         >
           근무하러 오셨나요? <span className="font-bold text-primary">잇닿 근무자 앱으로 →</span>
         </a>
-        <a href="/privacy" className="flex min-h-11 items-center justify-center text-sm text-sub underline">개인정보 처리방침</a>
+        <div className="flex items-center justify-center gap-4">
+          <a href="/terms" className="flex min-h-11 items-center text-sm text-sub underline">관리자 이용약관</a>
+          <a href="/privacy" className="flex min-h-11 items-center text-sm text-sub underline">개인정보 처리방침</a>
+        </div>
+        <BusinessInfo className="pb-2 text-center text-[0.6875rem] leading-4 text-tertiary [word-break:keep-all]" />
       </div>
     </div>
   );

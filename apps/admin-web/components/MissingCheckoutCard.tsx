@@ -20,9 +20,9 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
   return (
     <Card className="mt-4 border border-amber-200 p-0 overflow-hidden" id="missing-checkout">
       <div className="bg-amber-50 px-4 py-3">
-        <p className="text-[0.6875rem] font-bold text-amber-700">조치 필요 · 오래된 순</p>
+        <p className="text-[0.8125rem] font-bold text-amber-700">조치 필요 · 오래된 순</p>
         <h2 className="mt-0.5 text-body font-extrabold text-ink">퇴근 기록이 없는 근무 {total}건</h2>
-        <p className="mt-1 text-[0.75rem] leading-5 text-sub">퇴근 가능 시간이 지나 본인이 더 찍을 수 없어요. 퇴근시간을 넣어야 근무시간이 급여에 반영돼요.</p>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-sub">퇴근 가능 시간이 지나 본인이 더 찍을 수 없어요. 퇴근시간을 넣어야 근무시간이 급여에 반영돼요.</p>
       </div>
       <ul className="divide-y divide-line">
         {items.map((row, index) => index < INLINE_LIMIT ? (
@@ -31,10 +31,10 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
           <li key={`${row.kind}-${row.id}`} className="px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-body font-bold text-ink">{row.name}{row.kind === 'shift' && <span className="ml-1.5 rounded bg-bg px-1.5 py-0.5 text-[0.6875rem] font-bold text-sub">공고 근무</span>}</p>
-                <p className="mt-0.5 text-[0.75rem] text-sub">{dateLabel(row.workDate)} · 출근 {timeLabel(row.checkInAt)}{row.scheduledEnd ? ` · 예정 퇴근 ${row.scheduledEnd.slice(0, 5)}` : ''}{row.kind === 'staff' && row.breakMinutes ? ` · 휴게 ${row.breakMinutes}분` : ''}</p>
+                <p className="text-body font-bold text-ink">{row.name}{row.kind === 'shift' && <span className="ml-1.5 rounded bg-bg px-1.5 py-0.5 text-[0.8125rem] font-bold text-sub">공고 근무</span>}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-sub">{dateLabel(row.workDate)} · 출근 {timeLabel(row.checkInAt)}{row.scheduledEnd ? ` · 예정 퇴근 ${row.scheduledEnd.slice(0, 5)}` : ''}{row.kind === 'staff' && row.breakMinutes ? ` · 휴게 ${row.breakMinutes}분` : ''}</p>
               </div>
-              <Link href={missingCheckoutHref(row)} className="shrink-0 text-[0.6875rem] font-bold text-sub">근태 기록 ›</Link>
+              <Link href={missingCheckoutHref(row)} className="shrink-0 text-[0.8125rem] font-bold text-sub">근태 기록 ›</Link>
             </div>
             <HistoryActionForm kind={row.kind === 'staff' ? 'correct' : 'correct-shift'} className="mt-2">
               <input type="hidden" name="attendance_id" value={row.id} />
@@ -42,10 +42,10 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
               <input type="hidden" name="check_in" value={localInput(row.checkInAt)} />
               <input type="hidden" name="reason" value={AUTO_REASON} />
               <div className="flex items-end gap-2">
-                <label className="min-w-0 flex-1 text-[0.6875rem] text-sub">퇴근<input type="datetime-local" name="check_out" required defaultValue={suggestedCheckOut({ workDate: row.workDate, scheduledStart: row.scheduledStart ?? null, scheduledEnd: row.scheduledEnd })} className="mt-1 h-10 w-full rounded-lg border border-line px-2" /></label>
-                <button className="h-10 shrink-0 rounded-xl bg-primary px-3 text-[0.75rem] font-bold text-white">이 시각으로 저장</button>
+                <label className="min-w-0 flex-1 text-[0.8125rem] text-sub">퇴근<input type="datetime-local" name="check_out" required defaultValue={suggestedCheckOut({ workDate: row.workDate, scheduledStart: row.scheduledStart ?? null, scheduledEnd: row.scheduledEnd })} className="mt-1 h-10 w-full rounded-lg border border-line px-2" /></label>
+                <button className="h-11 shrink-0 rounded-xl bg-primary px-3 text-[0.8125rem] font-bold text-white">이 시각으로 저장</button>
               </div>
-              <p className="mt-1 text-[0.6875rem] text-sub">사유 ‘{AUTO_REASON}’으로 수정 이력에 남아요.</p>
+              <p className="mt-1 text-[0.8125rem] text-sub">사유 ‘{AUTO_REASON}’으로 수정 이력에 남아요.</p>
             </HistoryActionForm>
           </li>
         ) : (
@@ -54,20 +54,20 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
               <div className="min-w-0">
                 <p className="text-body font-bold text-ink">
                   {row.name}
-                  {row.kind === 'shift' && <span className="ml-1.5 rounded bg-bg px-1.5 py-0.5 text-[0.6875rem] font-bold text-sub">공고 근무</span>}
+                  {row.kind === 'shift' && <span className="ml-1.5 rounded bg-bg px-1.5 py-0.5 text-[0.8125rem] font-bold text-sub">공고 근무</span>}
                 </p>
-                <p className="mt-0.5 text-[0.75rem] text-sub">
+                <p className="mt-0.5 text-[0.8125rem] text-sub">
                   {dateLabel(row.workDate)} · 출근 {timeLabel(row.checkInAt)}
                   {row.scheduledEnd ? ` · 예정 퇴근 ${row.scheduledEnd.slice(0, 5)}` : ''}
                 </p>
               </div>
-              <span className="shrink-0 text-[0.75rem] font-bold text-primary">퇴근시간 입력 ›</span>
+              <span className="shrink-0 text-[0.8125rem] font-bold text-primary">퇴근시간 입력 ›</span>
             </Link>
           </li>
         ))}
       </ul>
       {total > items.length && (
-        <p className="border-t border-line px-4 py-2.5 text-[0.6875rem] text-sub">
+        <p className="border-t border-line px-4 py-2.5 text-[0.8125rem] text-sub">
           오래된 {Math.min(items.length, MISSING_CHECKOUT_LIST_LIMIT)}건만 보여요. 정리하면 다음 건이 올라와요.
         </p>
       )}

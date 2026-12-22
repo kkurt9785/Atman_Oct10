@@ -12,7 +12,7 @@ const card = read('components/shifts/ShiftCard.tsx');
 // 바닥: 근무마다 근무자만 할 수 있는 것은 지원하기로 정함 1 · 출근 1(첫 번만 위치 권한 1) · 퇴근 1 · 입금 확인 1
 // (scripts/review/floor-worker.json find·attend·pay). 2026-12-09 홈에서 끝나게 해 첫 근무 10 → 6, 두 번째 9 → 5.
 describe('근무마다 드는 이동 — 홈에서 지원·출퇴근·입금 확인', () => {
-  it('홈은 받을 돈 카드와 나에게 맞는 근무를 그리고, 홈에서 지원하면 일정도 다시 읽는다', () => {
+  it('홈은 받을 돈 카드와 내 조건 공고를 그리고, 홈에서 지원하면 일정도 다시 읽는다', () => {
     expect(home).toContain('<HomePayCard />');
     expect(home).toMatch(/<HomeShiftPicks onApplied=\{\(\) => setRevision\(/);
     expect(home).toContain('<WorkAgenda compact revision={String(revision)} />');
@@ -24,11 +24,11 @@ describe('근무마다 드는 이동 — 홈에서 지원·출퇴근·입금 확
     expect(staff).not.toContain('<details');
   });
 
-  it('나에게 맞는 근무: 근무 찾기와 같은 목록·거름, 카드의 지원하기가 바로 지원 시트를 연다', () => {
+  it('내 조건 공고: 근무 찾기와 같은 목록·거름, 카드의 지원하기가 바로 지원 시트를 연다', () => {
     expect(picks).toContain("supabase.rpc('get_nearby_open_shifts_secure'");
     expect(picks).toContain("in('status', ['applied', 'accepted'])");
     expect(picks).toContain('!applied.has(shift.id) && !hasStarted(shift)');
-    expect(picks).toContain('aria-label="나에게 맞는 근무"');
+    expect(picks).toContain('aria-label="내 조건 공고"');
     expect(picks).toMatch(/<ShiftCard[^>]*onApply=\{\(\) => setSelected\(shift\)\}/);
     expect(picks).toContain('<ApplySheet shift={selected}');
     // 공표 정보(직업안정법 §25) 배지를 근무 찾기 카드와 똑같이 보여 준다

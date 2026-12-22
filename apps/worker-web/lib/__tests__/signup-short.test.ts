@@ -44,21 +44,24 @@ describe('가입 단계 구성', () => {
 
 describe('활동 지역은 묻지 않고 기본값으로 시작한다', () => {
   it('근무를 찾는 가입은 기본 지역 하나를, 초대로 온 직원은 빈 목록을 보낸다', () => {
-    expect(page).toContain('p_areas: attendanceInvite ? [] : [DEFAULT_AREA],');
+    // 2026-12-22 깎기 8: 가입 화면에서 고른 지역이 있으면 그 지역(같은 모양), 없으면 기본 지역
+    expect(page).toContain('p_areas: attendanceInvite ? [] : [signupArea(info.area)],');
   });
   it('기본 지역은 서버가 받는 모양이고 지역 화면의 좌표와 같다', () => {
     expect(Object.keys(DEFAULT_AREA).sort()).toEqual(['label', 'lat', 'lng', 'radius_km']);
     expect(DEFAULT_AREA.radius_km).toBeGreaterThanOrEqual(1);
-    const area = read('components/onboarding/ActivityArea.tsx');
+    const area = read('lib/service-areas.ts');
     const coords = area.match(new RegExp(`'${DEFAULT_AREA.label}':\\s*\\{ lat: ([\\d.]+), lng: ([\\d.]+) \\}`));
     expect(coords).not.toBeNull();
     expect(Number(coords![1])).toBe(DEFAULT_AREA.lat);
     expect(Number(coords![2])).toBe(DEFAULT_AREA.lng);
-    expect(area).toContain('initialLocations?.[0]?.label ?? DEFAULT_AREA.label');
+    expect(read('components/onboarding/ActivityArea.tsx')).toContain('initialLocations?.[0]?.label ?? DEFAULT_AREA.label');
   });
   it('가입 화면이 기본 지역과 바꾸는 곳을 알려 준다(초대 가입에는 보이지 않는다)', () => {
     expect(DEFAULT_AREA_TEXT).toBe('수원 팔달구·반경 5km');
-    expect(basicInfo).toMatch(/\{!attendanceInvite && <p[^>]*>활동 지역은 \{DEFAULT_AREA_TEXT\}로 시작해요\. 근무 찾기의 지역 설정에서 바꿀 수 있어요\.<\/p>\}/);
+    // 2026-12-22 깎기 8: 고정 문구 대신 빈 칩 + '내 위치로 고르기'. 고르지 않으면 기본 지역으로 시작한다는 말은 남는다
+    expect(basicInfo).toContain('{!attendanceInvite && <fieldset');
+    expect(basicInfo).toContain('`고르지 않으면 ${DEFAULT_AREA_TEXT}로 시작해요.`');
   });
   it('지역을 바꾸는 입구가 근무 찾기 화면에 있다', () => {
     expect(read('app/shifts/page.tsx')).toContain('/settings/location');

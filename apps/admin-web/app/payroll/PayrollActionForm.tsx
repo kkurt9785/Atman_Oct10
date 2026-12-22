@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { runPayrollAction } from './actions';
 import { useRouter } from 'next/navigation';
+import { WonInput } from '../../components/WonInput';
 
 export function PayrollActionForm({kind,action,values,label,className,needsAmount=false,amountLabel='최종 세전액(원)',deductionMax}:{
   kind:'marketplace'|'staff'; action:'approve'|'mark_exported'|'mark_paid';
@@ -27,14 +28,14 @@ export function PayrollActionForm({kind,action,values,label,className,needsAmoun
     {Object.entries(values).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}
     <input type="hidden" name="action" value={action}/>
     {needsAmount&&<><label className="mb-2 block text-[0.75rem] font-bold text-ink">{amountLabel}
-      <input name="final_gross_amount" type="number" min="1" step="1" required max="2147483647" placeholder="사업장이 검토한 최종 금액" className="mt-1 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 text-label"/>
+      <WonInput name="final_gross_amount" min={1} required placeholder="사업장이 검토한 최종 금액" className="mt-1 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 text-label"/>
     </label>
     <label className="mb-2 block text-[0.75rem] font-bold text-ink">최종액을 정한 사유(5자 이상)
       <input name="manual_reason" required minLength={5} className="mt-1 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 text-label"/>
     </label></>}
     {deduction&&<><input type="hidden" name="amount_mode" value="deduction"/>
     <label className="mb-2 block text-[0.75rem] font-bold text-ink">근태 확인 후 최종 세전액(원)
-      <input name="final_gross_amount" type="number" min="1" step="1" required max={deductionMax} defaultValue={deductionMax} placeholder="사업장이 검토한 최종 금액" className="mt-1 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 text-label"/>
+      <WonInput name="final_gross_amount" min={1} required max={deductionMax} defaultValue={deductionMax} placeholder="사업장이 검토한 최종 금액" className="mt-1 h-11 w-full rounded-xl border border-amber-300 bg-white px-3 text-label"/>
     </label>
     <label className="mb-2 block text-[0.75rem] font-bold text-ink">공제 사유(공제할 때만 · 선택)
       <input name="manual_reason" maxLength={200} placeholder="예: 11/12~11/13 결근 2일" className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-label"/>

@@ -12,14 +12,21 @@ import { RoleSelect } from '@/components/onboarding/RoleSelect';
 import { LicenseUpload } from '@/components/onboarding/LicenseUpload';
 import { BasicInfo, type BasicInfoValue } from '@/components/onboarding/BasicInfo';
 import { DEFAULT_AREA } from '@/lib/default-area';
+import { AREA_COORDS } from '@/lib/service-areas';
 import { type WorkerRole } from '@/lib/roles';
 import { isDemoEmail, useDemoSession } from '@/lib/demo-session';
 import { DEMO_SAVE_NOTICE, isDemoGuardError, saveErrorMessage } from '@/lib/demo-save-notice';
 import { invalidateWorkerShellContext, rememberWorkerShell, type WorkerShell } from '@/lib/worker-mode';
 
+// 가입 화면에서 고른 지역 → 서버에 보내는 모양은 기본 지역과 같다(label·radius_km·lat·lng). 고르지 않았거나 모르는 이름이면 기본 지역.
+function signupArea(label: string | null | undefined) {
+  const at = label ? AREA_COORDS[label] : undefined;
+  return label && at ? { label, radius_km: DEFAULT_AREA.radius_km, lat: at.lat, lng: at.lng } : DEFAULT_AREA;
+}
+
 // 가입은 약관 → 직군 → 이름·휴대폰에서 끝난다(2026-12-09, 가입 → 홈 누르는 곳 16 → 9).
 // 예전에 가입에 있던 단계는 필요해지는 때로 옮겼다:
-//   활동 지역 → 기본값(lib/default-area.ts)으로 시작, 근무 찾기 > 지역 설정에서 바꾼다
+//   활동 지역 → 이름·휴대폰 화면에서 칩 한 번(고르지 않으면 기본값 lib/default-area.ts, 2026-12-22 깎기 8), 근무 찾기 > 지역 설정에서 바꾼다
 //   알림 허용 → 홈의 알림 줄(PushNudge)과 첫 지원 완료 화면(ApplySheet)
 //   가입 완료 안내 → 없음(바로 홈). 약국 전산·사무직의 프로필 완성 안내는 근무 찾기 화면이 한다
 //   계좌(단기 초대) → 초대 수락 뒤 안내(LinkedNotice)와 근태·지급 탭
@@ -135,7 +142,7 @@ function OnboardingInner() {
         p_name: info.name,
         p_phone: info.phone || null,
         p_birth_date: terms.birthDate,
-        p_areas: attendanceInvite ? [] : [DEFAULT_AREA],
+        p_areas: attendanceInvite ? [] : [signupArea(info.area)],
         p_license_path: uploadedPath,
         p_bank_code: null,
         p_bank_name: null,
@@ -224,7 +231,7 @@ function OnboardingInner() {
           type="button"
           aria-label="이전 단계로"
           onClick={() => go(prevStep)}
-          className="fixed top-[calc(env(safe-area-inset-top)+8px)] left-4 z-40 w-10 h-10 rounded-full bg-bg text-ink text-[18px] flex items-center justify-center active:opacity-70"
+          className="fixed top-[calc(env(safe-area-inset-top)+8px)] left-4 z-40 w-11 h-11 rounded-full bg-bg text-ink text-[18px] flex items-center justify-center active:opacity-70"
         >
           ←
         </button>

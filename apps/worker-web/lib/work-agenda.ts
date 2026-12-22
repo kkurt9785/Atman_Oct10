@@ -6,7 +6,8 @@ import { staffHoursOn, type WeekdayHours } from './staff-hours';
 export type AgendaKind = 'staff' | 'pending' | 'invited' | 'confirmed' | 'active' | 'done' | 'missed';
 export const AGENDA_STATUS: Record<AgendaKind, string> = { staff: '계약 기준 예정', pending: '사업장 확인 중', invited: '수락 요청', confirmed: '채용 확정', active: '근무 중', done: '완료', missed: '기록 없음' };
 export const isPendingKind = (kind: AgendaKind) => kind === 'pending' || kind === 'invited';
-export type AgendaItem = { id: string; date: string; start: string; end: string | null; facility: string; kind: AgendaKind; status: string; href: string; active?: boolean; slot?: string };
+// pay: 공고 근무의 세전 예상액(shifts.estimated_total_pay, 공고 카드·내 근무와 같은 저장값). 직원 근무는 없다.
+export type AgendaItem = { id: string; date: string; start: string; end: string | null; facility: string; kind: AgendaKind; status: string; href: string; active?: boolean; slot?: string; pay?: number | null };
 
 // 시간대 이름 — 간호사는 데이·이브닝·나이트, 약국 직군은 오전·오후·야간 (근무표 용어 규칙)
 export function slotLabel(start: string, role?: string | null) {

@@ -52,7 +52,7 @@ export function HomeBankCard({ staffLinked = false }: { staffLinked?: boolean })
   if (!needed) return null;
   return <section aria-label="급여 받을 계좌" className="mt-4 rounded-2xl border border-amber-200 bg-white p-4">
     <h2 className="text-base font-extrabold">급여 받을 계좌를 등록해 주세요</h2>
-    <p className="mt-1 text-xs leading-5 text-sub">확정된 근무가 있어요. 근무를 마치면 사업장이 이 계좌로 급여를 보내요. 예금주는 가입한 이름({name || '본인'})이어야 해요.</p>
+    <p className="mt-1 text-[13px] leading-5 text-sub">확정된 근무가 있어요. 근무를 마치면 사업장이 이 계좌로 급여를 보내요. 예금주는 가입한 이름({name || '본인'})이어야 해요.</p>
     <div className="mt-3"><BankAccount compact onNext={(value) => void save(value)} submitting={saving} submitError={error} /></div>
   </section>;
 }

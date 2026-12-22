@@ -32,7 +32,7 @@ export function GigInviteAction() {
           }}
           className="h-12 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-60"
         >
-          {busy ? '여는 중…' : '초대 확인 화면 열기'}
+          {busy ? '여는 중…' : '팝업스토어 초대 보기'}
         </button>
         {error && <p role="alert" className="mt-2 text-[12px] font-bold text-red-600">{error}</p>}
       </div>

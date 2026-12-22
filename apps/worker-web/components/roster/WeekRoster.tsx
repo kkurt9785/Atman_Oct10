@@ -21,7 +21,7 @@ export function WeekRoster({ week, cells, selected, onSelect, compact = false, s
       <div className="grid" style={{ gridTemplateColumns: `${compact ? 30 : 38}px repeat(7, minmax(0, 1fr))` }}>
         <span />
         {week.map((day) => (
-          <span key={day.date} className={`text-center text-[11px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend ? 'font-extrabold text-sub' : 'text-sub'}`}>
+          <span key={day.date} className={`text-center text-[12px] font-bold leading-tight ${day.isToday ? 'text-primary' : day.isWeekend ? 'font-extrabold text-sub' : 'text-sub'}`}>
             {day.weekday}
             {!compact && <b className={`mt-0.5 text-[13px] ${day.isToday ? 'mx-auto flex aspect-square w-[1.5em] min-w-6 items-center justify-center rounded-full bg-primary text-white' : 'block text-ink'}`}>{day.dayNumber}</b>}
           </span>
@@ -40,7 +40,7 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
 }) {
   return (
     <>
-      <span className="text-[11px] font-extrabold leading-tight text-sub">
+      <span className="text-[12px] font-extrabold leading-tight text-sub">
         {slotName ?? slot}
         {!compact && !slotName && <span className="block font-medium text-sub [overflow-wrap:anywhere]">{SLOT_LABEL[slot]}</span>}
       </span>
@@ -65,7 +65,7 @@ function RosterRow({ slot, week, cells, selected, onSelect, compact, cellHeight,
         const label = confirmed ? '●' : applied ? (count > 0 ? `○+${count}` : '○') : count > 0 ? `+${count}` : '·';
         const aria = `${day.weekday} ${slotName ?? slot} ${confirmed ? '채용 확정' : applied ? `사업장 확인 중${count > 0 ? ` · 갈 수 있는 근무 ${count}건` : ''}` : count > 0 ? `근무 ${count}건` : '근무 없음'}`;
         const tile = (
-          <span aria-hidden="true" className={`flex min-w-0 flex-1 items-center justify-center rounded-[10px] ${applied && count > 0 ? 'text-[11px] tracking-tight' : 'text-[12px]'} font-extrabold ${tone} ${(confirmed || applied) && isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bg' : ''} ${day.isToday && !isSelected && !confirmed ? 'ring-1 ring-primary/30' : ''}`}>
+          <span aria-hidden="true" className={`flex min-w-0 flex-1 items-center justify-center rounded-[10px] ${applied && count > 0 ? 'text-[12px] tracking-tight' : 'text-[12px]'} font-extrabold ${tone} ${(confirmed || applied) && isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bg' : ''} ${day.isToday && !isSelected && !confirmed ? 'ring-1 ring-primary/30' : ''}`}>
             {label}
           </span>
         );

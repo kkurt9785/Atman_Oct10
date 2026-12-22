@@ -27,3 +27,8 @@ export function toBirthDate(digits: string, today: Date = new Date()): string | 
   if (beforeBirthday) age -= 1;
   return age >= 18 && age <= 100 ? value : null;
 }
+
+/** 저장값 YYYY-MM-DD → 화면 표시 YYYY.MM.DD. 가입 마지막 화면도 약관 화면과 같은 1990.01.01 로 보인다(2026-12-22 깎기 8) */
+export function displayBirthDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.replaceAll('-', '.') : value;
+}

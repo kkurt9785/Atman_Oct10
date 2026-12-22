@@ -57,6 +57,15 @@ JDK_PATH="$jdk_path" SDK_PATH="$android_home" node -e '
     jdkPath: process.env.JDK_PATH, androidSdkPath: process.env.SDK_PATH }));
 ' "$tmp_dir/bubblewrap-config.json"
 
+# Bubblewrap 은 아이콘을 사이트(itdot.co.kr)에서 받아요. 알림 단색 아이콘이 아직 배포되지 않았으면
+# 원래 아이콘(파란 사각형)으로 대신 만들어 상태 표시줄 알림이 흰 사각형이 돼요. 먼저 열리는지 확인해요.
+mono_url="$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(m.monochromeIconUrl||"")' "$manifest")"
+[ -n "$mono_url" ] || die "twa-manifest.json 에 monochromeIconUrl 이 없어요. 알림 아이콘이 흰 사각형이 돼요 (scripts/android/make-monochrome-icon.mjs 참고)."
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSI --max-time 15 "$mono_url" >/dev/null \
+    || die "알림 단색 아이콘이 아직 안 열려요: $mono_url — worker-web 을 먼저 배포한 뒤 다시 실행해 주세요."
+fi
+
 info "Bubblewrap ${BUBBLEWRAP_VERSION} 로 프로젝트를 다시 만들어요: $project_dir"
 info "(app/ 아래를 손으로 고친 게 있다면 사라져요. 고칠 게 있으면 twa-manifest.json 이나 이 스크립트에 넣어 주세요.)"
 (

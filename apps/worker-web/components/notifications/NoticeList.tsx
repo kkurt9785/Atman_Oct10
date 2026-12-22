@@ -7,6 +7,7 @@ import { type Notice } from '@/lib/notification-scope';
 import { noticeDestination } from '@/lib/notification-destination';
 import { loadScopedNoticePage, type NoticeCursor } from '@/lib/notification-pages';
 import { loadWorkerShellContext, type WorkerShell } from '@/lib/worker-mode';
+import { filterByTopic, NOTICE_TOPIC_LABEL, unreadByTopic, type NoticeTopicFilter } from '@/lib/notification-topic';
 
 // 알림함 목록. 계정 단위 알림(get_my_notifications)을 셸에 맞는 것만 남겨서 보여 준다.
 //   medical: 공고·지원·채팅·급여 + 병원·약국 근태·워크룸
@@ -24,6 +25,9 @@ export function NoticeList({ shell, eyebrow, title, emptyHint, back }: { shell: 
   const requestRef = useRef(0);
   const busyRef = useRef(false);
   const openingRef = useRef(false);
+  // 고리 1차: 병원·약국 셸만 '내 근무·돈 / 새 공고·대타'로 나눠 본다. 기본은 지금처럼 전체(동작 변경 없음). 선택 칩은 기본색 A 규칙(연보라 + 남보라 1px 테두리).
+  const [topic, setTopic] = useState<NoticeTopicFilter>('all');
+  const showTopics = shell === 'medical';
 
   const load = useCallback(async (append = false) => {
     if (append && busyRef.current) return;
@@ -98,8 +102,25 @@ export function NoticeList({ shell, eyebrow, title, emptyHint, back }: { shell: 
           <p className="mt-1 text-[12px] text-sub">{emptyHint}</p>
         </div>
       )}
+      {showTopics && rows.length > 0 && (() => {
+        const unread = unreadByTopic(rows);
+        return <div role="group" aria-label="알림 나눠 보기" className="mb-3 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm" data-notice-topics="1">
+          {(['all', 'mine', 'jobs'] as const).map((key) => {
+            const count = key === 'all' ? unread.mine + unread.jobs : unread[key];
+            return <button key={key} type="button" aria-pressed={topic === key} onClick={() => setTopic(key)} className={`min-h-11 shrink-0 rounded-xl px-3 text-[12px] font-extrabold ${topic === key ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'text-sub'}`}>
+              {NOTICE_TOPIC_LABEL[key]}{count > 0 && <span className="ml-1">{count}<span className="sr-only">건 안 읽음</span></span>}
+            </button>;
+          })}
+        </div>;
+      })()}
+      {showTopics && topic !== 'all' && !loading && rows.length > 0 && filterByTopic(rows, topic).length === 0 && (
+        <p className="mb-3 rounded-2xl bg-bg px-4 py-6 text-center text-[13px] text-sub">{hasMore
+          // 최근 50건에만 없을 수 있다 — '없어요'로 단정하지 않고 아래 '이전 알림 더 보기'로 이어 준다
+          ? `최근 알림에는 ${topic === 'mine' ? '확정·출퇴근·지급' : '새 공고·대타'} 알림이 없어요. 아래 '이전 알림 더 보기'로 더 찾아볼 수 있어요.`
+          : topic === 'mine' ? '확정·출퇴근·지급 알림이 아직 없어요.' : '내 지역·직군의 새 공고나 대타 요청 알림이 아직 없어요.'}</p>
+      )}
       <div className="space-y-2">
-        {rows.map((row) => (
+        {(showTopics ? filterByTopic(rows, topic) : rows).map((row) => (
           <button key={row.id} onClick={() => void openNotice(row)} className={`w-full rounded-2xl border px-4 py-4 text-left active:bg-bg ${row.read_at ? 'border-line bg-white' : 'border-primary/20 bg-primary/5'}`}>
             <div className="flex items-start gap-3">
               <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${row.read_at ? 'bg-line' : 'bg-primary'}`} />

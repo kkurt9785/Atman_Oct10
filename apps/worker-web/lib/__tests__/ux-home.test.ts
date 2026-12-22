@@ -26,6 +26,7 @@ it.each(['rn', 'na', 'pharmacist', 'pharmacy_staff'])('시연 %s · 되살린 3�
   expect(cells.map(c => c.first)).toEqual(['내일 07:00', '내일 15:00', '내일 23:00']);
 });
 
+// 2026-12-22 깎기 8: 홈 공고는 '내 조건 공고 · 날짜순' 두 장 — 지난 근무와 같은 시간 공고('27')를 이력으로 한 장 더 붙이던 것은 뺐다.
 // 실제 홈·시트의 핸들러를 실행한다. 조회·지원은 로컬 응답으로만 대체한다.
 const rows = ['20', '23', '26', '27', '21', '19'].map((day, i) => ({
   id: day, facility_id: 'f' + day, required_role: 'rn', shift_date: '2026-12-' + day,
@@ -117,7 +118,7 @@ describe('홈에서 지원 창 닫기', () => {
     renderHome();
     home.effects.forEach(fn => fn());
     await new Promise(resolve => setImmediate(resolve));
-    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트3건오늘 23:00', cards: ['20', '23', '27'], dialog: false });
+    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트3건오늘 23:00', cards: ['20', '23'], dialog: false });
     const homeTree = renderHome();
     const firstCard = homeTree.find(e => e.type === ShiftCard)!;
     expect(firstCard.props.slotName).toBe('나이트');
@@ -140,11 +141,11 @@ describe('홈에서 지원 창 닫기', () => {
     else if (close === 'Escape') keyDown({ key: 'Escape', preventDefault: vi.fn() });
     else if (close === '배경') success.find(e => e.type === 'div' && e.props.onClick)!.props.onClick();
     else success.find(e => e.props.children === '확인')!.props.onClick();
-    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트2건12/23 23:00', cards: ['23', '26', '27'], dialog: false });
+    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트2건12/23 23:00', cards: ['23', '26'], dialog: false });
     // 앞으로 당겨진 셋째 카드(f26) 공표 정보를 다시 조회한다.
     home.effects.at(-1)!();
     await new Promise(resolve => setImmediate(resolve));
-    expect(loadFlagsMock).toHaveBeenLastCalledWith(['f23', 'f26', 'f27']);
+    expect(loadFlagsMock).toHaveBeenLastCalledWith(['f23', 'f26']);
     expect(refresh).toHaveBeenCalledOnce();
   });
   it('T3-02b · 공제 안내 → 첫 공고 카드 → 7일 요약 순서(375×667 첫 화면에서 첫 공고가 요약보다 먼저)', () => {
@@ -167,7 +168,7 @@ describe('홈에서 지원 창 닫기', () => {
   });
   it('성공 전 취소는 집계와 일정을 바꾸지 않는다', () => {
     renderSheet().find(e => e.props.children === '취소')!.props.onClick();
-    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트3건오늘 23:00', cards: ['20', '23', '27'], dialog: false });
+    expect(summary()).toEqual({ roster: '데이0건이브닝0건나이트3건오늘 23:00', cards: ['20', '23'], dialog: false });
     expect(refresh).not.toHaveBeenCalled();
   });
   it.each(['시연에서는 지원할 수 없어요.', 'DEMO_BLOCKED'])('%s · 시연 제한은 안내하고 공고를 남긴다', async message => {
@@ -177,7 +178,7 @@ describe('홈에서 지원 창 닫기', () => {
     expect(labels).not.toContain('지원 실패');
     expect(labels).not.toContain('다시 시도');
     back();
-    expect(summary().cards).toEqual(['20', '23', '27']);
+    expect(summary().cards).toEqual(['20', '23']);
     expect(refresh).not.toHaveBeenCalled();
   });
 });

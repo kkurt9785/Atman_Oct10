@@ -33,7 +33,7 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
         const [staff, applications] = await Promise.all([
           // 요일별 근무시간(weekday_hours) 컬럼이 아직 없는 DB면 그 컬럼만 빼고 다시 읽는다 — 일정은 기본 시간으로 보인다
           readStaff(`${STAFF_PLAN_FIELDS},weekday_hours`).then(result => isMissingColumnError(result.error) ? readStaff(STAFF_PLAN_FIELDS) : result),
-          worker ? supabase.from('shift_applications').select('id,status,checked_in_at,checked_out_at,shifts(shift_date,start_time,end_time,status,required_role,facilities!facility_id(name))').eq('worker_id', worker.id).in('status', ['invited', 'applied', 'accepted', 'completed']) : Promise.resolve({ data: [], error: null }),
+          worker ? supabase.from('shift_applications').select('id,status,checked_in_at,checked_out_at,shifts(shift_date,start_time,end_time,status,required_role,estimated_total_pay,facilities!facility_id(name))').eq('worker_id', worker.id).in('status', ['invited', 'applied', 'accepted', 'completed']) : Promise.resolve({ data: [], error: null }),
         ]);
         if (staff.error || applications.error) throw new Error();
         const plans = (staff.data ?? []) as unknown as StaffPlan[];
@@ -57,7 +57,7 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
           const base = { id: app.id, date: shift.shift_date, start: shift.start_time, end: shift.end_time };
           const ended = agendaEndsAt({ ...base, facility: '', kind: 'confirmed', status: '', href: '' }) <= Date.now();
           const kind: AgendaKind = active ? 'active' : finished ? 'done' : app.status === 'accepted' ? (ended && !app.checked_in_at ? 'missed' : 'confirmed') : app.status === 'invited' ? 'invited' : 'pending';
-          rows.push({ ...base, facility: facility?.name || '사업장', active, kind, status: AGENDA_STATUS[kind], slot: slotLabel(shift.start_time, worker?.role ?? (shift as { required_role?: string | null }).required_role), href: `/applications#application-${app.id}` });
+          rows.push({ ...base, facility: facility?.name || '사업장', active, kind, status: AGENDA_STATUS[kind], slot: slotLabel(shift.start_time, worker?.role ?? (shift as { required_role?: string | null }).required_role), href: `/applications#application-${app.id}`, pay: typeof (shift as { estimated_total_pay?: unknown }).estimated_total_pay === 'number' ? (shift as { estimated_total_pay: number }).estimated_total_pay : null });
         }
         if (alive) { setItems(sortAgenda(compact ? rows.filter(row => row.active || agendaEndsAt(row) > Date.now()) : rows)); setStaffCount(staff.data?.length ?? 0); }
       } catch { if (alive) setError('근무 일정을 불러오지 못했어요.'); }
@@ -90,12 +90,12 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
   const isPast = (item: AgendaItem) => !item.active && agendaEndsAt(item) <= Date.now();
   const renderCard = (item: AgendaItem) => <Link key={item.id} href={item.href} className={`block rounded-2xl border border-line bg-white p-4 active:bg-primary/5 ${isPast(item) ? 'opacity-60' : ''}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="flex items-center gap-1.5 text-sm font-bold">{item.date === today ? '오늘 · ' : ''}{item.date}{item.slot && <span className="rounded-full bg-bg px-2 py-0.5 text-[11px] font-bold text-sub">{item.slot}</span>}</span>
-      <span className={`rounded-full px-2 py-1 text-xs font-bold ${chipClass[item.kind]}`}>{item.kind === 'done' && item.status === AGENDA_STATUS.done && <span aria-hidden className="mr-1">✓</span>}{item.status}</span>
+      <span className="flex items-center gap-1.5 text-sm font-bold">{item.date === today ? '오늘 · ' : ''}{item.date}{item.slot && <span className="rounded-full bg-bg px-2 py-0.5 text-[13px] font-bold text-sub">{item.slot}</span>}</span>
+      <span className={`rounded-full px-2 py-1 text-[13px] font-bold ${chipClass[item.kind]}`}>{item.kind === 'done' && item.status === AGENDA_STATUS.done && <span aria-hidden className="mr-1">✓</span>}{item.status}</span>
     </div>
     <p className="mt-2 text-xl font-extrabold">{agendaTime(item)}</p>
     <p className="mt-1 break-words text-sm text-sub">{item.facility}</p>
-    <p className="mt-3 text-xs font-bold text-primary">{item.id.startsWith('staff-') ? '내 사업장 · 근태 확인' : item.kind === 'missed' ? '출근 기록 없음 · 상세 보기' : '근무 상세 · 지원 상태 확인'} →</p>
+    <p className="mt-3 text-[13px] font-bold text-primary">{item.id.startsWith('staff-') ? '내 사업장 · 근태 확인' : item.kind === 'missed' ? '출근 기록 없음 · 상세 보기' : '근무 상세 · 지원 상태 확인'} →</p>
   </Link>;
   const visible = compact ? compactAgenda(items, shiftTarget?.id) : items.filter(item => item.date.startsWith(month) && (!selected || item.date === selected));
   // 전체 목록(날짜를 고르지 않았을 때)에서만: 가까운 7일은 카드, 그 뒤 직원 예정은 한 줄씩 접어 둔다 — 같은 카드 스무 장이 줄줄이 서지 않게
@@ -112,12 +112,15 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
       {compact
         ? <p className="flex min-w-0 items-baseline gap-1 text-sm font-bold leading-snug" data-shift-head="1"><span className="min-w-0 truncate" title={shiftTarget.facility}>{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility}</span><span className="shrink-0 font-normal text-sub">{agendaTime(shiftTarget)}</span></p>
         : <p className="break-words text-sm font-bold leading-snug">{shiftTarget.kind === 'active' ? '근무 중' : '오늘 근무'} · {shiftTarget.facility} <span className="font-normal text-sub">{agendaTime(shiftTarget)}</span></p>}
+      {/* 오늘 이 근무의 세전 예상액 — 새로 계산하지 않고 공고에 저장된 값(공고 카드·내 근무와 같은 숫자)을 보여 준다(2026-12-22 깎기 8).
+          근무 중일 때 '얼마를 벌고 있는지'가 홈을 다시 여는 이유가 된다. 공제·가산은 사업장 확인이라 '세전 예상'으로만 적는다 */}
+      {shiftTarget.pay != null && shiftTarget.pay > 0 && <p data-shift-pay="1" className="mt-0.5 text-[13px] leading-snug text-sub">{shiftTarget.kind === 'active' ? '오늘 받을 돈' : '오늘 근무'} · 세전 예상 <b className="font-extrabold tabular-nums text-ink">{shiftTarget.pay.toLocaleString('ko-KR')}원</b></p>}
       <AttendanceActionButton key={`${shiftTarget.id}-${shiftAction}`} targetType="shift" targetId={shiftTarget.id} action={shiftAction} hideModeHint inlineQr onSuccess={(response) => recordShift(shiftTarget.id, shiftAction, response)} />
     </div>}
     {(shiftTarget ? staffCount > 0 : (staffCount > 0 || activeItem || todayConfirmed)) && <Link href={shiftTarget ? '/workplace' : attendanceHref} className="flex min-h-12 items-center justify-center rounded-xl bg-primary p-3 font-bold text-white">{shiftTarget ? '출퇴근 · 내 사업장' : ctaLabel}</Link>}
     {(!compact || visible.length > 0) && <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{compact ? '다음 내 근무' : '날짜별 일정'}</h2>{compact ? <Link className="min-h-11 flex items-center text-sm font-bold text-primary" href="/applications">전체 보기 →</Link> : <div className="flex gap-1">{[['list', '목록'], ['calendar', '달력']].map(([key, label]) => <button key={key} onClick={() => { setView(key); setSelected(''); }} aria-pressed={view === key} className={`min-h-11 rounded-xl px-3 text-sm ${view === key ? 'bg-primary-light font-bold text-primary-dark ring-1 ring-inset ring-primary' : 'bg-white text-sub'}`}>{label}</button>)}</div>}</div>}
     {!compact && <label className="flex items-center justify-between gap-2 text-sm">조회 월<input aria-label="일정 조회 월" type="month" value={month} onChange={e => { if (e.target.value) { setMonth(e.target.value); setSelected(''); } }} className="min-h-11 min-w-0 rounded-xl border border-line p-2 text-base" /></label>}
-    {!compact && view === 'calendar' && <div className="rounded-2xl bg-white p-3"><div className="grid grid-cols-7 text-center text-xs">{'일월화수목금토'.split('').map(day => <span key={day} className="py-2">{day}</span>)}{Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} />)}{Array.from({ length: days }, (_, i) => { const date = `${month}-${String(i + 1).padStart(2, '0')}`, count = items.filter(item => item.date === date).length; return <button key={date} aria-label={`${date} 근무 ${count}건`} aria-pressed={selected === date} onClick={() => setSelected(selected === date ? '' : date)} className={`min-h-14 rounded-xl py-2 ${selected === date ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : date === dateKST() ? 'ring-1 ring-inset ring-line' : ''}`}><span className="block text-sm">{i + 1}</span><span className="block text-[10px]">{count ? `${count}건` : '·'}</span></button>; })}</div>{selected && <button className="min-h-11 text-sm font-bold text-primary" onClick={() => setSelected('')}>이 달 전체 보기</button>}</div>}
+    {!compact && view === 'calendar' && <div className="rounded-2xl bg-white p-3"><div className="grid grid-cols-7 text-center text-[13px]">{'일월화수목금토'.split('').map(day => <span key={day} className="py-2">{day}</span>)}{Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} />)}{Array.from({ length: days }, (_, i) => { const date = `${month}-${String(i + 1).padStart(2, '0')}`, count = items.filter(item => item.date === date).length; return <button key={date} aria-label={`${date} 근무 ${count}건`} aria-pressed={selected === date} onClick={() => setSelected(selected === date ? '' : date)} className={`min-h-14 rounded-xl py-2 ${selected === date ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : date === dateKST() ? 'ring-1 ring-inset ring-line' : ''}`}><span className="block text-sm">{i + 1}</span><span className="block text-[13px]">{count ? `${count}건` : '·'}</span></button>; })}</div>{selected && <button className="min-h-11 text-sm font-bold text-primary" onClick={() => setSelected('')}>이 달 전체 보기</button>}</div>}
     {near.map(renderCard)}
     {/* 가까운 일정이 하나도 없으면(다른 달을 볼 때) 접힌 채로 빈 화면처럼 보이지 않게 펼쳐 둔다 */}
     {later.length > 0 && <details open={near.length === 0} className="rounded-2xl bg-white"><summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-bold text-sub">{near.length ? '이후' : '이 달'} 직원 근무 예정 {later.length}일</summary><div className="px-2 pb-3">{later.map(renderRow)}</div></details>}
@@ -126,7 +129,7 @@ export function WorkAgenda({ compact = false, revision = '' }: { compact?: boole
       // 직원에게 빈 달은 '근무를 찾으라'가 아니라 '이 달엔 계약 일정이 없다'는 뜻이다
       ? <p className="mt-2 text-sm leading-6 text-sub">계약 기간·근무 요일에 해당하는 날이 없어요. 일정이 다르면 사업장에 알려 주세요.</p>
       : <Link href="/shifts" className="mt-2 flex min-h-11 items-center font-bold text-primary">가능한 날짜로 근무 찾기 →</Link>}</div>}
-    {staffCount > 0 && <p className="text-xs leading-5 text-sub">직원 일정은 계약 기간·요일로 잡은 예정이에요. 휴가·변경 사항과 실제 출퇴근은 내 사업장에서 확인해 주세요.</p>}
+    {staffCount > 0 && <p className="text-[13px] leading-5 text-sub">직원 일정은 계약 기간·요일로 잡은 예정이에요. 휴가·변경 사항과 실제 출퇴근은 내 사업장에서 확인해 주세요.</p>}
     {compact && <PendingAgendaLink items={items} />}
   </section>;
 }

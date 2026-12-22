@@ -71,6 +71,9 @@ ITDOT_VERSION_CODE=2 ITDOT_VERSION_NAME=1.0.1 scripts/android/build-aab.sh
 - **주소창**: assetlinks.json 이 배포되기 전이나, 업로드 키로 서명한 APK 를 직접 깔았는데 그 지문이 파일에 없으면
   위쪽에 주소창이 보여요. 앱이 고장 난 게 아니에요. 카카오 로그인처럼 다른 도메인으로 잠깐 나갈 때도 주소창이 보이는 게 정상이에요.
 - **브라우저**: TWA 는 크롬(또는 TWA 를 지원하는 브라우저)이 있어야 전체 화면으로 열려요. 없으면 주소창이 있는 Custom Tab 으로 열려요.
-- **알림 아이콘**: 지금 아이콘(파란 사각형)을 그대로 쓰면 상태 표시줄 알림 아이콘이 흰 사각형으로 보여요.
-  흰 글자만 있고 배경이 투명한 PNG 를 worker-web 에 올린 뒤 `twa-manifest.json` 에 `"monochromeIconUrl"` 로 넣고 다시 생성하면 고쳐져요.
+- **알림 아이콘**: 상태 표시줄 알림 아이콘은 `twa-manifest.json` 의 `monochromeIconUrl`
+  (`https://itdot.co.kr/icon-monochrome.png`, 흰색 + 투명, 색 없음)에서 만들어요. 원본과 `app/src/main/res/drawable-*/ic_notification_icon.png`
+  는 `node scripts/android/make-monochrome-icon.mjs` 로 함께 다시 만들어요. `bubblewrap-update.sh` 는 이 주소가 열리지 않으면 멈춰요
+  (사이트에 없으면 파란 아이콘으로 대신 만들어 흰 사각형이 되기 때문이에요). `app/build.gradle` 은 고칠 곳이 없어요 —
+  `AndroidManifest.xml` 의 `SMALL_ICON` 이 `@drawable/ic_notification_icon` 을 가리켜요.
 - **업로드 키**: 저장소 밖(`~/itdot-keys/`)에만 둬요. `.jks`·`.keystore` 는 이 폴더 `.gitignore` 에도 막혀 있어요.

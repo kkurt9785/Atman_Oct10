@@ -104,12 +104,12 @@ export function HomePayCard() {
         <p className="min-w-0 break-words text-sm font-bold leading-normal">{row.shifts?.facilities?.name ?? '근무한 사업장'}{row.shifts?.shift_date ? ` · ${shortDate(row.shifts.shift_date)} 근무` : ''}</p>
         <p className="shrink-0 text-base font-extrabold leading-normal">{won(row.net_amount)}</p>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-sub">사업장이 보냈다고 알려 왔어요. 계좌에 들어왔으면 눌러 주세요.</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-sub">사업장이 보냈다고 알려 왔어요. 계좌에 들어왔으면 눌러 주세요.</p>
       <button type="button" disabled={busyId !== null} onClick={() => void confirm(row.id)} className="mt-2 min-h-11 w-full rounded-xl bg-primary text-[14px] font-extrabold text-white disabled:opacity-50">{busyId === row.id ? '확인 중…' : '입금 확인했어요'}</button>
     </div>)}
     {awaitingCount > rows.length && <Link href="/earnings" className="mt-2 flex min-h-11 items-center text-sm font-bold text-primary">입금 확인할 건 {awaitingCount - rows.length}건 더 →</Link>}
-    {awaitingCount > 0 && <p className="mt-2 text-xs leading-relaxed text-sub">금액이 다르거나 아직 안 들어왔으면 지급 현황에서 확인 요청을 남겨 주세요.</p>}
+    {awaitingCount > 0 && <p className="mt-2 text-[13px] leading-relaxed text-sub">금액이 다르거나 아직 안 들어왔으면 지급 현황에서 확인 요청을 남겨 주세요.</p>}
     {confirmed && <p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
-    {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600">{error}</p>}
+    {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-bold text-red-600">{error}</p>}
   </section>;
 }

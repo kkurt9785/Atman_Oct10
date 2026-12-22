@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.co.itdot.worker",
+      "sha256_cert_fingerprints": [
+        "8C:DC:D9:54:CC:29:DC:FC:0C:D3:53:E0:1E:9D:CE:38:90:10:D9:46:DB:CE:51:E2:2D:1E:5D:12:44:E0:6C:02"
+      ]
+    }
+  }
+]

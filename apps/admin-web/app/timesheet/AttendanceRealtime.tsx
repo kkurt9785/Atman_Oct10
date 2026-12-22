@@ -121,7 +121,7 @@ export function AttendanceRealtime({ facilityId }: { facilityId: string | null }
     {/* 연결 상태는 한 줄로 — 예전엔 설명 문단까지 110px를 차지해 '확인 필요' 목록을 밀어냈다 */}
     <section className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-white px-4 py-2.5 shadow-card">
       <span className={`h-2 w-2 shrink-0 rounded-full ${connection==='live'?'bg-success':'bg-info'}`} aria-hidden/>
-      <p className="min-w-0 flex-1 truncate text-[0.75rem] font-bold text-sub">{connection==='live'?'실시간 반영 중':'자동으로 새로 보는 중'}{lastUpdatedAt?` · ${kstTime(lastUpdatedAt,{hour:'2-digit',minute:'2-digit',hour12:false})} 갱신`:''}</p>
+      <p className="min-w-0 flex-1 text-[0.8125rem] font-bold leading-tight text-sub">{connection==='live'?'실시간 반영 중':'자동으로 새로 보는 중'}{lastUpdatedAt?` · ${kstTime(lastUpdatedAt,{hour:'2-digit',minute:'2-digit',hour12:false})} 갱신`:''}</p>
       <button type="button" onClick={refreshNow} className="h-11 shrink-0 rounded-lg px-2 text-[0.75rem] font-bold text-sub">새로 보기</button>
       <button type="button" onClick={enablePush} disabled={pushEnabled || pushLoading} className={`h-11 shrink-0 rounded-lg px-3 text-[0.75rem] font-extrabold ${pushEnabled?'bg-success-light text-success':'bg-primary text-white'}`}>{pushLoading?'설정 중...':pushEnabled?'알림 켜짐':'알림 켜기'}</button>
     </section>

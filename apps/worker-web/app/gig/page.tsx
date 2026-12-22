@@ -22,6 +22,7 @@ import { InstallAppButton } from '@/components/InstallAppButton';
 import { WorkerModeBadge } from '@/components/worker/WorkerModeBadge';
 import { ModeSwitch } from '@/components/worker/ModeSwitch';
 import { GigInviteAction } from '@/components/invite/GigInviteAction';
+import { demoKindOf } from '@/lib/demo-session';
 import { currentGigAttendances, isPastPendingCheckout, type GigAttendanceRecord } from '@/lib/attendance-feedback';
 import { parseInviteToken } from '@/lib/invite-link';
 import { upcomingGigAssignments } from '@/lib/gig-upcoming';
@@ -159,11 +160,13 @@ function GigTodayContent() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // 초대 근무 시연 계정이면 빈 화면 대신 '초대 수락부터' 안내(깎기 8 ⑤) — 이미 읽는 로그인 사용자에서 판정한다
+  const [gigDemo, setGigDemo] = useState(false);
 
   useEffect(() => watchWorkerQuery(supabase, () => {
     setStaffList([]); setSelectedStaffId(''); setSelectedAssignmentId(''); setStaffRead(null);
     setAttendance({}); setPastPending({}); setWindowSettings({}); setAttendanceModes({});
-    setMessage(''); setHasMedicalLink(false); setUnreadCount(0); setSignedOut(false);
+    setMessage(''); setHasMedicalLink(false); setUnreadCount(0); setSignedOut(false); setGigDemo(false);
     setLoading(true); setLoadError(false);
   }, async (read) => {
     setLoading(true);setLoadError(false);
@@ -171,6 +174,7 @@ function GigTodayContent() {
     if (!await read.check()) return;
     if (!user) { setSignedOut(true); setLoading(false); return; }
     if (user.id !== read.user?.id) return;
+    setGigDemo(demoKindOf(user.email) === 'gig');
     // 긱 셸 알림함은 탭에 없다 — 헤더 종 아이콘이 유일한 입구라 안 읽은 긱 알림 수를 같이 보여 준다
     void Promise.all([workerQuery(read, supabase.rpc('get_my_notifications', { p_limit: 30 })), loadWorkerShellContext(user).catch(() => null)])
       .then(async ([{ data: notices }, context]) => {
@@ -274,8 +278,14 @@ function GigTodayContent() {
           <p className="mt-2 text-[13px] leading-5 text-sub">초대를 받으면 이 화면에서 바로 연결돼요.</p>
         </section>
       : !staff ? <><section className="mt-3 rounded-2xl bg-white p-8 text-center shadow-sm">
+          {/* 시연 계정은 빈 화면 대신 '무엇부터 볼지'를 먼저 — 초대 수락 한 번이면 오늘 근무·대화·지급이 채워진다(깎기 8 ⑤) */}
+          {gigDemo ? <>
+            <b className="text-[16px] text-ink">시연은 초대 수락부터 시작해요</b>
+            <p className="mt-2 text-[13px] leading-5 text-sub">팝업스토어 초대를 수락하면 이 화면에 오늘 근무가, 아래 메뉴에 사장님 대화와 근태·지급이 생겨요.</p>
+          </> : <>
           <b className="text-[16px] text-ink">아직 연결된 근무가 없어요</b>
           <p className="mt-2 text-[13px] leading-5 text-sub">사장님이 보낸 초대 링크나 QR을 열어 초대를 수락하면 근무·대화·지급이 한 번에 연결돼요.</p>
+          </>}
           <GigInviteAction />
         </section><GigDemoPreview tab="today" /></>
       : <>

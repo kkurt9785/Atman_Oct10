@@ -72,7 +72,7 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
   if (!current || facilities.length === 1) return (
     <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-1.5">
       <span aria-hidden className="text-[1rem]">{badge.icon}</span>
-      <div className="min-w-0"><p className="truncate text-[0.6875rem] font-extrabold text-ink">{current?.name??'현장 확인 중'}</p><p className="text-[0.5625rem] font-bold text-sub">{badge.label}</p>{error&&<button type="button" onClick={()=>void load()} className="min-h-11 text-xs font-bold text-red-700" aria-label="현장 목록 다시 불러오기">목록 재시도</button>}</div>
+      <div className="min-w-0"><p className="truncate text-[0.8125rem] font-extrabold text-ink">{current?.name??'현장 확인 중'}</p><p className="text-[0.8125rem] font-bold text-sub">{badge.label}</p>{error&&<button type="button" onClick={()=>void load()} className="min-h-11 text-[0.8125rem] font-bold text-red-700" aria-label="현장 목록 다시 불러오기">목록 재시도</button>}</div>
     </div>
   );
 
@@ -81,7 +81,7 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
       <span aria-hidden>{badge.icon}</span>
       {/* 고른 현장은 한 현장일 때처럼 이름·유형 두 줄로 보인다 — 한 줄 select 에 '이름 · 유형'을 넣으면 375 에서 '단기·행…'처럼 잘렸다(2026-12-08 QA1·QA3).
           실제 고르기는 그 위에 투명하게 덮은 select 가 한다(폰의 기본 선택 창 그대로) */}
-      <span aria-hidden className="min-w-0 flex-1 pr-4"><span className="block truncate text-[0.6875rem] font-extrabold text-ink">{current.name}</span><span className="block text-[0.5625rem] font-bold text-sub">{badge.label}</span></span>
+      <span aria-hidden className="min-w-0 flex-1 pr-4"><span className="block truncate text-[0.8125rem] font-extrabold text-ink">{current.name}</span><span className="block text-[0.8125rem] font-bold text-sub">{badge.label}</span></span>
       <select
         value={selected}
         disabled={busy}
@@ -94,8 +94,8 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
           return <option key={facility.id} value={facility.id}>{facility.name} · {kind.label}</option>;
         })}
       </select>
-      <span className="pointer-events-none absolute right-2 text-[0.6875rem] text-sub">⌄</span>
-      {error&&<span role="alert" className="absolute left-0 top-full z-20 rounded-xl bg-red-50 p-3 text-xs text-red-700">{error}</span>}
+      <span className="pointer-events-none absolute right-2 text-[0.8125rem] text-sub">⌄</span>
+      {error&&<span role="alert" className="absolute left-0 top-full z-20 rounded-xl bg-red-50 p-3 text-[0.8125rem] text-red-700">{error}</span>}
     </label>
   );
 }

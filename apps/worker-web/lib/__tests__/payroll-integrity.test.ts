@@ -383,7 +383,8 @@ describe('7차 v2 · 근태 0일 월급 결근 공제',()=>{
     expect(page).toContain("row.grossAmount===null?(row.status==='config_required'?'미정 · 급여 기준 필요':row.needsProration?'미정 · 최종 세전액 입력':'미정')");
     const form=readFileSync(new URL('../../../admin-web/app/payroll/PayrollActionForm.tsx',import.meta.url),'utf8');
     expect(form).toContain('<input type="hidden" name="amount_mode" value="deduction"/>');
-    expect(form).toMatch(/name="final_gross_amount" type="number" min="1" step="1" required max=\{deductionMax\} defaultValue=\{deductionMax\}/);
+    // 깎기 8 ②: 금액 칸은 쉼표·원 표시 WonInput(보이는 칸은 글자, 이름 붙은 숨은 칸이 숫자만 보냄) — 최소 1·필수·상한·기본값 월급은 그대로
+    expect(form).toMatch(/<WonInput name="final_gross_amount" min=\{1\} required max=\{deductionMax\} defaultValue=\{deductionMax\}/);
     expect(form).toMatch(/공제 사유\(공제할 때만 · 선택\)\s*<input name="manual_reason" maxLength=\{200\}/);
   });
 });

@@ -42,11 +42,17 @@ export default function GigDemoPage() {
           <p className="mt-2 text-[14px] leading-6 text-sub">팝업·행사 사장님이 보낸 초대 링크로 시작하는 근무예요.<br />팝업스토어 초대를 받은 근무자 화면으로 시작해요.</p>
         </div>
 
-        <ol className="mt-6 space-y-2 rounded-2xl bg-bg p-4 text-[13px] leading-5 text-sub">
-          <li><b className="text-primary">1.</b> 아래 버튼 → 초대 확인 화면에서 <b className="text-ink">초대 수락</b></li>
-          <li><b className="text-primary">2.</b> 사장님 화면(관리자 앱 시연 › 출퇴근 인증)의 QR을 카메라로 찍고 <b className="text-ink">출근하기</b>를 길게 눌러 출근</li>
-          <li className="text-sub">공용 시연이에요. 이미 초대를 수락했다면 근무 화면으로 이어져요. 실제 개인정보는 입력하지 마세요.</li>
-        </ol>
+        {/* 첫 안내는 '폰 한 대로 끝나는 것'만 — 다른 기기 QR·길게 누르기는 선택으로 내렸다(깎기 8 ⑤, 2026-12-22).
+            예전 2번(사장님 화면 QR 찍고 출근하기 길게 누르기)은 기기 두 대가 있어야 해서 혼자 보는 사람이 막혔다. */}
+        <section aria-label="시연에서 볼 것" className="mt-6 rounded-2xl bg-bg p-4 text-[13px] leading-5 text-sub">
+          <p className="text-[14px] font-extrabold text-ink">폰 한 대로 1분이면 돼요</p>
+          <ol className="mt-2 space-y-2">
+            <li><b className="text-primary">1.</b> 아래 버튼 → 팝업스토어 초대에서 <b className="text-ink">초대 수락</b></li>
+            <li><b className="text-primary">2.</b> 아래 메뉴 <b className="text-ink">사장님 대화</b>·<b className="text-ink">근태·지급</b>에서 근무 대화와 받을 돈 보기</li>
+          </ol>
+          <p className="mt-2 border-t border-line pt-2 text-[12px]">출근까지 해 보려면(선택), 다른 기기에서 사장님 화면(관리자 앱 시연 › 출퇴근 인증)의 QR을 찍고, <b className="text-ink">출근하기</b>를 1초 눌러요.</p>
+          <p className="mt-1 text-[12px]">공용 시연이에요. 이미 초대를 수락했다면 근무 화면으로 이어져요. 실제 개인정보는 입력하지 마세요.</p>
+        </section>
 
         {/* 시작 버튼은 영상보다 위 — 첫 화면에서 바로 누를 수 있게 */}
         <div className="mt-4">

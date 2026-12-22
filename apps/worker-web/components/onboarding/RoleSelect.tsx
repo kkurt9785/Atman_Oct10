@@ -10,7 +10,8 @@ const ROLES: Array<{
 }> = [
   {
     id: 'rn',
-    title: '간호사 (RN)',
+    // 직군 이름은 앱 어디서나 lib/roles.ts 의 WORKER_ROLE_LABEL 과 같은 한글 하나(2026-12-22 깎기 8, 전에는 여기만 '간호사 (RN)')
+    title: '간호사',
     desc: '정규간호사 면허 소지자',
     icon: (
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none">

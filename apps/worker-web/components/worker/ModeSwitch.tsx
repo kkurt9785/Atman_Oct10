@@ -70,7 +70,7 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
           const on = shell === current;
           return (
             <button key={shell} type="button" role="tab" aria-selected={on} onClick={() => choose(shell)}
-              className={`h-11 whitespace-nowrap rounded-full px-3.5 text-[12px] font-extrabold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'text-sub active:bg-bg'}`}>
+              className={`h-11 whitespace-nowrap rounded-full px-3.5 text-[13px] font-extrabold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'text-sub active:bg-bg'}`}>
               {workerShellCopy(shell, ctx?.staffFirst).label}
             </button>
           );
@@ -80,7 +80,7 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
       {demoRoles && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setDemoRoles(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="demo-roles-title" className="w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6" onClick={(event) => event.stopPropagation()}>
-            <p className="text-[12px] font-extrabold text-primary">공고 근무 시연</p>
+            <p className="text-[13px] font-extrabold text-primary">공고 근무 시연</p>
             <h2 id="demo-roles-title" className="mt-1 text-[20px] font-extrabold text-ink">어떤 직군으로 볼까요?</h2>
             <p className="mt-2 text-[14px] leading-6 text-sub">고른 직군의 근무표와 근처 공고로 바로 열려요.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -91,7 +91,7 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
                 </button>
               ))}
             </div>
-            {error && <p role="alert" className="mt-2 text-[12px] font-bold text-red-600">{error}</p>}
+            {error && <p role="alert" className="mt-2 text-[13px] font-bold text-red-600">{error}</p>}
             <button type="button" onClick={() => setDemoRoles(false)} className="mt-2 h-11 w-full text-[14px] font-bold text-sub">닫기</button>
           </div>
         </div>
@@ -102,14 +102,14 @@ export function ModeSwitch({ current }: { current: WorkerShell }) {
           <div className="w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6" onClick={(event) => event.stopPropagation()}>
             {sheet === 'medical' ? (
               <>
-                <p className="text-[12px] font-extrabold text-primary">공고 근무</p>
+                <p className="text-[13px] font-extrabold text-primary">공고 근무</p>
                 <h2 className="mt-1 text-[20px] font-extrabold text-ink">공고 근무도 시작해 볼까요?</h2>
                 <p className="mt-2 text-[14px] leading-6 text-sub">직군({MEDICAL_DEMOS.map(demo => demo.role).join('·')})만 등록하면 근처 병원·약국 공고를 보고 바로 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
                 <button type="button" onClick={startMedicalRegistration} className="mt-5 h-12 w-full rounded-btn bg-primary text-[15px] font-extrabold text-white">직군 등록하기</button>
               </>
             ) : (
               <>
-                <p className="text-[12px] font-extrabold text-primary">초대 근무</p>
+                <p className="text-[13px] font-extrabold text-primary">초대 근무</p>
                 <h2 className="mt-1 text-[20px] font-extrabold text-ink">초대 근무는 링크로 시작해요</h2>
                 <p className="mt-2 text-[14px] leading-6 text-sub">사장님께 받은 초대 링크를 복사한 뒤 아래 버튼을 누르면 출퇴근·대화·지급이 한 번에 연결돼요.</p>
                 <div className="mt-4">

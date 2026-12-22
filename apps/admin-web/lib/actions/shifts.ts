@@ -101,19 +101,21 @@ export async function createShiftAction(formData: FormData): Promise<ShiftAction
     return { ok: false, message: '서버 설정을 확인해 주세요.' };
   }
   const monthKey = todayKST().slice(0, 7);
-  const postingUsageKey = `job_posting:${context.facilityId}:${shiftId}`;
+  // 한도는 하나만 쓴다: 공개 공고는 '월 공고', 반복근무 요청(특정 1명)은 '반복초대 대상'(같은 달 같은 사람은 1명으로).
+  // 요청받은 사람만 보는 근무는 공고가 아니다 — 결원 '사람 골라 요청'(vacancy/actions.ts)과 같은 규칙(돈 P0 ②, 2026-12-22)
+  const postingUsageKey = invitedWorker ? null : `job_posting:${context.facilityId}:${shiftId}`;
   const inviteUsageKey = invitedWorker
     ? `repeat_invite_worker:${context.facilityId}:${monthKey}:${invitedWorker.id}`
     : null;
   let inviteUsageCreated = false;
   try {
-    await consumePlanUsage(sb, context.facilityId, 'job_posting_slot', 1, postingUsageKey);
+    if (postingUsageKey) await consumePlanUsage(sb, context.facilityId, 'job_posting_slot', 1, postingUsageKey);
     if (inviteUsageKey) {
       inviteUsageCreated = await consumePlanUsage(sb, context.facilityId, 'active_worker', 1, inviteUsageKey);
     }
   } catch (error) {
     await sb.from('shifts').delete().eq('id', shiftId).eq('facility_id', context.facilityId);
-    await releasePlanUsage(sb, postingUsageKey);
+    if (postingUsageKey) await releasePlanUsage(sb, postingUsageKey);
     if (inviteUsageKey && inviteUsageCreated) await releasePlanUsage(sb, inviteUsageKey);
     // 플랜 한도·업그레이드 안내가 프로덕션에서 마스킹되지 않도록 결과 객체로
     return { ok: false, message: error instanceof Error ? error.message : '요금제 한도를 확인해 주세요.' };
@@ -125,7 +127,6 @@ export async function createShiftAction(formData: FormData): Promise<ShiftAction
     });
     if (applicationError) {
       await sb.from('shifts').delete().eq('id', shiftId).eq('facility_id', context.facilityId);
-      await releasePlanUsage(sb, postingUsageKey);
       if (inviteUsageKey && inviteUsageCreated) await releasePlanUsage(sb, inviteUsageKey);
       return { ok: false, message: '반복근무 요청을 만들지 못했어요. 다시 시도해 주세요.' };
     }

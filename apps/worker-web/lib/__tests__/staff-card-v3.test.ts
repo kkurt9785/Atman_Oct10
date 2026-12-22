@@ -96,7 +96,7 @@ describe('7차 v3 · 직원 화면 소스', () => {
   });
   it('터치 영역 44px 이상·표 머리 scope', () => {
     expect(page).toContain('className="inline-flex min-h-11 items-center text-label font-bold text-primary">{selected} 급여 다시 보기</Link>');
-    expect(page).toContain('<summary className="flex min-h-11 cursor-pointer list-none items-center text-[0.75rem] font-bold">지급 계좌 확인');
+    expect(page).toContain('<summary className="flex min-h-11 cursor-pointer list-none items-center text-[0.8125rem] font-bold">지급 계좌 확인');
     expect(page).toContain('<th scope="col">적용일</th><th scope="col">세전 단가</th><th scope="col">상태·사유</th>');
     expect(form).toContain('className="col-span-2 min-h-11 text-label">취소</button>');
     expect(form).not.toContain('min-h-10');

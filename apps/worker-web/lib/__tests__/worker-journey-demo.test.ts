@@ -17,6 +17,8 @@ vi.mock('@/components/BrandMark', () => ({ Wordmark: () => null }));
 vi.mock('@/components/AdminInstallButton', () => ({ AdminInstallButton: () => null }));
 vi.mock('../../../admin-web/app/login/DemoShareCard', () => ({ DemoShareCard: () => null }));
 vi.mock('@/lib/plan-intro', () => import('../../../admin-web/lib/plan-intro'));
+// 관리자 로그인 하단 사업자 정보(2026-12-22). '@/lib/company' 는 근무자 앱 것으로 풀리지만 두 앱 값이 같다(admin-terms.test).
+vi.mock('@/components/BusinessInfo', () => import('../../../admin-web/components/BusinessInfo'));
 
 // 각 앱에 설치된 React로 시연 입구만 그린다. 로그인·초기화 요청은 보내지 않는다.
 const adminPath = '../../../admin-web/app/login/page';

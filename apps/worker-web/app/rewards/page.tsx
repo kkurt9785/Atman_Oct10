@@ -5,6 +5,7 @@ import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { isPlayApp } from '@/lib/play-app';
 
 type Reward={id:string;amount:number;status:string;availableAt:string;note:string};
 type Referral={id:string;name:string;status:string};
@@ -21,8 +22,11 @@ function RewardsContent(){
   const [notice,setNotice]=useState('');
   const [copied,setCopied]=useState(false);
   const [role,setRole]=useState('');
+  const [playApp,setPlayApp]=useState(false);
 
   useEffect(()=>{void (async()=>{
+    // Play 앱(TWA) 안에서는 리워드를 열지 않는다 — 초대 코드 저장·리워드 기록(get_my_launch_reward_status 가 쌓음)도 하지 않는다(2026-12-22 안 A)
+    if(isPlayApp()){setPlayApp(true);setLoading(false);return;}
     const ref=params.get('ref');
     if(ref)window.localStorage.setItem('itdat_referral_code',ref);
     const {data:{user}}=await supabase.auth.getUser();
@@ -60,6 +64,7 @@ function RewardsContent(){
     setCopied(true);window.setTimeout(()=>setCopied(false),1800);
   }
 
+  if(playApp)return <main className="min-h-screen bg-bg px-5 pt-4"><BackButton href="/settings" label="내 정보" /><div className="mt-4 rounded-2xl bg-white p-8 text-center"><b className="text-ink">앱에서는 준비 중이에요</b><p className="mt-2 text-[13px] text-sub">근무 찾기·출퇴근·받을 돈은 그대로 쓸 수 있어요.</p></div></main>;
   if(loading)return <main className="min-h-screen bg-bg p-8 text-center text-sub">리워드 현황을 확인하고 있어요...</main>;
   if(!data?.ok)return <main className="min-h-screen bg-bg px-5 pt-12"><div className="rounded-2xl bg-white p-8 text-center"><b>{data?.message??'리워드를 확인할 수 없어요.'}</b></div></main>;
 

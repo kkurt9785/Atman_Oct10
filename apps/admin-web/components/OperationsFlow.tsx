@@ -16,7 +16,7 @@ export function OperationsFlow({active,compact=false,variant='recruit'}:{active?
   return <nav aria-label={variant==='staff'?'직원 등록부터 급여까지 운영 흐름':'모집부터 지급까지 운영 흐름'} className={`rounded-2xl border border-line bg-white ${compact?'px-3 py-0.5':'px-3 py-1'} shadow-sm`}>
     <div className="flex items-center justify-between gap-1">
       {/* v2.2: 현재 단계 = 아래 2px 남보라 밑줄 + 진한 글자(선택 칩의 연보라 바탕·테두리와 다른 모양, '지금 여기' 표시). 연한 바탕만 있던 v2 는 흰 바탕과 1.09 라 안 보였다 */}
-      {steps.map(([key,label,href],index)=><span key={key} className="contents"><Link href={href} aria-current={active===key?'step':undefined} className={`inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-1.5 text-[0.6875rem] font-extrabold ${active===key?'border-primary text-primary-dark':'border-transparent text-sub'}`}>{index+1}. {label}</Link>{index<steps.length-1&&<span className="text-line" aria-hidden>→</span>}</span>)}
+      {steps.map(([key,label,href],index)=><span key={key} className="contents"><Link href={href} aria-current={active===key?'step':undefined} className={`inline-flex min-h-11 min-w-11 items-center justify-center text-center leading-tight border-b-2 px-1 text-[0.75rem] font-extrabold ${active===key?'border-primary text-primary-dark':'border-transparent text-sub'}`}>{index+1}. {label}</Link>{index<steps.length-1&&<span className="text-line" aria-hidden>→</span>}</span>)}
     </div>
   </nav>;
 }

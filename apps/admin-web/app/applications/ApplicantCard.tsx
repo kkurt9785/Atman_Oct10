@@ -119,7 +119,7 @@ export function ApplicantCard({
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[0.9375rem] font-bold text-ink">{applicant.name}</span>
               {applicant.isDemo && (
-                <span className="text-[0.75rem] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                <span className="text-[0.8125rem] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
                   시연
                 </span>
               )}
@@ -128,12 +128,12 @@ export function ApplicantCard({
               </span>
               {/* 인증 표시는 하나만 — 예전엔 '✓인증'과 '✓ 사업장 확인 · 완료'가 함께 붙었다. 필터 이름(자격 확인 필요/완료)과 같은 말로 */}
               {needsFacilityCredentialCheck
-                ? <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[0.75rem] font-bold text-amber-700">자격 확인 필요</span>
-                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success-light px-2 py-0.5 text-[0.75rem] font-bold text-success">✓ 자격 확인</span>}
+                ? <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[0.8125rem] font-bold text-amber-700">자격 확인 필요</span>
+                : (alreadyConfirmed || applicant.verificationStatus === 'approved') && <span className="whitespace-nowrap rounded-full bg-success-light px-2 py-0.5 text-[0.8125rem] font-bold text-success">✓ 자격 확인</span>}
             </div>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               {applicant.distanceMeters != null && (
-                <span className="text-[0.75rem] text-sub">{km(applicant.distanceMeters)}</span>
+                <span className="text-[0.8125rem] text-sub">{km(applicant.distanceMeters)}</span>
               )}
 
             </div>
@@ -161,7 +161,7 @@ export function ApplicantCard({
       </div>
 
       {(method || hasTime) && (
-        <p className="mt-2 flex flex-wrap gap-x-1 text-[0.75rem] leading-5 text-sub">
+        <p className="mt-2 flex flex-wrap gap-x-1 text-[0.8125rem] leading-5 text-sub">
           <span>{method || '자격 확인 시각'}</span>
           {hasTime && <time dateTime={confirmedAt.toISOString()}>
             {confirmedAt.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (한국 시간)
@@ -187,7 +187,7 @@ export function ApplicantCard({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={applicant.licensePhotoUrl} alt="" loading="lazy" className="h-16 w-24 rounded-lg border border-line bg-bg object-cover" />
-                    <span className="text-[0.75rem] font-semibold text-sub">{applicant.licenseNumber ? <>번호 <b className="text-ink">{applicant.licenseNumber}</b><br/></> : null}눌러서 크게 보기</span>
+                    <span className="text-[0.8125rem] font-semibold text-sub">{applicant.licenseNumber ? <>번호 <b className="text-ink">{applicant.licenseNumber}</b><br/></> : null}눌러서 크게 보기</span>
                   </button>
                   {licenseOpen && (
                     <div
@@ -205,7 +205,7 @@ export function ApplicantCard({
                   )}
                 </>
               ) : (
-                <span className="text-[0.75rem] font-semibold text-ink">{applicant.licenseNumber}</span>
+                <span className="text-[0.8125rem] font-semibold text-ink">{applicant.licenseNumber}</span>
               )}
             </div>
           )}
@@ -214,7 +214,7 @@ export function ApplicantCard({
           {(applicant.experienceYears || applicant.lastWorkplace) && (
             <div className="flex items-start gap-2">
               <span className="text-[0.8125rem] text-sub w-12 flex-shrink-0 pt-0.5">경력</span>
-              <span className="text-[0.75rem] text-ink">
+              <span className="text-[0.8125rem] text-ink">
                 {[applicant.experienceYears, applicant.lastWorkplace].filter(Boolean).join(' · ')}
               </span>
             </div>
@@ -238,7 +238,7 @@ export function ApplicantCard({
 
       {/* 프로필 미등록 안내 */}
       {!hasProfile && (
-        <p className="mt-2 ml-[52px] text-[0.75rem] text-sub">프로필 카드 미등록</p>
+        <p className="mt-2 ml-[52px] text-[0.8125rem] text-sub">프로필 카드 미등록</p>
       )}
 
       {confirmOpen && (
@@ -270,14 +270,14 @@ export function ApplicantCard({
                 <span className="font-bold text-ink">{ROLE_LABEL[requiredRole] ?? requiredRole}</span>
               </div>
             </div>
-            <p className="text-[0.75rem] text-sub mt-3">잇닿 이용료는 이 임금과 별도로 월 이용료 청구서에 반영돼요.</p>
+            <p className="text-[0.8125rem] text-sub mt-3">잇닿 이용료는 이 임금과 별도로 월 이용료 청구서에 반영돼요.</p>
 
             {alreadyConfirmed && (
               <details className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                 <summary className="cursor-pointer text-[0.8125rem] font-extrabold text-emerald-700">사업장 확인 기록 보기</summary>
-                <p className="mt-2 text-[0.75rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
-                <p className="text-[0.75rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? kstDateTime(applicant.credentialConfirmedAt) : '기록된 시간 없음'}</p>
-                <p className="break-all text-[0.6875rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
+                <p className="mt-2 text-[0.8125rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
+                <p className="text-[0.8125rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? kstDateTime(applicant.credentialConfirmedAt) : '기록된 시간 없음'}</p>
+                <p className="break-all text-[0.8125rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
               </details>
             )}
 
@@ -286,8 +286,8 @@ export function ApplicantCard({
             {needsFacilityCredentialCheck && (
               <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-[0.875rem] font-bold text-ink">채용 전에 면허·자격을 확인해 주세요</p>
-                <p className="mt-1 text-[0.75rem] leading-5 text-sub">아래 버튼을 누르면 ‘면접·채용 과정에서 자격을 확인했어요’로 확인 방법·관리자·시각이 감사 기록에 남아요.</p>
-                <label className="mt-3 block text-[0.75rem] font-bold text-sub">확인 방법
+                <p className="mt-1 text-[0.8125rem] leading-5 text-sub">아래 버튼을 누르면 ‘면접·채용 과정에서 자격을 확인했어요’로 확인 방법·관리자·시각이 감사 기록에 남아요.</p>
+                <label className="mt-3 block text-[0.8125rem] font-bold text-sub">확인 방법
                   <select value={credentialVerificationMethod} onChange={(event) => setCredentialVerificationMethod(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-amber-200 bg-white px-3 text-[0.8125rem] font-semibold text-ink">
                     <option value="original_document">원본 확인</option>
                     <option value="official_lookup">공식 조회</option>

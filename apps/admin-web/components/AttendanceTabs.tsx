@@ -21,7 +21,7 @@ export async function AttendanceTabs({ active }: { active: (typeof TABS)[number]
           const on = tab.key === active;
           return (
             <Link key={tab.key} href={tab.href} aria-current={on ? 'page' : undefined}
-              className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-1 text-label font-extrabold ${on ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'text-sub active:bg-bg'}`}>
+              className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-1 text-label font-extrabold whitespace-nowrap tracking-tight ${on ? 'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'text-sub active:bg-bg'}`}>
               {tab.label}
             </Link>
           );

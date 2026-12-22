@@ -164,8 +164,8 @@ function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,o
   const retryOther=(askFirst||!!qrAction)&&!noConsent&&mode!=='admin';
   const mainAction='flex h-12 w-full items-center justify-center rounded-xl bg-ink text-[14px] font-extrabold text-white';
   const otherRow='flex items-center justify-between gap-3 rounded-lg bg-white px-3';
-  const otherWhen='min-w-0 text-[11px] font-medium leading-4 text-sub';
-  const otherAction='flex h-11 shrink-0 items-center text-[12px] font-extrabold text-primary';
+  const otherWhen='min-w-0 text-[13px] font-medium leading-4 text-sub';
+  const otherAction='flex h-11 shrink-0 items-center text-[13px] font-extrabold text-primary';
   // 실패한 그 시각으로 문장을 만든다 (다시 그려져도 시각이 바뀌지 않게 결과마다 한 번)
   const helpLink=useMemo(()=>{
     const base=helpHref??'/workroom';
@@ -174,7 +174,7 @@ function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,o
   },[helpHref,prefillHelpDraft,result,action]);
   return <>
     {qrAction}
-    {result&&<div role="status" className={`mt-3 rounded-xl p-3 text-[12px] font-bold ${result.ok?(result.status==='pending'?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'):'bg-red-50 text-red-600'}`}>
+    {result&&<div role="status" className={`mt-3 rounded-xl p-3 text-[13px] font-bold ${result.ok?(result.status==='pending'?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'):'bg-red-50 text-red-600'}`}>
       <p>{result.ok?(action==='check_out'&&result.status==='pending'?'조기 퇴근 승인을 요청했어요.':action==='check_in'?'출근했어요.':'퇴근했어요. 오늘도 수고 많으셨어요.'):attendanceFailureText(result.message,gig)}</p>
       {/* 지각은 출근할 때만 알린다 — 서버가 퇴근 응답에도 '지금 − 예정 출근'을 실어 보내 퇴근 때 "지각 520분"이 떴다(2026-11-11 단기 근로 QA) */}
       {result.ok&&action==='check_in'&&(result.lateMinutes??0)>0&&<p className="mt-1 font-medium">지각 {result.lateMinutes}분으로 기록됐어요.</p>}
@@ -192,7 +192,7 @@ function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,o
           :askFirst?<Link href={helpLink} className={mainAction}>{who} 확인 요청</Link>
           :<button type="button" onClick={onRetry} className={mainAction}>다시 확인</button>}</div>}
         {(wifiOther||retryOther||!askFirst)&&<details className="mt-1">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-[12px] font-bold underline underline-offset-4 [&::-webkit-details-marker]:hidden">다른 방법 보기</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-[13px] font-bold underline underline-offset-4 [&::-webkit-details-marker]:hidden">다른 방법 보기</summary>
           <div className="space-y-1.5">
             {wifiOther&&<div className={otherRow}><span className={otherWhen}>근무지 Wi-Fi에 연결돼 있다면</span><button type="button" onClick={onTryWithoutLocation} className={otherAction}>Wi-Fi로 확인</button></div>}
             {retryOther&&<div className={otherRow}><span className={otherWhen}>시간이 됐거나 상황이 바뀌었다면</span><button type="button" onClick={onRetry} className={otherAction}>다시 확인</button></div>}
@@ -202,8 +202,8 @@ function AttendanceFeedback({action,result,locationIssue,qrAction,mode,onRetry,o
         </details>}
       </>}
     </div>}
-    {locationIssue&&!result&&<p role="alert" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-700">{locationIssue}</p>}
-    {!hideModeHint&&<p className={`mt-2 text-center text-[11px] ${dark?'text-white/55':'text-sub'}`}>{mode==='gps_or_qr'?'누르면 사용 가능한 방법을 자동으로 확인해요.':`현재 인증: ${MODE_LABEL[mode]}`}{(mode==='gps'||mode==='gps_qr'||mode==='gps_or_qr')?' 위치는 누른 순간에만 확인해요.':''}</p>}
+    {locationIssue&&!result&&<p role="alert" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-bold leading-5 text-amber-700">{locationIssue}</p>}
+    {!hideModeHint&&<p className={`mt-2 text-center text-[13px] ${dark?'text-white/55':'text-sub'}`}>{mode==='gps_or_qr'?'누르면 사용 가능한 방법을 자동으로 확인해요.':`현재 인증: ${MODE_LABEL[mode]}`}{(mode==='gps'||mode==='gps_qr'||mode==='gps_or_qr')?' 위치는 누른 순간에만 확인해요.':''}</p>}
   </>;
 }
 
@@ -280,7 +280,7 @@ export function TouchToCheckButton(props:AttendanceActionProps&{dark?:boolean}){
       <span className={`flex h-full w-full flex-col items-center justify-center gap-1 rounded-full ${fill} ${text}`}>
         <BrandMark size={36} tone={checkingIn?'onPrimary':'light'}/>
         <span className="text-[19px] font-extrabold tracking-[-0.3px]">{loading?'확인 중':checkingIn?'출근하기':'퇴근하기'}</span>
-        <span className={`text-[11px] ${checkingIn?'text-white':'text-sub'}`}>{loading?MODE_LABEL[mode]:'길게 눌러 주세요'}</span>
+        <span className={`text-[13px] ${checkingIn?'text-white':'text-sub'}`}>{loading?MODE_LABEL[mode]:'길게 눌러 주세요'}</span>
       </span>
     </button>
     {tapHint&&!loading&&<p role="status" className={`mt-3 rounded-xl px-3 py-2 text-center text-[13px] font-bold leading-5 ${props.dark?'bg-white/10 text-white':'bg-amber-50 text-amber-800'}`}>아직 기록되지 않았어요. 테두리가 다 찰 때까지 1초 동안 꾹 눌러 주세요.</p>}

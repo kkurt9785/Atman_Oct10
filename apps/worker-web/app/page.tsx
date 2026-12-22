@@ -101,16 +101,16 @@ function RootInner() {
       </button>}
 
       <section aria-label="간호사 근무 예시" className="mt-3 rounded-2xl bg-deep px-4 py-3 text-white [@media(max-height:700px)]:mt-2 [@media(max-height:700px)]:py-2.5">
-        <h2 className="text-xs font-bold text-peach">근무 예시 · 간호사 나이트</h2>
+        <h2 className="text-[13px] font-bold text-peach">근무 예시 · 간호사 나이트</h2>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-xl font-extrabold tabular-nums [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-lg">
-          <span>23:00 <span className="text-xs">출근</span></span>
+          <span>23:00 <span className="text-[13px]">출근</span></span>
           <span aria-hidden="true" className="text-peach-pink">→</span>
-          <span><span className="text-xs">다음 날</span> 07:00 <span className="text-xs">퇴근</span></span>
+          <span><span className="text-[13px]">다음 날</span> 07:00 <span className="text-[13px]">퇴근</span></span>
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-white/75 [@media(max-height:700px)]:mt-0.5">출퇴근을 기록하면 급여 내역에서 근무 시간과 예상액을 볼 수 있어요.</p>
       </section>
       {/* 일을 찾지 않는 사람(병원·의원에 이미 다니는 직원)도 이 화면에 온다 — 위 두 카드에는 그 사람 얘기가 없었다(2026-11-10 치과 QA) */}
-      <p className="mt-2 text-center text-[12px] leading-relaxed text-sub [word-break:keep-all] [@media(max-height:700px)]:mt-1.5"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
+      <p className="mt-2 text-center text-[13px] leading-relaxed text-sub [word-break:keep-all] [@media(max-height:700px)]:mt-1.5"><b className="text-ink">병원·의원·약국 직원</b>이라면 근무지에서 받은 초대 링크로 출퇴근·휴가·급여를 바로 써요</p>
 
       {/* 375×667 처럼 낮은 화면(높이 700 이하)에서는 약관 링크까지 첫 화면에 들어오게 여백·글자를 조금씩 줄인다(2026-12-21 S1).
           예전엔 '붙여넣고 열기 →'가 아래로 잘리고 약관은 스크롤해야 보였다. 390×844·1280×800 은 그대로. */}
@@ -123,10 +123,10 @@ function RootInner() {
       <div className="mt-2 text-center">
         <InviteLinkPaste triggerClassName="min-h-11 w-full text-[13px] font-bold text-sub" trigger={<>초대 링크를 복사해 두셨나요? <span className="text-primary">붙여넣고 열기 →</span></>} />
       </div>
-      <p className="mt-4 [@media(max-height:700px)]:mt-2 text-center text-[11px] text-tertiary">계속하면 <Link href="/legal/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">이용약관</Link>과 <Link href="/legal/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">개인정보처리방침</Link>에 동의하게 돼요</p>
+      <p className="mt-4 [@media(max-height:700px)]:mt-2 text-center text-[13px] text-tertiary">계속하면 <Link href="/legal/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">이용약관</Link>과 <Link href="/legal/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">개인정보처리방침</Link>에 동의하게 돼요</p>
       {/* 주소만 치고 들어온 사람(심사자 포함)도 누가 운영하는지 이 화면에서 보게 — 누를 곳은 늘리지 않고 글자만.
           세 줄(42px)이 들어가도 390×844 에서 스크롤이 생기지 않게 아래 여백을 32 → 20 으로 줄였다. */}
-      <BusinessInfo className="mt-2 text-center text-[10.5px] leading-[1.35] text-tertiary [word-break:keep-all]" />
+      <BusinessInfo className="mt-2 text-center text-[13px] leading-[1.35] text-tertiary [word-break:keep-all]" />
     </div>
     {DEMO_LOGIN_ENABLED && <DemoPickerSheet sheet={demoSheet} loading={demoLoading} error={demoError} onPick={target => void tryDemo(target)} />}
   </main>;
@@ -144,7 +144,7 @@ function FeatureCard({ icon, title, tag, desc }: { icon: ReactNode; title: strin
         <span className="flex flex-wrap items-center gap-1.5">
           <b className="text-[15px] text-ink">{title}</b>
           {/* 글자 150% 에서 꼬리표가 세로로 접혔다 — 한 줄로 두고 모자라면 다음 줄로(2026-12-08 QA2) */}
-          <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-sub">{tag}</span>
+          <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[13px] font-bold text-sub">{tag}</span>
         </span>
         <span className="mt-1 block text-[13px] leading-relaxed text-sub [word-break:keep-all]">{desc}</span>
       </span>
@@ -171,7 +171,7 @@ function DemoPickerSheet({ sheet, loading, error, onPick }: {
       <h2 id="demo-picker-title" className="text-[18px] font-extrabold tracking-[-0.4px]">어떤 근무로 써 볼까요?</h2>
       <p className="mt-1 text-[13px] leading-normal text-sub">공용 시연이에요. 고르면 로그인 없이 바로 열려요.</p>
 
-      <p className="mt-4 text-[12px] font-extrabold tracking-[0.08em] text-primary">공고 근무</p>
+      <p className="mt-4 text-[13px] font-extrabold tracking-[0.08em] text-primary">공고 근무</p>
       <div className="mt-1.5 flex flex-col gap-1.5">
         {MEDICAL_DEMOS.map((demo) => (
           <button key={demo.email} type="button" disabled={Boolean(loading)} onClick={() => onPick({ email: demo.email })} className={row}>
@@ -180,12 +180,12 @@ function DemoPickerSheet({ sheet, loading, error, onPick }: {
         ))}
       </div>
 
-      <p className="mt-3.5 text-[12px] font-extrabold tracking-[0.08em] text-primary">초대 근무</p>
+      <p className="mt-3.5 text-[13px] font-extrabold tracking-[0.08em] text-primary">초대 근무</p>
       <button type="button" disabled={Boolean(loading)} onClick={() => onPick('gig')} className={`mt-1.5 ${row}`}>
         <b className="text-[15px] leading-snug">{loading === 'gig' ? '여는 중...' : '초대받은 단기 근무자'}</b>{go}
       </button>
 
-      {error && <p role="alert" className="mt-3 text-center text-[12px] font-bold text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-center text-[13px] font-bold text-red-600">{error}</p>}
       <button type="button" disabled={Boolean(loading)} onClick={() => sheet.current?.close()}
         className="mt-3 min-h-11 w-full rounded-xl text-[14px] font-bold text-sub disabled:opacity-50">닫기</button>
       </div>

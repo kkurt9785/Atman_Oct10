@@ -27,7 +27,7 @@ export function ShiftCard({
       <div className="flex flex-wrap items-center gap-2 text-[13px] leading-normal font-bold text-primary">
         <span className="rounded-lg bg-bg px-2 py-1">{date} · {slotName ?? slotLabel(shift.start_time, shift.required_role)}</span>
         {(showRole || shift.required_role === 'any') && <span>{SHIFT_ROLE_LABEL[shift.required_role]}</span>}
-        {nightPremium && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs leading-normal font-bold text-amber-800">야간 가산 별도</span>}
+        {nightPremium && <span className="rounded-lg bg-amber-50 px-2 py-1 text-[13px] leading-normal font-bold text-amber-800">야간 가산 별도</span>}
         <PublicFlagBadges flags={flags} />
       </div>
       <div className="flex items-center justify-between gap-2">
@@ -47,7 +47,7 @@ export function ShiftCard({
       </div>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs leading-normal text-sub">세전 예상 · 시급 {shift.hourly_wage.toLocaleString('ko-KR')}원</p>
+          <p className="text-[13px] leading-normal text-sub">세전 예상 · 시급 {shift.hourly_wage.toLocaleString('ko-KR')}원</p>
           <p className="mt-0.5 text-[21px] font-extrabold leading-tight tabular-nums text-ink">{shift.estimated_total_pay.toLocaleString('ko-KR')}원</p>
         </div>
         <button
@@ -60,7 +60,7 @@ export function ShiftCard({
         </button>
       </div>
       {showDeductionNotice && (
-        <p className="mt-2 text-xs leading-normal text-sub">
+        <p className="mt-2 text-[13px] leading-normal text-sub">
           {DEDUCTION_NOTICE}
         </p>
       )}

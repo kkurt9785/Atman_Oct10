@@ -17,6 +17,7 @@ import { DemoSignupCard } from '@/components/DemoSignup';
 import { BankAccountRow } from '@/components/settings/BankAccountRow';
 import { LicenseNumberRow } from '@/components/settings/LicenseNumberRow';
 import { useDemoSession } from '@/lib/demo-session';
+import { isPlayApp } from '@/lib/play-app';
 import { displayRoleKey, displayRoleLabel } from '@/lib/roles';
 import { roleToneOf } from '@/brand-palette';
 import { getLinkKinds, hasGigworkerLink, isGigLink, rememberWorkerShell, setGigworkerModePreference } from '@/lib/worker-mode';
@@ -27,6 +28,9 @@ import { useStaffFirst } from '@/lib/use-staff-first';
 export default function SettingsPage() {
   const router = useRouter();
   const demo = useDemoSession();
+  // Play 앱(TWA) 안에서는 현금 리워드 카드를 숨긴다(2026-12-22 스토어 정리 안 A). 웹은 그대로다.
+  const [playApp, setPlayApp] = useState(false);
+  useEffect(() => { setPlayApp(isPlayApp()); }, []);
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [locations, setLocations] = useState<AreaPref[]>([]);
@@ -191,7 +195,7 @@ export default function SettingsPage() {
           </div>
         </Link>
   );
-  const rewardsCard = (
+  const rewardsCard = playApp ? null : (
         <Link href="/rewards">
           <div className="bg-white rounded-2xl p-5 mb-4 shadow-sm flex items-center justify-between active:opacity-80">
             <div>

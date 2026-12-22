@@ -74,7 +74,7 @@ function ChipRow<T extends string>({
           }`}
         >
           {option.label}
-          {option.range && <span className="block text-[11px] font-medium"><span className="sr-only">시작 시각 </span>{option.range}</span>}
+          {option.range && <span className="block text-[13px] font-medium"><span className="sr-only">시작 시각 </span>{option.range}</span>}
         </button>
       ))}
     </div>
@@ -311,7 +311,7 @@ export default function ShiftsPage() {
             <p className="text-[13px] text-sub mt-2">
               둘러보기는 바로 할 수 있어요. 지원할 때 1분이면 가입돼요.
             </p>
-            <a href="https://itdot.co.kr/intro" className="mt-1 inline-block text-[12px] font-bold text-primary">
+            <a href="https://itdot.co.kr/intro" className="mt-1 inline-block text-[13px] font-bold text-primary">
               병원·약국 관리자이신가요? 사업장 안내 보기 →
             </a>
           </>
@@ -323,7 +323,7 @@ export default function ShiftsPage() {
       {(!isGuest || shifts.length > 0) && <details className="mb-3 rounded-2xl bg-bg">
         <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm font-bold text-primary">
           {filterTitle}
-          {filterSummary && <span className="ml-2 text-xs font-medium text-sub"> {filterSummary}</span>}
+          {filterSummary && <span className="ml-2 text-[13px] font-medium text-sub"> {filterSummary}</span>}
         </summary>
       <div className="space-y-3 pb-3">
       {!isGuest&&<div className="rounded-xl bg-bg p-3">
@@ -331,7 +331,7 @@ export default function ShiftsPage() {
         {areaLabels.length>1?<ChipRow options={[{value:'all',label:'두 지역 함께'},...areaLabels.map(label=>({value:label,label}))]} value={selectedArea} onChange={value=>{setSelectedArea(value);setVisibleLimit(10);}}/>:areaLabels.length===1?<ChipRow options={[{value:'all',label:areaLabels[0]}]} value="all" onChange={()=>{setSelectedArea('all');setVisibleLimit(10);}}/>:<p className="text-sm text-sub">원하는 근무 지역을 설정해 보세요.</p>}
       </div>}
       {shifts.length>0&&<div>
-        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold leading-snug text-ink">앞으로 7일 근무표</p><p className="text-[11px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'숫자가 있는 칸을 누르면 그 시간대만 봐요'}</p></div>
+        <div className="mb-2 flex items-center justify-between px-1"><p className="text-sm font-bold leading-snug text-ink">앞으로 7일 근무표</p><p className="text-[13px] text-sub">{rosterPick?'같은 칸을 다시 누르면 전체로':'숫자가 있는 칸을 누르면 그 시간대만 봐요'}</p></div>
         <WeekRoster week={week} cells={rosterCells} selected={rosterPick} onSelect={pickCell} slotNames={slotNames} />
       </div>}
       </div>
@@ -346,7 +346,7 @@ export default function ShiftsPage() {
         <ChipRow options={timeFilters} value={timeFilter} onChange={handleTimeFilter} />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-sub">{filtered.length > 0 ? `${visibleCount}/${filtered.length}건 표시` : '조건에 맞는 공고 0건'}</span><label className="text-sm font-bold text-sub">정렬 <select aria-label="공고 정렬" value={sort} onChange={e=>{setSort(e.target.value as ShiftSort);setVisibleLimit(10);}} className="min-h-11 rounded-xl border border-line bg-white px-2 text-base"><option value="date">날짜·시간순</option>{!isGuest&&<option value="distance">가까운 순</option>}<option value="wage">높은 시급순</option></select></label></div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] text-sub">{filtered.length > 0 ? `${visibleCount}/${filtered.length}건 표시` : '조건에 맞는 공고 0건'}</span><label className="text-sm font-bold text-sub">정렬 <select aria-label="공고 정렬" value={sort} onChange={e=>{setSort(e.target.value as ShiftSort);setVisibleLimit(10);}} className="min-h-11 rounded-xl border border-line bg-white px-2 text-base"><option value="date">날짜·시간순</option>{!isGuest&&<option value="distance">가까운 순</option>}<option value="wage">높은 시급순</option></select></label></div>
       {loadError?<section role="alert" className="rounded-xl bg-red-50 p-5 text-center"><p className="text-sm font-bold text-red-600">{loadError}</p><button type="button" onClick={()=>setRetry(value=>value+1)} className="mt-3 min-h-12 rounded-xl bg-primary px-5 font-bold text-white">다시 불러오기</button></section>:invalidDates?null:filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
           <span className="text-5xl">🔍</span>
@@ -376,7 +376,7 @@ export default function ShiftsPage() {
       ) : (
         <>
           <section aria-label="근무 공고">
-            <p className="mb-3 text-xs leading-normal text-sub">{payNotice.header}</p>
+            <p className="mb-3 text-[13px] leading-normal text-sub">{payNotice.header}</p>
             {sort==='date'?grouped.map(group=><div key={group.title} className="mb-3"><h3 className="sr-only">{group.title}</h3>{group.shifts.map(s=><ShiftCard key={s.id} shift={s} slotName={slotNames[slotOf(s.start_time)]} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis}/>)}</div>):visible.map(s=><ShiftCard key={s.id} shift={s} slotName={slotNames[slotOf(s.start_time)]} onApply={()=>setSelected(s)} onFacility={()=>setFacilityInfo({id:s.facility_id,name:facilityName(s),shiftId:s.id})} showRole={isGuest} flags={flagMap.get(s.facility_id)} showDeductionNotice={false} showPayBasis={!payNotice.sharedBasis}/>)}
             {visibleLimit<filtered.length&&<button type="button" onClick={()=>setVisibleLimit(value=>value+10)} className="h-12 w-full rounded-xl border border-line bg-white text-base font-bold">{Math.min(10, filtered.length - visibleCount)}건 더 보기</button>}
           </section>

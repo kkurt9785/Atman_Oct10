@@ -12,20 +12,16 @@ export async function updatePaymentStatus(formData: FormData) {
   if(action==='approve'){
     const admin=adminClient();
     if(!admin)throw new Error('서버 설정을 확인해 주세요.');
-    const {data:facility}=await admin.from('facilities').select('is_demo')
-      .eq('id',context.facilityId).maybeSingle();
     const {data:instruction}=await admin.from('wage_payment_instructions')
       .select('bank_name_snapshot,account_last4_snapshot,shifts!inner(shift_date)')
       .eq('id',id).eq('facility_id',context.facilityId).maybeSingle();
     if(!instruction)throw new Error('지급 요청을 찾지 못했어요.');
     const shift=(instruction as any).shifts;
     const shiftDate=Array.isArray(shift)?shift[0]?.shift_date:shift?.shift_date;
-    const currentMonth=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,7);
     if(!shiftDate)throw new Error('근무일을 확인하지 못했어요.');
-    if(!facility?.is_demo){
-      if(shiftDate.slice(0,7)>=currentMonth)throw new Error('급여 승인은 마감된 이전 달 근무부터 가능해요.');
-      await closeMarketplaceMonth(context.facilityId,context.accessToken,`${shiftDate.slice(0,7)}-01`);
-    }
+    // 공고 단기 근무는 근무(퇴근)가 끝나면 그달에도 바로 승인한다 — 하루 근무는 끝나는 날 근로관계도 끝나 14일 안 지급(근로기준법 §36)과 맞춘다.
+    // 상시 직원의 월 근태 마감과는 떼어 냈다(예전: 이전 달만 승인 + 그달 근태 전체 자동 마감). 금액 고정은 근무 한 건 단위로 DB 가 지킨다:
+    // 지급 지시는 퇴근 뒤에만 생기고, 승인 뒤에는 recompute_shift_wage 가 금액을 바꾸지 않으며 correct_shift_attendance 가 정정을 거절한다.
     if(!instruction.bank_name_snapshot||!/^\d{4}$/.test(instruction.account_last4_snapshot??''))throw new Error('근무자의 지급 은행과 계좌 끝 4자리를 먼저 확인해 주세요.');
   }
   const sb = userClient(context.accessToken);
@@ -90,16 +86,4 @@ export async function updateStaffPaymentStatus(formData:FormData){
     }
   }
   revalidatePath('/payroll');
-}
-
-// 공고 지급은 기존의 별도 마감 절차를 유지한다. 직원 월 급여에서는 호출하지 않는다.
-const AUTO_CLOSE_REASON='급여 지급 승인과 함께 마감';
-async function closeMarketplaceMonth(facilityId:string,accessToken:string,periodMonth:string){
-  const admin=adminClient();
-  const sb=userClient(accessToken);
-  if(!admin||!sb)throw new Error('서버 설정을 확인해 주세요.');
-  const {data:closure}=await admin.from('attendance_period_closures').select('status').eq('facility_id',facilityId).eq('period_month',periodMonth).maybeSingle();
-  if(closure?.status==='closed')return;
-  const {error}=await sb.rpc('set_attendance_period_state',{p_facility_id:facilityId,p_month:periodMonth,p_action:'close',p_reason:AUTO_CLOSE_REASON});
-  if(error)throw new Error(error.message||'근태를 마감하지 못했어요.');
 }
