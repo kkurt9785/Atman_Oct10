@@ -1,7 +1,7 @@
 'use server';
 
 import { assertNotDemoFacility } from '../demo-guard';
-import { hourlyWageError, lastWorkDate } from '../pay';
+import { hourlyWageError, lastWorkDate, minimumWageSaveError } from '../pay';
 import { revalidatePath } from 'next/cache';
 import { requireAdminContext } from '../admin-auth';
 import { adminClient } from '../supabase';
@@ -108,7 +108,7 @@ export async function createGigProjectAction(form: FormData) {
   await requireGigBetaActive(sb, context.facilityId);
   const schedule = readSchedule(form);
   const { data, error } = await sb.from('gig_projects').insert({ ...schedule, facility_id: context.facilityId, created_by: context.user.id }).select('id').single();
-  if (error || !data) throw new Error('근무 건을 만들지 못했어요.');
+  if (error || !data) throw new Error(minimumWageSaveError(error) ?? '근무 건을 만들지 못했어요.');
   touch(data.id);
   return { projectId: data.id as string };
 }
@@ -121,7 +121,7 @@ export async function updateGigProjectAction(form: FormData) {
   const before = await requireProject(sb, context.facilityId, projectId);
   const schedule = readSchedule(form);
   const { error } = await sb.from('gig_projects').update({ ...schedule, updated_at: new Date().toISOString() }).eq('id', projectId).eq('facility_id', context.facilityId);
-  if (error) throw new Error('근무 건을 수정하지 못했어요.');
+  if (error) throw new Error(minimumWageSaveError(error) ?? '근무 건을 수정하지 못했어요.');
   // 참여자 계약 범위도 같이 넓힌다
   const { data: members } = await sb.from('gig_assignments').select('staff_id').eq('project_id', projectId).neq('status', 'cancelled');
   for (const row of members ?? []) await widenStaffSchedule(sb, row.staff_id as string, schedule);

@@ -34,6 +34,7 @@ function query(table: string) {
 
 const { getGigOperationsBoard } = await import('../../../admin-web/lib/db/gig-operations');
 const { summarizeWork } = await import('../../../admin-web/lib/db/gig-payouts');
+const { fakeGigPreview } = await import('./support/gig-preview-fake');
 const staff = (id: string) => ({ id, facility_id: 'site-a', name: id, worker_id: `worker-${id}`, default_start_time: '22:00', default_end_time: '06:00', status: 'active' });
 const attendance = (id: string, staffId: string, status = 'completed') => ({ id, facility_id: 'site-a', staff_id: staffId, work_date: '2026-10-18', status, check_in_at: '2026-10-18T13:00:00Z', check_out_at: status === 'completed' ? '2026-10-18T21:00:00Z' : null });
 
@@ -78,9 +79,12 @@ describe('관리자 운영 홈의 자정·미지급·대량 데이터', () => {
   });
   it('지급 계산도 1001개 근태를 모두 계산한다', async () => {
     state.tables.staff_attendances = Array.from({length:1001},(_,i) => attendance(`a${String(i).padStart(5,'0')}`,'owed'));
-    const result = await summarizeWork({ from: query } as any, 'site-a', 'owed', '2020-01-01', '2026-10-19');
+    const preview = fakeGigPreview(state.tables.staff_attendances as any);
+    const result = await summarizeWork({ from: query } as any, 'site-a', 'owed', '2020-01-01', '2026-10-19', { preview });
     expect(result.attendanceIds).toHaveLength(1001);
     expect(result.minutes).toBe(1001 * 480);
+    expect(preview.calls).toHaveLength(1); // 금액은 DB 미리보기 한 번에 1001건 전부(돈 P0 조각 2)
+    expect(preview.calls[0]).toHaveLength(1001);
   });
 });
 

@@ -1,17 +1,29 @@
 import type { StaffWagePaymentRow } from './db/payroll';
+import { hours, won } from './format';
+import { kstDate } from './attendance-export';
+
+// 화면과 CSV 모두 RPC가 준 실제 구간·금액을 표시한다. 구간별 원 단위 반올림도 DB 몫이다.
+export function segmentText(s:StaffWagePaymentRow['segments'][number]){
+  const unit={hourly:'시급',daily:'일급',monthly:'월급'}[s.pay_basis];
+  const period=s.first_work_date?`${s.first_work_date}${s.last_work_date!==s.first_work_date?'~'+s.last_work_date:''} · `:'';
+  if(s.amount===null)return `${period}${unit} ${won(s.pay_rate)} · ${hours(s.minutes)} · ${s.days}일`;
+  const quantity=s.pay_basis==='hourly'?` × ${hours(s.minutes)}`:s.pay_basis==='daily'?` × ${s.days}일`:'';
+  const result=s.pay_basis==='monthly'?'':` = ${won(s.amount)}`;
+  return `${period}${unit} ${won(s.pay_rate)}${quantity}${result}`;
+}
 
 export function staffExportAmounts(row: Pick<StaffWagePaymentRow, 'saved' | 'status' | 'needsProration' | 'grossAmount' | 'netAmount'>) {
   const confirmed = row.saved && ['approved', 'exported', 'paid'].includes(row.status);
   return {
-    gross: row.grossAmount,
-    net: confirmed ? row.netAmount : '',
+    gross: !confirmed&&row.needsProration?'':row.grossAmount ?? '',
+    net: confirmed ? row.netAmount ?? '' : '',
     basis: confirmed ? '확정' : row.status === 'config_required' ? '급여 기준 설정 필요'
-      : row.needsProration ? '일할계산 필요 · 기준 월급(지급액 아님)' : '검토 전 · 예상액(지급액 아님)',
+      : row.needsProration ? '최종 세전액 입력 필요' : '검토 전 · 예상액(지급액 아님)',
   };
 }
 
 // 급여 CSV(검토·세무 전달용). 내부 ID 열은 빼고 상태는 화면과 같은 한글로, 직원 행에는 한 달 근태 요약을 붙인다(2026-11-10 치과원장 QA)
-export const PAYROLL_EXPORT_HEADER = ['구분', '급여 기간·근무일', '대상자', '근무시간', '출근일수', '지각(회)', '조퇴(회)', '결근(일)', '휴가 사용(일)', '급여 미반영 기록(건)', '세전 예상액', '지급 예정액', '공제 확인', '지급 상태', '지급 예정일', '은행', '계좌 끝 4자리', '지급 완료일', '금액 검토 기준'];
+export const PAYROLL_EXPORT_HEADER = ['구분', '급여 기간·근무일', '대상자', '근무시간', '출근일수', '지각(회)', '조퇴(회)', '결근(일)', '휴가 사용(일)', '급여 미반영 기록(건)', '세전 예상액', '지급 예정액', '공제 확인', '지급 상태', '지급 예정일', '은행', '계좌 끝 4자리', '지급 완료일', '금액 검토 기준', '적용 구간·계산식', '확인 사항'];
 
 export const PAYROLL_STATUS_LABEL: Record<string, string> = { collecting: '집계 중', draft: '검토 전', approved: '지급 승인', exported: '이체 준비', paid: '지급 완료', worker_confirmed: '입금 확인', disputed: '확인 요청', cancelled: '취소', config_required: '급여 기준 설정 필요' };
 export const DEDUCTION_STATUS_LABEL: Record<string, string> = { unconfirmed: '미확정 · 사업장 확인 필요', confirmed: '사업장 확인', hospital_confirmed: '사업장 확인', not_applicable: '해당 없음' };
@@ -61,7 +73,8 @@ export function leaveDaysText(minutes: number): number {
 }
 
 export function staffExportRow(
-  row: Pick<StaffWagePaymentRow, 'saved' | 'status' | 'needsProration' | 'grossAmount' | 'netAmount' | 'periodMonth' | 'workerName' | 'workedMinutes' | 'excludedRecords' | 'bankName' | 'accountLast4'>,
+  row: Pick<StaffWagePaymentRow, 'saved' | 'status' | 'needsProration' | 'grossAmount' | 'netAmount' | 'periodMonth' | 'workerName' | 'workedMinutes' | 'excludedRecords' | 'bankName' | 'accountLast4'>
+    & Partial<Pick<StaffWagePaymentRow,'segments'|'warnings'|'stored'|'afterFreezeDiff'|'workedDays'>>,
   stats: StaffExportStats | undefined,
   leaveMinutes: number | null = 0,
 ): Array<string | number> {
@@ -69,8 +82,12 @@ export function staffExportRow(
   return [
     '사업장 등록 직원', row.periodMonth.slice(0, 7), row.workerName,
     `${Math.floor(row.workedMinutes / 60)}시간 ${row.workedMinutes % 60}분`,
-    stats?.attendDays ?? 0, stats?.lateCount ?? 0, stats?.earlyLeaveCount ?? 0, stats?.absentDays ?? 0, leaveMinutes === null ? '월별 사용일 확인 필요' : leaveDaysText(leaveMinutes), row.excludedRecords,
-    amounts.gross, amounts.net, '사업장 확인 필요', PAYROLL_STATUS_LABEL[row.status] ?? row.status, '', row.bankName ?? '', row.accountLast4 ?? '', '', amounts.basis,
+    row.workedDays ?? stats?.attendDays ?? 0, stats?.lateCount ?? 0, stats?.earlyLeaveCount ?? 0, stats?.absentDays ?? 0, leaveMinutes === null ? '월별 사용일 확인 필요' : leaveDaysText(leaveMinutes), row.excludedRecords,
+    amounts.gross, amounts.net, DEDUCTION_STATUS_LABEL[row.stored?.deduction_status??'']??'사업장 확인 필요',
+    PAYROLL_STATUS_LABEL[row.status] ?? row.status, '', row.bankName ?? '', row.accountLast4 ?? '', kstDate(row.stored?.paid_at),
+    row.stored?.legacy?'기존 확정 기록':amounts.basis, row.segments?.map(segmentText).join(' / ')??'',
+    [...(row.warnings??[]), row.stored?.deduction_amount?`결근 공제 ${won(row.stored.deduction_amount)}`:'', row.stored?.manual_reason&&`${row.stored?.deduction_amount?'공제':'최종액'} 사유 · ${row.stored.manual_reason}`,
+      row.afterFreezeDiff!=null&&`별도 정정 대상 · 차액 ${row.afterFreezeDiff>0?'+':''}${won(row.afterFreezeDiff)}`].filter(Boolean).join(' / '),
   ];
 }
 
@@ -84,6 +101,6 @@ export function shiftExportRow(row: {
     `${row.startTime?.slice(0, 5) ?? ''}~${row.endTime?.slice(0, 5) ?? ''}`,
     '', '', '', '', '', '',
     row.grossAmount, row.netAmount, DEDUCTION_STATUS_LABEL[row.deductionStatus] ?? row.deductionStatus, PAYROLL_STATUS_LABEL[row.status] ?? row.status,
-    row.dueDate ?? '', row.bankName ?? '', row.accountLast4 ?? '', row.paidDate, '저장된 지급 요청 · 지급상태 확인',
+    row.dueDate ?? '', row.bankName ?? '', row.accountLast4 ?? '', row.paidDate, '저장된 지급 요청 · 지급상태 확인', '', '',
   ];
 }

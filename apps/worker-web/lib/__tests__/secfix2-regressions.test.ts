@@ -40,7 +40,8 @@ vi.mock('@/lib/supabase', () => ({ adminClient, userClient: state.userClient }))
 vi.mock('../../../admin-web/lib/facility', () => ({ getCurrentFacilityId: async () => 'facility-1' }));
 vi.mock('../../../admin-web/lib/admin-auth', () => ({ getAdminContext: async () => state.context }));
 vi.mock('@/lib/admin-auth', () => ({ requireAdminContext: async () => state.context }));
-vi.mock('@/lib/db/gig-payouts', () => ({ summarizeWork: state.summarizeWork }));
+// 7차 합본: 조각 2d-G 부터 지급 기록이 DB 미리보기(dbGigPayPreview)를 summarizeWork 에 넘긴다 — 금액은 summarizeWork 모의값 그대로
+vi.mock('@/lib/db/gig-payouts', () => ({ summarizeWork: state.summarizeWork, dbGigPayPreview: () => ({}) }));
 vi.mock('@/lib/db/read-all-rows', () => ({ readAllRows: async () => ({ data: [], error: null }) }));
 vi.mock('@/lib/facility-mode', () => import('../../../admin-web/lib/facility-mode'));
 vi.mock('@/lib/withholding', () => import('../../../admin-web/lib/withholding'));

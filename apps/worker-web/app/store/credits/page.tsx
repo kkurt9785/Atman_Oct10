@@ -55,6 +55,8 @@ export default function EarningsPage() {
   // 목록의 주인(이 목록을 읽은 계정·근무자 id)과 읽기 순번 — 계정이 바뀌거나 다시 읽으면 순번이 올라가 늦게 온 이전 응답을 버린다(2판 01c)
   const [owner, setOwner] = useState<(PaymentListOwner & { read: WorkerRead }) | null>(null);
   const loadSeq = useRef(0);
+  const actionEpoch = useRef(0);
+  const busyRef = useRef<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   // 카드마다 '인정 시간 × 시급 (+가산)' — 금액만 있어 근무자가 검산할 수 없었다(2026-12-08 QA2). 못 읽어도 화면은 그대로
@@ -72,6 +74,8 @@ export default function EarningsPage() {
   // 목록·합계·계산 근거를 모두 비운다 — 계정이 바뀌면 이전 사람의 내역과 금액이 한 순간도 남지 않게
   const clearList = useCallback(() => {
     loadSeq.current += 1;
+    actionEpoch.current += 1;
+    busyRef.current = null;
     setOwner(null);
     setRows([]); setTotals(null); setBreakdown({}); setHasMore(false); setLoadingMore(false);
     setDisputeTarget(null); setDisputeReason(''); setConfirmedId(null); setActionError(''); setBusyId(null);
@@ -145,7 +149,7 @@ export default function EarningsPage() {
   useEffect(() => {
     const stop = watchWorkerAccount(supabase, clearList, load);
     void load();
-    return () => { stop(); loadSeq.current++; };
+    return () => { stop(); loadSeq.current++; actionEpoch.current++; };
   }, [clearList, load]);
 
   async function loadBreakdown(loaded: PaymentRow[], me: string, seq: number, read: WorkerRead) {
@@ -174,19 +178,25 @@ export default function EarningsPage() {
   }
 
   async function act(id: string, action: 'confirm' | 'dispute', reason: string | null = null) {
+    if (busyRef.current) return;
     if (action === 'dispute' && (!reason || reason.trim().length < 5)) return;
-    const seq = loadSeq.current;
+    const epoch = actionEpoch.current;
+    busyRef.current = id;
     setBusyId(id); setActionError('');
-    const { error: actionError } = await supabase.rpc('update_wage_payment_status', {
-      p_instruction_id: id, p_action: action, p_payment_reference: null, p_dispute_reason: reason,
-    });
-    if (seq !== loadSeq.current) return;
-    if (actionError) setActionError(actionError.message.replace(/^.*: /, ''));
-    else {
-      if(action==='confirm')setConfirmedId(id);
-      await load();
+    try {
+      const { error: actionError } = await supabase.rpc('update_wage_payment_status', {
+        p_instruction_id: id, p_action: action, p_payment_reference: null, p_dispute_reason: reason,
+      });
+      if (epoch !== actionEpoch.current) return;
+      if (actionError) setActionError(actionError.message.replace(/^.*: /, ''));
+      else {
+        if(action==='confirm')setConfirmedId(id);
+        await load();
+      }
+    } finally {
+      if (busyRef.current === id) busyRef.current = null;
+      if (epoch === actionEpoch.current) setBusyId((current) => (current === id ? null : current));
     }
-    setBusyId(null);
   }
 
   // 지급 예정 = 검토 전·승인·이체 준비. 지급 완료는 '사업장 지급 통보'(paid)와 '내 입금 확인'(worker_confirmed) 두 칸으로 나눈다(구조 S3).
@@ -223,11 +233,11 @@ export default function EarningsPage() {
         const shift = row.shifts; const state = STATUS[row.status] ?? STATUS.draft;
         const applicationId = attendanceApplicationId(row.shift_attendances);
         return <article key={row.id} className="bg-white rounded-2xl p-4 shadow-card">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[12px] text-sub mt-1">{shift?.shift_date ?? kstDate(row.created_at)} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${state.style}`}>{state.label}</span></div>
+          <div className="flex items-start justify-between gap-3"><div><p className="text-[15px] font-extrabold text-ink">{shift?.facilities?.name ?? '채용 사업장'}</p><p className="text-[12px] text-sub mt-1">{kstDate(shift?.shift_date ? `${shift.shift_date}T12:00:00+09:00` : row.created_at)} · {shift?.start_time?.slice(0,5)}–{shift?.end_time?.slice(0,5)}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${state.style}`}>{state.label}</span></div>
           <div className="mt-4 rounded-xl bg-bg p-3 space-y-2 text-[12px]">{breakdown[row.id] && <div className="flex justify-between gap-3"><span className="text-sub">계산</span><span className="text-right text-ink">인정 {Math.floor(breakdown[row.id].minutes / 60)}시간{breakdown[row.id].minutes % 60 ? ` ${breakdown[row.id].minutes % 60}분` : ''}{breakdown[row.id].rate ? ` × 시급 ${breakdown[row.id].rate!.toLocaleString('ko-KR')}원` : ''}{breakdown[row.id].extra > 0 ? ` + 가산 ${won(breakdown[row.id].extra)}` : ''}</span></div>}<div className="flex justify-between"><span className="text-sub">세전 금액</span><b>{won(row.gross_amount)}</b></div><div className="flex justify-between"><span className="text-sub">공제</span><b>{row.deduction_status === 'unconfirmed' ? '사업장 확인 예정' : '사업장 확인'}</b></div><div className="flex justify-between border-t border-line pt-2"><span className="font-bold">{row.status === 'paid' || row.status === 'worker_confirmed' ? '지급액' : '지급 예정액'}</span><b className="text-primary">{won(row.net_amount)}</b></div>{row.due_date && <div className="flex justify-between"><span className="text-sub">지급 예정일</span><b>{row.due_date}</b></div>}</div>
-          {row.status === 'paid' && <button disabled={busyId===row.id} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">입금 확인했어요</button>}
+          {row.status === 'paid' && <button disabled={busyId !== null} onClick={() => void act(row.id,'confirm')} className="mt-3 w-full h-11 rounded-xl bg-primary text-white text-[13px] font-extrabold disabled:opacity-50">입금 확인했어요</button>}
           {row.status==='worker_confirmed'&&confirmedId===row.id&&<p role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-3 text-center text-[13px] font-extrabold text-green-700">입금 확인을 마쳤어요.</p>}
-          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId===row.id} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
+          {['approved','exported','paid'].includes(row.status) && <button disabled={busyId !== null} onClick={() => { setDisputeTarget(row.id); setDisputeReason(''); }} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-sub disabled:opacity-50">금액·입금 문제 확인 요청</button>}
           {applicationId && <button type="button" onClick={() => router.push(`/chat/${applicationId}`)} className="mt-2 min-h-11 w-full py-2 text-[12px] font-bold text-primary">사업장 채팅 열기</button>}
           {row.dispute_reason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-[11px] text-red-600">요청 내용: {row.dispute_reason}</p>}
         </article>;

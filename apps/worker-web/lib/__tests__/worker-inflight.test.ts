@@ -62,8 +62,36 @@ function fixture(target: string, kind = 'gig') {
     return q;
   }
   function rpc(name: string) {
-    if (name === 'get_my_notifications') return reply(name, []);
-    return reply('totals', [{ status: 'paid', payment_count: user === 'A' ? 101 : 10, net_total: user === 'A' ? 12098765 : 1200000 }]);
+    const req = {
+      abortSignal: (signal: AbortSignal) => { signals.push(signal); return req; },
+      then(resolve: (result: unknown) => void, reject?: (err: unknown) => void) {
+        if (name === 'get_my_notifications') return reply(name, []).then(resolve, reject);
+        if (name === 'my_staff_month_pay') {
+          const currentUser = user;
+          return reply('my_staff_month_pay', [{
+            staff_id: 'staff-' + currentUser,
+            facility_name: 'site-' + currentUser,
+            state: 'draft',
+            approvable: true,
+            blockers: [],
+            gross: currentUser === 'A' ? 216000 : 144000,
+            minutes: currentUser === 'A' ? 960 : 480,
+            days: currentUser === 'A' ? 2 : 1,
+            segments: [{
+              pay_basis: 'hourly',
+              pay_rate: currentUser === 'A' ? 12000 : 18000,
+              first_date: '2026-12-10',
+              last_date: '2026-12-10',
+              minutes: currentUser === 'A' ? 960 : 480,
+              days: currentUser === 'A' ? 2 : 1,
+              amount: currentUser === 'A' ? 216000 : 144000,
+            }],
+          }]).then(resolve, reject);
+        }
+        return reply('totals', [{ status: 'paid', payment_count: user === 'A' ? 101 : 10, net_total: user === 'A' ? 12098765 : 1200000 }]).then(resolve, reject);
+      },
+    };
+    return req;
   }
   vi.doMock('@/lib/supabase', () => ({ supabase: { auth, from, rpc } }));
   function signInB(notify = true) {
@@ -121,7 +149,7 @@ afterEach(() => {
 it.each([
   ['earnings', 'session'], ['earnings', 'workers'], ['earnings', 'wage_payment_instructions'], ['earnings', 'totals'],
   ['home', 'workers'], ['home', 'wage_payment_instructions'], ['home', 'totals'],
-  ['estimate', 'workers'], ['estimate', 'facility_staff'], ['estimate', 'staff_attendances'],
+  ['estimate', 'session'], ['estimate', 'my_staff_month_pay'],
   ['gig', 'staff_attendances'], ['workplace', 'staff_attendances'],
   ['gig', 'workers'], ['gig', 'facility_staff'], ['workplace', 'workers'], ['workplace', 'facility_staff'],
 ])('%s에서 A의 %s 응답이 B보다 늦어도 B 본인만 보인다', async (page, target) => {

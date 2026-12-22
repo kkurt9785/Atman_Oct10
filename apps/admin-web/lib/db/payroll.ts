@@ -1,10 +1,9 @@
-import { adminClient } from '../supabase';
+import { requireAdminContext } from '../admin-auth';
+import { adminClient, userClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
-import { summarizeAttendancePeriod, type RecordedAttendance } from '../shared/gig-pay/calculation';
-import { roundPay } from '../shared/gig-pay/shift-pay';
-import { belowMinimumHourlyWage } from '../shared/gig-pay/minimum-wage';
+import { wageTodayKST } from '../../../../packages/gig-pay/minimum-wage';
 import { readAllRows } from './read-all-rows';
-import { loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
+import { loadWorkerBanks, resolveStaffBank, type StaffBankSource, type WorkerBankRow } from '../staff-bank';
 import { staffInPayrollMonth } from '../staff-start';
 
 export type WagePaymentRow = {
@@ -16,22 +15,44 @@ export type WagePaymentRow = {
 
 export type WagePaymentResult = { rows: WagePaymentRow[]; error: string | null };
 
+type PaySegment = {
+  pay_basis:'hourly'|'daily'|'monthly'; pay_rate:number;
+  first_work_date:string|null; last_work_date:string|null; minutes:number; days:number; amount:number|null;
+};
+type Blocker = {
+  code:'not_staff'|'no_contract'|'config_required'|'initial_unconfirmed'|'open_attendance'|'below_minimum'|'needs_final_gross';
+  detail:{count?:number;reason?:string};
+};
+type StoredPay = {
+  status:'approved'|'exported'|'paid'; gross_amount:number; net_amount:number; deduction_status:string;
+  paid_at:string|null; legacy:boolean; manual?:boolean; manual_reason:string|null;
+  worked_minutes?:number; worked_days?:number;
+  /** 근태 0일 월급 달을 결근 공제로 확정했을 때 공제액(자동 전액 − 확정액). 아니면 null·없음. */
+  deduction_amount?:number|null;
+};
+type MonthPay = {
+  state:'draft'|'frozen'; approvable:boolean; blockers:Blocker[]; calc_token:string;
+  gross:number|null; minutes:number; days:number; segments:PaySegment[]; lines:{kind:string;work_date?:string;break_exceeds?:boolean|null}[];
+  below_minimum:{work_date:string;pay_rate:number;minimum_reference:number;minutes:number;shortfall:number}[];
+  shortfall_total:number; unknown_year:boolean; excluded_count:number; outside_contract:{work_date:string}[];
+  stored:StoredPay|null; after_freeze_diff:{amount:number}|null;
+};
+type MonthEntry = {
+  staff_id:string; name:string; worker_kind:string; contract_start:string|null; contract_end:string|null;
+  pay:MonthPay;
+};
+
 export type StaffWagePaymentRow = {
   staffId:string; workerName:string; engagementType:string; periodMonth:string;
-  payBasis:string|null; payRate:number|null; workedMinutes:number; workedDays:number;
-  grossAmount:number; netAmount:number; status:string;
-  bankName:string|null;accountLast4:string|null;
-  /** 계좌 출처 — worker(근무자 앱) · facility(사업장 확인용 입력) · none. 계좌가 없어도 승인은 막지 않는다(11/12 계좌 검토) */
-  bankSource:StaffBankSource; workerLinked:boolean;
-  needsProration:boolean; prorationReason:string|null; accountReady:boolean;
-  /** 저장된 지급 행(검토·승인·이체·완료)이 있는지 — 없으면 화면에서 계산한 '검토 전' 예상치 */
-  saved:boolean;
-  /** 이 달에 퇴근까지 찍혔지만 상태가 완료가 아닌 기록 수(지각·승인 대기 등) — 급여에서 빠지는 이유를 보여 준다 */
-  excludedRecords:number;
-  /** 월급 직원인데 이 달 근태가 하나도 없음 — 기록 누락인지 결근인지 사업장이 확인해야 한다(2026-11-05 결정: 전액 유지 + 확인 필요) */
-  needsAttendanceCheck:boolean;
-  /** 시급 직원의 시급이 이 달(근무 연도) 최저시급보다 낮으면 그 최저시급, 아니면 null — 표시 전용, 금액·저장은 그대로(2026-12-20 QA A-01) */
+  workedMinutes:number; workedDays:number; grossAmount:number|null; netAmount:number|null; status:string;
+  bankName:string|null; accountLast4:string|null; bankSource:StaffBankSource; workerLinked:boolean;
+  accountReady:boolean; saved:boolean; excludedRecords:number; needsAttendanceCheck:boolean;
+  /** 근태 0일 월급 달(hospital_qa_1105 ⑫ 결정 4b): 승인 때 넣을 수 있는 결근 공제 최종액의 상한(=자동 전액). 아니면 null. */
+  deductionMax:number|null;
+  needsProration:boolean; canApprove:boolean; calcToken:string; segments:PaySegment[];
+  /** 기존 조회용 첫 미달 기준. 화면과 CSV에는 모든 날짜의 기준과 부족액을 표시한다. */
   minimumWageBelow:number|null;
+  warnings:string[]; stored:StoredPay|null; afterFreezeDiff:number|null; editRate:boolean;
 };
 
 function validMonth(value?:string){
@@ -39,19 +60,10 @@ function validMonth(value?:string){
   return value;
 }
 
-const FROZEN_STAFF_PAYMENT=['approved','exported','paid'];
-
-/** 직원 월 급여 대상 — 단기(gig) 근무자는 빼되, 그 달 이미 확정된 월 급여 행이 있으면 기록·이체 처리용으로 남긴다 */
-export function excludeGigFromStaffPayroll<T extends {id:string;worker_kind?:string|null}>(staff:T[],payments:Array<{staff_id:string;status:string}>):T[]{
-  const frozen=new Set(payments.filter(row=>FROZEN_STAFF_PAYMENT.includes(row.status)).map(row=>row.staff_id));
-  return staff.filter(row=>row.worker_kind!=='gig'||frozen.has(row.id));
-}
-
 export async function getStaffWagePayments(requestedMonth?:string):Promise<StaffWagePaymentRow[]>{
   return (await getStaffWageMonth(requestedMonth)).rows;
 }
 
-/** 그 달 직원 급여 행 + 입사일 없이 그 달 뒤에 등록해 목록에서 뺀 직원 수(화면 안내용) */
 // 이 달 근태가 마감됐나 — 급여 화면의 승인 버튼 문구('근태 마감하고 지급 승인')와 안내에 쓴다. 못 읽으면 마감 전으로 본다(승인할 때 서버가 다시 확인)
 export async function isAttendanceMonthClosed(month:string):Promise<boolean>{
   const facilityId=await getCurrentFacilityId();
@@ -61,89 +73,170 @@ export async function isAttendanceMonthClosed(month:string):Promise<boolean>{
   return data?.status==='closed';
 }
 
-export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:StaffWagePaymentRow[];hiddenBeforeStart:number}>{
-  const facilityId=await getCurrentFacilityId();
-  const sb=adminClient();
-  if(!sb||!facilityId)throw new Error('사업장 또는 서버 연결 정보를 확인하지 못했어요.');
-  const now=new Date(Date.now()+9*60*60*1000);
-  const selectedMonth=validMonth(requestedMonth)??now.toISOString().slice(0,7);
-  const periodMonth=`${selectedMonth}-01`;
-  const nextMonth=new Date(`${periodMonth}T00:00:00Z`);
-  nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
-  const endDate=new Date(nextMonth.getTime()-86_400_000).toISOString().slice(0,10);
-  // 50명 × 20일이면 한 달 근태가 1,000건을 넘는다 — 상한에서 멈추지 않고 id 커서로 끝까지 읽는다. 하나라도 실패하면 일부 금액을 보여 주지 않고 중단
-  let staff:any[], attendance:any[], payments:any[], excluded:any[];
-  try {
-    [{data:staff},{data:attendance},{data:payments},{data:excluded}]=await Promise.all([
-      // worker_kind 를 같이 읽는다 — 단기(gig) 근무자는 아래에서 직원 월 급여에서 뺀다(단기 근무 지급에서만 처리, 2026-12-20 A-04·승-01)
-      readAllRows(()=>sb.from('facility_staff').select('id,name,engagement_type,status,contract_start,contract_end,created_at,pay_basis,pay_rate,default_break_minutes,bank_name,account_last4,worker_id,worker_kind').eq('facility_id',facilityId)),
-      readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,work_date,check_in_at,check_out_at,break_minutes,status').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).eq('status','completed')),
-      readAllRows(()=>sb.from('staff_wage_payments').select('id,staff_id,pay_basis,pay_rate,worked_minutes,worked_days,gross_amount,net_amount,status').eq('facility_id',facilityId).eq('period_month',periodMonth)),
-      // 완료가 아닌 기록 — 퇴근까지 찍힌 것(지각·승인 대기)은 급여에 안 들어가므로 건수를 안내하고,
-      // 출근만 찍힌 것(지금 근무 중·퇴근 누락)은 '근태 기록 없음' 판정에서 기록이 있는 것으로 센다(2026-12-08 QA1)
-      readAllRows(()=>sb.from('staff_attendances').select('id,staff_id,check_in_at,check_out_at').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate).neq('status','completed')),
-    ]);
-  } catch {
-    throw new Error('급여 자료 전체를 확인하지 못했어요. 일부 금액으로 처리하지 않도록 계산을 중단했어요.');
+function checkPay(pay:MonthPay) {
+  const amount=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+  const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
+  const frozen=pay?.state==='frozen';
+  if(!pay || (!frozen&&pay.state!=='draft') || typeof pay.approvable!=='boolean'
+    || !Array.isArray(pay.blockers) || !Array.isArray(pay.lines) || !Array.isArray(pay.segments)
+    || !Array.isArray(pay.below_minimum) || !Array.isArray(pay.outside_contract)
+    || !amount(pay.minutes) || !amount(pay.days) || !amount(pay.excluded_count) || !amount(pay.shortfall_total)
+    || typeof pay.unknown_year!=='boolean' || (pay.gross!==null&&!amount(pay.gross))
+    || typeof pay.calc_token!=='string' || !pay.calc_token
+    || (frozen ? !pay.stored || !['approved','exported','paid'].includes(pay.stored.status)
+      || !amount(pay.stored.net_amount) || !amount(pay.stored.gross_amount) || pay.gross!==pay.stored.gross_amount
+      || (pay.stored.worked_minutes!==undefined&&(!amount(pay.stored.worked_minutes)||pay.minutes!==pay.stored.worked_minutes))
+      || (pay.stored.worked_days!==undefined&&(!amount(pay.stored.worked_days)||pay.days!==pay.stored.worked_days))
+      : pay.stored!==null || pay.approvable!==(pay.blockers.length===0) || (pay.approvable&&pay.gross===null))
+    || (pay.blockers.some(b=>b.code==='needs_final_gross')&&pay.gross!==null)
+    || (pay.after_freeze_diff!==null&&!Number.isSafeInteger(pay.after_freeze_diff?.amount))
+    || pay.blockers.some(b=>b.code==='below_minimum')!==(pay.below_minimum.length>0)
+    || pay.lines.some(l=>!l||typeof l!=='object'||typeof l.kind!=='string'||(l.break_exceeds!==undefined&&l.break_exceeds!==null&&typeof l.break_exceeds!=='boolean'))
+    || pay.segments.some(s=>!s||!['hourly','daily','monthly'].includes(s.pay_basis)||!positive(s.pay_rate)
+      || !amount(s.minutes)||!amount(s.days)||(s.amount!==null&&!amount(s.amount)))
+    || pay.below_minimum.some(b=>!b.work_date||!positive(b.minimum_reference)||!amount(b.minutes)||!amount(b.shortfall)||!positive(b.pay_rate))) {
+    throw new Error('급여 계산 결과를 확인하지 못했어요. 다시 불러와 주세요.');
   }
-  // 단기(gig) 근무자는 근무별 단가로 '단기 근무 지급'에서만 정산한다 — 직원 월 급여에 넣으면 같은 근태가 기본 단가로 한 번 더 잡혀
-  // 두 지급 화면에 다른 금액으로 뜨고 승인 양식까지 나온다(2026-12-20 A-04). 이미 확정된(승인·이체·완료) 월 급여 행만 기록으로 남긴다
-  staff=excludeGigFromStaffPayroll(staff??[],payments??[]);
-  const keptStaff=new Set(staff.map((row:any)=>row.id));
-  attendance=(attendance??[]).filter((row:any)=>keptStaff.has(row.staff_id));
-  excluded=(excluded??[]).filter((row:any)=>keptStaff.has(row.staff_id));
-  // 커서가 id 순이라 이름순은 여기서 맞춘다(기존 화면 순서 유지)
-  const workerBanks=await loadWorkerBanks(sb,staff.map((row:any)=>row.worker_id));
-  staff.sort((a,b)=>String(a.name??'').localeCompare(String(b.name??''),'ko'));
-  const attendanceMap=new Map<string,RecordedAttendance[]>();
-  for(const row of (attendance??[]) as Array<RecordedAttendance & {staff_id:string}>) {
-    if(!row.check_in_at||!row.check_out_at||!Number.isFinite(Date.parse(row.check_in_at))||!Number.isFinite(Date.parse(row.check_out_at))||Date.parse(row.check_out_at)<Date.parse(row.check_in_at)) {
-      throw new Error('완료 근태의 출퇴근 시간을 먼저 확인해 주세요.');
+  const segMinutes=pay.segments.reduce((sum,s)=>sum+s.minutes,0);
+  const segDays=pay.segments.reduce((sum,s)=>sum+s.days,0);
+  if(!frozen){
+    if(segMinutes!==pay.minutes||segDays!==pay.days){
+      throw new Error('급여 구간과 근무 시간·일수가 일치하지 않아요. 다시 불러와 주세요.');
     }
-    const records=attendanceMap.get(row.staff_id)??[];
-    records.push(row);attendanceMap.set(row.staff_id,records);
+    if(pay.gross!==null){
+      if(pay.segments.some(s=>s.amount===null)||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)!==pay.gross){
+        throw new Error('급여 구간 합계와 총액이 일치하지 않아요. 다시 불러와 주세요.');
+      }
+    }else if(!pay.blockers.length||pay.segments.some(s=>s.amount!==null)){
+      throw new Error('급여 계산 결과를 확인하지 못했어요. 다시 불러와 주세요.');
+    }
+  }else if(pay.stored?.legacy){
+    if(pay.segments.length>0)throw new Error('기존 확정 기록 형식을 확인하지 못했어요. 다시 불러와 주세요.');
+  }else{
+    const manual=pay.stored?.manual===true||Boolean(pay.stored?.manual_reason);
+    if(manual){
+      if(pay.segments.some(s=>s.amount!==null)||segMinutes!==pay.minutes||segDays!==pay.days){
+        throw new Error('수동 확정 급여 상세를 확인하지 못했어요. 다시 불러와 주세요.');
+      }
+    }else if(pay.segments.some(s=>s.amount===null)
+      ||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)!==pay.gross
+      ||segMinutes!==pay.minutes||segDays!==pay.days){
+      throw new Error('확정 급여 구간 합계와 총액이 일치하지 않아요. 다시 불러와 주세요.');
+    }
   }
-  const paymentMap=new Map((payments??[]).map((row:any)=>[row.staff_id,row]));
-  // 사업장이 이 달 근태를 아예 안 쓰면 행마다 '확인 필요'를 달지 않는다(화면 상단 한 줄 안내)
-  const facilityUsesAttendance=(attendance??[]).length>0;
-  const excludedMap=new Map<string,number>();
-  const openMap=new Map<string,number>();
-  for(const row of (excluded??[]) as Array<{staff_id:string;check_in_at:string|null;check_out_at:string|null}>) {
-    if(row.check_out_at) excludedMap.set(row.staff_id,(excludedMap.get(row.staff_id)??0)+1);
-    else if(row.check_in_at) openMap.set(row.staff_id,(openMap.get(row.staff_id)??0)+1);
-  }
-  // 이번 달(집계 중)은 아직 근무일이 남아 '기록 없음 · 결근이면 공제'를 판정하지 않는다 — 지금 근무 중인 월급 직원에게 떴다(2026-12-08 QA1)
-  const monthClosed=selectedMonth<now.toISOString().slice(0,7);
-  // 입사일이 빈 직원은 등록일을 시작일로 본다 — 등록 전 달에 월급 전액으로 잡히지 않게(2026-12-04 #3). 그 달 근태 기록이 하나라도 있으면 넣는다
-  const recordedStaff=new Set<string>([...((attendance??[]) as any[]),...((excluded??[]) as any[])].map(row=>row.staff_id));
-  let hiddenBeforeStart=0;
-  const rows=((staff??[]) as any[]).filter(row=>{
-    if(paymentMap.has(row.id)||staffInPayrollMonth(row,periodMonth,endDate,recordedStaff.has(row.id)))return true;
-    if(!row.contract_start&&(!row.contract_end||row.contract_end>=periodMonth))hiddenBeforeStart+=1;
-    return false;
-  }).map(row=>{
-    const work=summarizeAttendancePeriod(attendanceMap.get(row.id)??[],periodMonth,endDate);
-    const saved:any=paymentMap.get(row.id);
-    const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},row.worker_id?workerBanks.get(row.worker_id):null);
-    const rate=Number(row.pay_rate)||null;
-    const calculated=!rate?0:row.pay_basis==='monthly'?rate:row.pay_basis==='daily'?work.days*rate:roundPay(work.minutes,rate);
-    const frozen=saved&&FROZEN_STAFF_PAYMENT.includes(saved.status);
-    const startsMidMonth=Boolean(row.contract_start&&row.contract_start>periodMonth&&row.contract_start<=endDate);
-    const endsMidMonth=Boolean(row.contract_end&&row.contract_end>=periodMonth&&row.contract_end<endDate);
-    const needsProration=row.pay_basis==='monthly'&&(startsMidMonth||endsMidMonth);
-    const needsAttendanceCheck=!frozen&&monthClosed&&row.pay_basis==='monthly'&&Boolean(rate)&&facilityUsesAttendance&&work.days===0&&(excludedMap.get(row.id)??0)===0&&(openMap.get(row.id)??0)===0;
-    const shownBasis=frozen?saved.pay_basis:row.pay_basis;
-    const shownRate=frozen?saved.pay_rate:rate;
-    const minimumWageBelow=shownBasis==='hourly'?belowMinimumHourlyWage(shownRate==null?null:Number(shownRate),periodMonth,endDate):null;
-    const prorationReason=startsMidMonth&&endsMidMonth?'입·퇴사일이 모두 급여기간 안에 있어요':startsMidMonth?'급여기간 중 계약이 시작됐어요':endsMidMonth?'급여기간 중 계약이 종료됐어요':null;
-    return {staffId:row.id,workerName:row.name,engagementType:row.engagement_type,periodMonth,
-      payBasis:frozen?saved.pay_basis:row.pay_basis,payRate:frozen?saved.pay_rate:rate,workedMinutes:frozen?saved.worked_minutes:work.minutes,
-      workedDays:frozen?saved.worked_days:work.days,grossAmount:frozen?saved.gross_amount:calculated,
-      netAmount:frozen?saved.net_amount:calculated,status:frozen?saved.status:!rate?'config_required':saved?.status??(selectedMonth===now.toISOString().slice(0,7)?'collecting':'draft'),
-      bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerLinked:Boolean(row.worker_id),
-      needsProration,prorationReason,accountReady:bank.source!=='none',
-      saved:Boolean(saved),excludedRecords:excludedMap.get(row.id)??0,needsAttendanceCheck,minimumWageBelow};
+}
+
+function payWarnings(pay:MonthPay) {
+  const messages=pay.blockers.map(({code,detail})=>{
+    switch(code){
+      case 'config_required': return '급여 기준을 먼저 설정해 주세요.';
+      case 'initial_unconfirmed': return '첫 단가를 지난 근무에도 적용할지 확인해 주세요.';
+      case 'open_attendance': return `퇴근 누락·승인 대기 등 근태 ${detail.count}건을 먼저 확인해 주세요.`;
+      case 'not_staff': return '단기 근무 지급에서 정산해 주세요.';
+      case 'no_contract': return '이 달은 계약 기간 밖이에요.';
+      case 'needs_final_gross': {
+        const why=detail.reason==='mixed_basis'?'계산 방식이 바뀌었어요.':detail.reason==='rate_changed'?'월급이 바뀌었어요.':'한 달 중 일부만 계약 기간이에요.';
+        return `${why} 최종 세전액과 사유를 입력해 주세요.`;
+      }
+      case 'below_minimum': return `최저시급 미달 ${pay.below_minimum.length}건 · 총 ${pay.shortfall_total.toLocaleString('ko-KR')}원 부족. 해당 기간의 시급을 정정한 뒤 승인해 주세요.`;
+      default: return '승인 조건을 확인할 수 없어요. 다시 불러와 주세요.';
+    }
   });
+  for(const b of pay.below_minimum){
+    messages.push(`${b.work_date} · 시급 ${b.pay_rate.toLocaleString('ko-KR')}원 / 기준 ${b.minimum_reference.toLocaleString('ko-KR')}원 · ${b.minutes}분 · 부족 ${b.shortfall.toLocaleString('ko-KR')}원`);
+  }
+  const exceedLines=pay.lines.filter(line=>line.break_exceeds===true);
+  if(exceedLines.length){
+    const dates=exceedLines.map(line=>line.work_date).filter((d):d is string=>Boolean(d));
+    messages.push(`휴게 시간이 근무 시간보다 긴 기록 ${exceedLines.length}건${dates.length?`(${dates.join(', ')})`:''}을 확인해 주세요.`);
+  }
+  if(pay.unknown_year)messages.push('최저시급이 등록되지 않은 해의 근무는 판정을 보류했어요.');
+  if(pay.outside_contract.length)messages.push(`계약 기간 밖 근무 · ${pay.outside_contract.map(item=>item.work_date).join(', ')}`);
+  return messages;
+}
+
+export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:StaffWagePaymentRow[];hiddenBeforeStart:number}>{
+  const context=await requireAdminContext(['owner','operator','super']);
+  if(!context.canViewPayroll)throw new Error('급여 열람 권한이 없어요.');
+  const {facilityId,accessToken}=context;
+  const user=userClient(accessToken);
+  const sb=adminClient();
+  if(!user||!sb||!facilityId)throw new Error('사업장 또는 서버 연결 정보를 확인하지 못했어요.');
+  const currentMonth=wageTodayKST().slice(0,7);
+  const selectedMonth=validMonth(requestedMonth)??currentMonth;
+  const periodMonth=`${selectedMonth}-01`;
+  // 직원별 금액·승인 조건은 한 스냅숏이다. 응답 일부가 없으면 화면과 CSV 모두 중단한다.
+  const {data,error}=await user.rpc('staff_month_pay_list',{p_facility_id:facilityId,p_month:periodMonth});
+  const invalid='직원 급여 자료 전체를 확인하지 못했어요. 다시 불러와 주세요.';
+  if(error||data?.facility_id!==facilityId||data.month!==periodMonth||!Array.isArray(data.rows)||data.count!==data.rows.length)throw new Error(invalid);
+  const entries:MonthEntry[]=data.rows;
+  const ids=new Set<string>();
+  for(const entry of entries){
+    if(!entry.staff_id||ids.has(entry.staff_id)||(entry.worker_kind!=='staff'&&entry.pay.state!=='frozen'))throw new Error(invalid);
+    ids.add(entry.staff_id);
+    checkPay(entry.pay);
+  }
+  if(!entries.length)return {rows:[],hiddenBeforeStart:0};
+
+  // 보조 조회는 계좌·고용 형태와 등록 전 달 안내, '완료 전 기록' 건수 표시에만 쓴다. 단가·지급액은 읽지 않는다.
+  const {data:staff}=await readAllRows(()=>sb.from('facility_staff')
+    .select('id,engagement_type,created_at,worker_id,bank_name,account_last4').eq('facility_id',facilityId));
+  const profiles=new Map(staff.filter(s=>ids.has(s.id)).map(s=>[s.id,s]));
+  if(profiles.size!==ids.size)throw new Error(invalid);
+  const workerIds=[...new Set<string>([...profiles.values()].map(s=>s.worker_id).filter(Boolean))];
+  const banks=new Map<string,WorkerBankRow>();
+  for(let offset=0;offset<workerIds.length;offset+=100){
+    for(const [id,bank] of await loadWorkerBanks(sb,workerIds.slice(offset,offset+100)))banks.set(id,bank);
+  }
+  const last=new Date(periodMonth+'T00:00:00Z');
+  last.setUTCMonth(last.getUTCMonth()+1,0);
+  const endDate=last.toISOString().slice(0,10);
+  const usesAttendance=entries.some(e=>e.worker_kind==='staff'&&e.pay.days>0);
+  // '완료 전 기록'은 6차처럼 퇴근 시각까지 찍혔지만 완료가 아닌 근태(지각+퇴근, 시각 넣은 결근 등)만 센다(7차 v3.1).
+  // 출퇴근 시각이 없는 결근·휴가·예정은 세지 않는다. 퇴근 전 근태는 DB 가 open_attendance 로 막고 따로 안내한다.
+  // 표시와 '근태 기록 없음·공제 칸' 판정에만 쓴다 — 금액·승인 조건은 위 RPC 스냅숏 그대로.
+  const {data:notCompleted}=await readAllRows(()=>sb.from('staff_attendances')
+    .select('id,staff_id,check_out_at').eq('facility_id',facilityId).gte('work_date',periodMonth).lte('work_date',endDate)
+    .neq('status','completed'));
+  const excludedMap=new Map<string,number>();
+  for(const row of notCompleted as Array<{staff_id:string;check_out_at:string|null}>){
+    if(row.check_out_at)excludedMap.set(row.staff_id,(excludedMap.get(row.staff_id)??0)+1);
+  }
+  let hiddenBeforeStart=0;
+  const rows:StaffWagePaymentRow[]=[];
+  for(const entry of entries){
+    const {staff_id:id,pay}=entry;
+    const profile=profiles.get(id)!;
+    const {stored}=pay;
+    if(!stored&&!entry.contract_start&&!staffInPayrollMonth({...entry,created_at:profile.created_at},periodMonth,endDate,pay.lines.length>0)){
+      hiddenBeforeStart++;
+      continue;
+    }
+    const bank=resolveStaffBank({workerId:profile.worker_id,bankName:profile.bank_name,accountLast4:profile.account_last4},banks.get(profile.worker_id));
+    const config=pay.blockers.some(b=>b.code==='config_required');
+    const manual=pay.blockers.some(b=>b.code==='needs_final_gross');
+    const canApprove=!stored&&((pay.approvable&&(pay.gross??0)>0)||(manual&&pay.blockers.length===1));
+    // 완료 근무 0일 월급 달. 출퇴근 시각이 없는 결근·휴가(lines kind 'excluded')는 근무일이 아니라 막지 않는다(6차와 같음, 7차 v3).
+    // 퇴근 누락·승인 대기(open_attendance)는 DB 승인이 막으므로 여기서도 뺀다.
+    // 퇴근 시각까지 찍힌 완료 전 근태가 있으면 '근태 기록 없음'이 아니다 — 6차처럼 '완료 전 기록'(근태 확인 필요) 안내만 두고
+    // 공제 칸은 열지 않는다(7차 v3.1). DB 승인 함수는 이 경우 공제를 받지만 화면이 더 보수적이다.
+    const timedExcludedCount=excludedMap.get(id)??0;
+    const needsAttendanceCheck=!stored&&usesAttendance&&selectedMonth<currentMonth&&pay.days===0&&timedExcludedCount===0
+      &&!pay.blockers.some(b=>b.code==='open_attendance')&&pay.segments.some(s=>s.pay_basis==='monthly');
+    // DB 승인 함수와 같은 조건: 자동 전액 달 · 근무 0일 · 구간이 모두 월급
+    const zeroDayMonthly=!manual&&pay.gross!==null&&pay.gross>0&&pay.days===0&&pay.segments.length>0&&pay.segments.every(s=>s.pay_basis==='monthly');
+    rows.push({
+      staffId:id,workerName:entry.name,engagementType:profile.engagement_type,periodMonth,
+      workedMinutes:pay.minutes,workedDays:pay.days,grossAmount:pay.gross,netAmount:stored?.net_amount??null,
+      status:stored?.status??(config?'config_required':selectedMonth===currentMonth?'collecting':'draft'),
+      bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerLinked:Boolean(profile.worker_id),
+      accountReady:bank.source!=='none',saved:Boolean(stored),excludedRecords:timedExcludedCount,
+      needsAttendanceCheck,deductionMax:needsAttendanceCheck&&canApprove&&zeroDayMonthly?pay.gross:null,
+      needsProration:manual,canApprove,calcToken:pay.calc_token,segments:pay.segments,warnings:payWarnings(pay),
+      minimumWageBelow:pay.below_minimum[0]?.minimum_reference??null,
+      stored,afterFreezeDiff:pay.after_freeze_diff?.amount??null,editRate:entry.worker_kind==='staff'&&!stored,
+    });
+  }
   return {rows,hiddenBeforeStart};
 }
 
@@ -161,7 +254,7 @@ export async function getUnifiedWorkforceSummary(){
   ]);
   return {
     totalMinutes:managed.reduce((sum,row)=>sum+row.workedMinutes,0)+(shiftWages??[]).reduce((sum:number,row:any)=>sum+Number(row.worked_minutes??0),0),
-    estimatedPay:managed.reduce((sum,row)=>sum+row.grossAmount,0)+(shiftWages??[]).reduce((sum:number,row:any)=>sum+Number(row.gross??0),0),
+    estimatedPay:managed.some(row=>row.grossAmount===null)?null:managed.reduce((sum,row)=>sum+row.grossAmount!,0)+(shiftWages??[]).reduce((sum:number,row:any)=>sum+Number(row.gross??0),0),
     workingNow:(managedWorking??0)+(shiftWorking??0),
   };
 }

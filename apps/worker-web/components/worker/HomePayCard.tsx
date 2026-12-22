@@ -30,6 +30,8 @@ export function HomePayCard() {
   const [error, setError] = useState('');
 
   const sequence = useRef(0);
+  const accountEpoch = useRef(0);
+  const busyRef = useRef<string | null>(null);
   const load = useCallback(async () => {
     const seq = ++sequence.current;
     try {
@@ -59,21 +61,28 @@ export function HomePayCard() {
   useEffect(() => {
     const stop = watchWorkerAccount(supabase, () => {
       sequence.current++;
+      accountEpoch.current++;
+      busyRef.current = null;
       setTotals(null); setRows([]); setConfirmed(false); setBusyId(null); setError('');
     }, load);
     void load();
-    return () => { stop(); sequence.current++; };
+    return () => { stop(); sequence.current++; accountEpoch.current++; };
   }, [load]);
 
   async function confirm(id: string) {
-    if (busyId) return;
-    const seq = sequence.current;
+    if (busyRef.current) return;
+    const epoch = accountEpoch.current;
+    busyRef.current = id;
     setBusyId(id); setError(''); setConfirmed(false);
-    const { error: actionError } = await supabase.rpc('update_wage_payment_status', { p_instruction_id: id, p_action: 'confirm', p_payment_reference: null, p_dispute_reason: null });
-    if (seq !== sequence.current) return;
-    if (actionError) setError(actionError.message.replace(/^.*: /, ''));
-    else { setConfirmed(true); setRows((current) => current.filter((row) => row.id !== id)); await load(); }
-    setBusyId(null);
+    try {
+      const { error: actionError } = await supabase.rpc('update_wage_payment_status', { p_instruction_id: id, p_action: 'confirm', p_payment_reference: null, p_dispute_reason: null });
+      if (epoch !== accountEpoch.current) return;
+      if (actionError) setError(actionError.message.replace(/^.*: /, ''));
+      else { setConfirmed(true); setRows((current) => current.filter((row) => row.id !== id)); await load(); }
+    } finally {
+      if (busyRef.current === id) busyRef.current = null;
+      if (epoch === accountEpoch.current) setBusyId((current) => (current === id ? null : current));
+    }
   }
 
   const upcomingCount = totals?.upcomingCount ?? 0;

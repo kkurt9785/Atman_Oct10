@@ -1,6 +1,14 @@
-export const MIN_HOURLY_WAGE_2026 = 10320;
-import { shiftHourlyWageError, wageTodayKST } from './shared/gig-pay/minimum-wage';
-export { hourlyWageError, shiftHourlyWageError, lastWorkDate, minimumHourlyWage, staffPayPeriod, wageTodayKST } from './shared/gig-pay/minimum-wage';
+// 최저시급은 해마다 다르다 — 2026 고정 상수 없이 근무 날짜로 minimumHourlyWage 를 부른다(돈 P0 조각 2).
+import { shiftHourlyWageError, wageTodayKST } from '../../../packages/gig-pay/minimum-wage';
+export { hourlyWageError, shiftHourlyWageError, staffHourlyWageError, lastWorkDate, minimumHourlyWage, minimumWageOpenContractEnd, staffPayPeriod, staffWageCheckPeriod, wageTodayKST } from '../../../packages/gig-pay/minimum-wage';
+
+// DB 저장 검사(guard_year_aware_minimum_wage · minimum_hourly_wage_for_period)가 거절한 최저시급 안내는 그대로 보여 준다.
+// 옛 화면·다른 탭에서 보낸 값이 DB 에서 막히면 '저장하지 못했어요' 대신 '선택한 근무 기간의 시급은 10,700원 이상이어야 해요.'가 나온다.
+const MINIMUM_WAGE_DB_MESSAGE = /원 이상이어야 해요|최저시급 기준이 등록되지 않아 저장할 수 없어요|^근무 기간을 확인해 주세요/;
+export function minimumWageSaveError(error: { code?: string | null; message?: string | null } | null | undefined): string | null {
+  if (!error || error.code !== 'P0001' || !error.message) return null;
+  return MINIMUM_WAGE_DB_MESSAGE.test(error.message) ? error.message : null;
+}
 
 import { calcBreakMinutes, calcShiftMinutes, roundPay } from './shared/gig-pay/shift-pay';
 export { calcBreakMinutes, calcShiftMinutes, roundPay };

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { requireAdminContext } from '@/lib/admin-auth';
 import { adminClient, userClient } from '@/lib/supabase';
-import { summarizeWork } from '@/lib/db/gig-payouts';
+import { dbGigPayPreview, summarizeWork } from '@/lib/db/gig-payouts';
 import { readAllRows } from '@/lib/db/read-all-rows';
 import { isGigStaff } from '@/lib/facility-mode';
 import { withholding } from '@/lib/withholding';
@@ -119,7 +119,10 @@ async function recordGigPayout(sb: Db, context: AdminContext, staffId: string, e
   const readable = banks.get(staffId);
   if (!readable || readable.needsCheck || !readable.accountNumber) throw new Error('계좌 확인이 필요해요. 전체 계좌번호를 확인하기 전에는 이 근무자 지급을 기록할 수 없어요.');
   const since = '2020-01-01';
-  const work = await summarizeWork(sb, context.facilityId, staffId, since, until, { payouts: payouts as PayoutCoverage[] });
+  // 금액은 DB 미리보기(지급 기록 트리거와 같은 계산)로 다시 받는다 — 관리자 JWT 로 불러 DB 가 권한을 확인한다.
+  const scoped = userClient(context.accessToken);
+  if (!scoped) throw new Error('관리자 로그인을 다시 확인해 주세요.');
+  const work = await summarizeWork(sb, context.facilityId, staffId, since, until, { payouts: payouts as PayoutCoverage[], preview: dbGigPayPreview(scoped, context.facilityId) });
   const amount = work.amount;
   if (work.days === 0) throw new Error(until < today ? `${until}까지 지급할 근무가 없어요.` : '마지막 지급 이후 완료된 근무가 없어요.');
   if (work.unresolvedWork.length > 0 || !work.items.length) throw new Error('급여 기준 확인이 필요한 근무가 있어요. 지급 관리에서 확인한 뒤 다시 기록해 주세요.');

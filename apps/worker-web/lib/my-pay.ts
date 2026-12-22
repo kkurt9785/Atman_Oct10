@@ -87,11 +87,18 @@ const MAX_PAGES = 200;
  * 중간에 하나라도 실패하면 throw — 일부만 더한 금액을 보여 주지 않는다.
  */
 export async function loadMyPayTotals(client: SupabaseClient, workerId: string, today = dateKST(), scope?: WorkerRead): Promise<MyPayTotals> {
-  const read = scope ?? await workerAccount(client).begin();
-  if (!read?.user || (!scope && await getMyWorkerId(client, read.user.id, read) !== workerId)) {
+  const hasAuth = Boolean((client as { auth?: unknown } | null)?.auth);
+  const read = scope ?? (hasAuth ? await workerAccount(client).begin() : null);
+  if (scope || hasAuth) {
+    if (!read?.user || (!scope && await getMyWorkerId(client, read.user.id, read) !== workerId)) {
+      throw new Error('Worker account mismatch');
+    }
+  } else if (!workerId) {
     throw new Error('Worker account mismatch');
   }
-  const { data, error } = await workerQuery(read, client.rpc('get_my_wage_payment_status_totals', { p_today: today }));
+  const run = <T,>(query: PromiseLike<T> & { abortSignal?: (signal: AbortSignal) => unknown }) =>
+    read ? workerQuery(read, query) : Promise.resolve(query);
+  const { data, error } = await run(client.rpc('get_my_wage_payment_status_totals', { p_today: today }));
   if (!error && Array.isArray(data)) {
     return summarizeStatusTotals((data as Array<{ status: string; payment_count: number | string; net_total: number | string | null; overdue_due: string | null; next_due: string | null }>).map((row) => ({
       status: row.status,
@@ -106,13 +113,15 @@ export async function loadMyPayTotals(client: SupabaseClient, workerId: string, 
   for (let page = 0; page < MAX_PAGES; page += 1) {
     let query = client.from('wage_payment_instructions').select('id,status,net_amount,due_date').eq('worker_id', workerId);
     if (after) query = query.gt('id', after);
-    const { data: chunk, error: chunkError } = await workerQuery(read, query.order('id', { ascending: true }).limit(PAGE));
+    const { data: chunk, error: chunkError } = await run(query.order('id', { ascending: true }).limit(PAGE));
     if (chunkError) throw chunkError;
     const list = (chunk ?? []) as PaymentRow[];
     // 서버 한도가 PAGE 보다 작아도 빠뜨리지 않게 빈 쪽이 나올 때까지 읽는다
     if (!list.length) return summarizeStatusTotals(statusTotalsFromRows(rows, today));
+    const lastId = list[list.length - 1].id;
+    if (after && lastId <= after) throw new Error('wage payment totals: non-monotonic page');
     rows.push(...list);
-    after = list[list.length - 1].id;
+    after = lastId;
   }
   throw new Error('wage payment totals: too many pages');
 }

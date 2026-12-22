@@ -1,7 +1,7 @@
 'use server';
 
 import { assertNotDemoFacility } from '../demo-guard';
-import { hourlyWageError, staffPayPeriod } from '../pay';
+import { minimumWageSaveError, staffHourlyWageError } from '../pay';
 import { isGigStaff, isGigworkerFacility } from '../facility-mode';
 import { revalidatePath } from 'next/cache';
 import { requireAdminContext } from '../admin-auth';
@@ -115,8 +115,9 @@ export async function addClinicStaffAction(form: FormData) {
   if ((hasPay || bankName || accountLast4) && !context.canViewPayroll) throw new Error('급여 관리 권한이 없어요.');
   if (hasPay && (!['monthly','hourly','daily'].includes(payBasis) || !Number.isInteger(payRate) || payRate <= 0)) throw new Error('급여 계산 방식과 금액을 확인해 주세요.');
   if (payBasis === 'hourly') {
-    const period = staffPayPeriod(contractStart, contractEnd);
-    const wageError = hourlyWageError(payRate, period.start, period.end);
+    // DB 저장 검사(guard_year_aware_minimum_wage)와 같은 기간·문구: 종료일이 없으면 표의 마지막 해(2027)까지 본다(7차 v3.1).
+    // 옛 staffPayPeriod(오늘 하루)로는 10,320~10,699원이 앱을 지나 DB 에서 막혔다.
+    const wageError = staffHourlyWageError(payRate, contractStart, contractEnd);
     if (wageError) throw new Error(wageError);
   }
   if(accountLast4&&!/^\d{4}$/.test(accountLast4))throw new Error('계좌 끝 4자리를 확인해 주세요.');
@@ -148,7 +149,8 @@ export async function addClinicStaffAction(form: FormData) {
     ...(weekdayHours ? { weekday_hours: weekdayHours } : {}),
     created_by: context.user.id,
   }).select('id').single();
-  if (error) throw new Error(error.code === 'P0001' && String(error.message).includes('관리 인원') ? String(error.message) : '직원을 등록하지 못했어요.'); // 정원 트리거(20261222232000)
+  // 정원 트리거(20261222232000)와 최저시급 저장 검사의 안내는 그대로 보여 준다(7차 v3.1)
+  if (error) throw new Error(error.code === 'P0001' && String(error.message).includes('관리 인원') ? String(error.message) : minimumWageSaveError(error) ?? '직원을 등록하지 못했어요.');
   // 전화번호가 기존 가입자와 같아도 자동 연결하지 않는다. 일회용 링크를 연 본인이 직접 수락해야 한다.
   const { data:invite,error: inviteError } = await sb.from('facility_staff_invites').insert({
     facility_id: context.facilityId, staff_id: created.id,
@@ -459,36 +461,82 @@ export async function unlinkStaffWorkerAction(form:FormData){
   return {staffId,inviteToken:String(token)};
 }
 
-export async function setStaffPayAction(form:FormData){
+// 단기(gig) 근무자의 급여 기준. 직원(staff)이 아니라 이력(staff_pay_rates)을 쓰지 않고 facility_staff 한 칸 그대로다(6차와 같음).
+// - 단기 지급 보드: 미설정 계약의 최초 입력만(시급·일급).
+// - 직원 화면 카드(gig_rate=staff_card, 7차 v3): 6차처럼 넣기·바꾸기(시급·월급·일급). 양식의 판 번호(pay_version)가 같을 때만 저장한다.
+// 근태가 기록된 계약의 단가 변경은 DB(protect_worked_gig_contract_rate)가, 최저시급은 DB(guard_year_aware_minimum_wage)가 막고 그 문구를 그대로 보인다.
+async function setGigRate(form:FormData){
   const context=await requireAdminContext(['owner','operator','super']);
   if(!context.canViewPayroll)throw new Error('급여 관리 권한이 없어요.');
   const sb=adminClient();
   if(!sb)throw new Error('서버 설정을 확인해 주세요.');
-  const staffId=text(form,'staff_id');
-  const payBasis=text(form,'pay_basis');
-  const payRate=Number(text(form,'pay_rate'));
-  if(!['monthly','hourly','daily'].includes(payBasis)||!Number.isInteger(payRate)||payRate<=0)throw new Error('급여 계산 방식과 금액을 확인해 주세요.');
-  const {data:staff}=await sb.from('facility_staff').select('worker_id,bank_name,account_last4,contract_start,contract_end')
-    .eq('id',staffId).eq('facility_id',context.facilityId).neq('status','ended').maybeSingle();
-  if(!staff)throw new Error('급여 기준을 설정할 직원을 찾지 못했어요.');
-  if (payBasis === 'hourly') {
-    const period = staffPayPeriod(staff.contract_start, staff.contract_end);
-    const wageError = hourlyWageError(payRate, period.start, period.end);
-    if (wageError) throw new Error(wageError);
+  const card=text(form,'gig_rate')==='staff_card';
+  const basis=text(form,'pay_basis'),rate=text(form,'pay_rate');
+  if(!(card?['hourly','daily','monthly']:['hourly','daily']).includes(basis)||!/^\d+$/.test(rate)||Number(rate)<=0||Number(rate)>2147483647)throw new Error('계산 방식과 금액을 확인해 주세요.');
+  const version=text(form,'pay_version');
+  if((card||form.has('pay_version'))&&!/^\d+$/.test(version))throw new Error('화면을 다시 열어 주세요.');
+  let query=sb.from('facility_staff').update({pay_basis:basis,pay_rate:Number(rate),updated_at:new Date().toISOString()})
+    .eq('facility_id',context.facilityId).eq('id',text(form,'staff_id')).eq('worker_kind','gig')
+    .neq('status','ended');
+  if(!card)query=query.is('pay_rate',null);
+  if(version)query=query.eq('pay_version',version);
+  const {data,error}=await query.select('id').maybeSingle();
+  if(error||!data)throw new Error(error?.code==='P0001'?error.message:'급여 기준이 바뀌었어요. 화면을 다시 열어 주세요.');
+  revalidatePath('/gig-pay');revalidatePath('/staff');
+}
+
+const STAFF_PAY_STALE='STALE:';
+
+export async function setStaffPayAction(form:FormData){
+  const context=await requireAdminContext(['owner','operator','super']);
+  if(!context.canViewPayroll)throw new Error('급여 관리 권한이 없어요.');
+  const staffId=text(form,'staff_id'),version=text(form,'pay_version');
+  const basis=text(form,'pay_basis'),rate=text(form,'pay_rate');
+  const start=text(form,'effective_from'),until=text(form,'until');
+  const checked=(name:string)=>['on','true','1'].includes(text(form,name));
+  const fromStart=checked('from_start');
+  // 조각 3f: pay_version 은 이력 조회가 준 양식 번호(미달 정정 양식은 2^32 이상)다. 자르지 않고 그대로 보낸다.
+  if(!staffId||!/^\d+$/.test(version)||!Number.isSafeInteger(Number(version)))throw new Error(`${STAFF_PAY_STALE}급여 기준을 새로 불러온 뒤 다시 저장해 주세요.`);
+  if(!['hourly','daily','monthly'].includes(basis)||!/^\d+$/.test(rate)||Number(rate)<=0||Number(rate)>2147483647)throw new Error('급여 계산 방식과 금액을 확인해 주세요.');
+  if((start&&!validDate(start))||(until&&(!validDate(until)||!start||until<start))||(fromStart&&(start||until)))throw new Error('적용일과 정정 끝 날짜를 확인해 주세요.');
+  const sb=userClient(context.accessToken);
+  if(!sb)throw new Error('서버 설정을 확인해 주세요.');
+  const {data,error}=await sb.rpc('set_staff_pay_rate',{
+    p_facility_id:context.facilityId,p_staff_id:staffId,p_pay_basis:basis,p_pay_rate:Number(rate),
+    p_effective_from:start||null,p_expected_version:Number(version),p_reason:text(form,'reason')||null,
+    p_confirm_decrease:checked('confirm_decrease'),p_confirm_initial:checked('confirm_initial'),
+    p_from_start:fromStart,p_until:until||null,
+  });
+  if(error)throw new Error(error.code==='P0001'?error.message:'단가를 저장하지 못했어요. 다시 불러와 주세요.');
+  if(data?.saved===false&&data.needs_confirm_initial){
+    const impact=data.affected;
+    const amount=impact.amount==null?'':` · ${impact.amount.toLocaleString('ko-KR')}원`;
+    return {ok:false,needsConfirmInitial:true,error:`${data.message} ${impact.dates.join(', ')} · ${impact.count}건${amount}`};
   }
-  // 지급 계좌(11/12 계좌 검토): 연결 직원은 근무자 앱 계좌를 화면·급여에서 바로 읽으므로 여기서 복사하지 않는다(사본이 옛 계좌로 남았다).
-  // 연결 안 된 직원만 사업장이 고른 은행·확인용 끝 4자리를 저장한다. 비우면 지운다(둘 다 선택).
-  let bankName=staff.bank_name??null;
-  let accountLast4=staff.account_last4??null;
-  if(!staff.worker_id&&(form.has('bank_name')||form.has('account_last4'))){
-    bankName=text(form,'bank_name').slice(0,40)||null;
-    accountLast4=text(form,'account_last4')||null;
+  // 조각 3e는 하한 미달·STALE을 P0001 예외로 던지며, 비정상 saved:false 응답도 저장 실패로 차단한다.
+  if(data?.saved===false){
+    const message=typeof data.message==='string'&&data.message.trim()?data.message.trim():'단가를 저장하지 못했어요. 화면을 다시 열어 주세요.';
+    throw new Error(message);
   }
-  if(accountLast4&&!/^\d{4}$/.test(accountLast4))throw new Error('계좌 끝 4자리는 숫자 4개로 넣어 주세요.');
-  if(Boolean(bankName)!==Boolean(accountLast4)&&!staff.worker_id)throw new Error(bankName?'계좌 끝 4자리도 같이 넣어 주세요. 확인용이라 끝 4자리면 돼요.':'지급 은행도 같이 골라 주세요.');
-  const {error}=await sb.from('facility_staff').update({pay_basis:payBasis,pay_rate:payRate,bank_name:bankName,account_last4:accountLast4,updated_at:new Date().toISOString()})
-    .eq('id',staffId).eq('facility_id',context.facilityId).neq('status','ended');
-  if(error)throw new Error(error.code==='P0001'?error.message:'급여 기준을 저장하지 못했어요.');
+  if(data?.saved!==true||data.staff_id!==staffId)throw new Error('저장 결과를 확인하지 못했어요. 다시 불러와 주세요.');
+  revalidatePath('/staff');revalidatePath('/payroll');
+  return {ok:true,message:String(data.message)};
+}
+
+// 계좌 양식은 급여·계약 칸을 보내지 않는다. 연결된 직원의 계좌는 본인이 관리한다.
+export async function setStaffBankAction(form:FormData){
+  const context=await requireAdminContext(['owner','operator','super']);
+  if(!context.canViewPayroll)throw new Error('급여 관리 권한이 없어요.');
+  const sb=adminClient();
+  if(!sb)throw new Error('서버 설정을 확인해 주세요.');
+  const bank=text(form,'bank_name'),last4=text(form,'account_last4');
+  if(!form.has('bank_name')||!form.has('account_last4')||bank.length>40||Boolean(bank)!==Boolean(last4)||last4&&!/^\d{4}$/.test(last4)){
+    throw new Error('지급 은행과 계좌 끝 4자리를 함께 입력하거나 모두 비워 주세요.');
+  }
+  const {data,error}=await sb.from('facility_staff').update({bank_name:bank||null,account_last4:last4||null,updated_at:new Date().toISOString()})
+    .eq('id',text(form,'staff_id')).eq('facility_id',context.facilityId).is('worker_id',null).neq('status','ended')
+    .select('id').maybeSingle();
+  if(error||!data)throw new Error('계좌를 저장하지 못했어요. 직원 연결 상태를 다시 확인해 주세요.');
   revalidatePath('/staff');revalidatePath('/payroll');
 }
 
@@ -592,15 +640,32 @@ export async function retireClinicStaffAction(form:FormData){
   revalidatePath('/staff');revalidatePath('/timesheet');revalidatePath('/leave');revalidatePath('/payroll');revalidatePath('/workroom');revalidatePath('/');
 }
 
-export type WorkforceActionKind='add_staff'|'attendance'|'shift_attendance'|'add_leave'|'set_balance'|'decide_leave'|'early_checkout'|'shift_early_checkout'|'rotate_qr'|'convert_worker'|'create_invite'|'unlink_worker'|'set_staff_pay'|'end_staff'|'update_staff'|'retire_staff';
+export type WorkforceActionKind='add_staff'|'attendance'|'shift_attendance'|'add_leave'|'set_balance'|'decide_leave'|'early_checkout'|'shift_early_checkout'|'rotate_qr'|'convert_worker'|'create_invite'|'unlink_worker'|'set_staff_pay'|'set_staff_bank'|'end_staff'|'update_staff'|'retire_staff';
 export async function runWorkforceAction(kind:WorkforceActionKind,form:FormData):Promise<{ok:boolean;error?:string;data?:unknown}>{
   try{
-    const actions:Record<WorkforceActionKind,(data:FormData)=>Promise<unknown>>={
+    const actions:Record<Exclude<WorkforceActionKind,'set_staff_pay'>,(data:FormData)=>Promise<unknown>>={
       add_staff:addClinicStaffAction,attendance:recordStaffAttendanceAction,shift_attendance:recordShiftAdminAttendanceAction,add_leave:addStaffLeaveAction,
       set_balance:setStaffLeaveBalanceAction,decide_leave:decideStaffLeaveAction,
       early_checkout:decideEarlyCheckoutAction,shift_early_checkout:decideShiftEarlyCheckoutAction,rotate_qr:async()=>rotateFacilityAttendanceQrAction(),
-      convert_worker:convertMatchedWorkerToStaffAction,create_invite:createStaffInviteAction,unlink_worker:unlinkStaffWorkerAction,set_staff_pay:setStaffPayAction,end_staff:endGigStaffAction,update_staff:updateClinicStaffAction,retire_staff:retireClinicStaffAction,
+      convert_worker:convertMatchedWorkerToStaffAction,create_invite:createStaffInviteAction,unlink_worker:unlinkStaffWorkerAction,set_staff_bank:setStaffBankAction,end_staff:endGigStaffAction,update_staff:updateClinicStaffAction,retire_staff:retireClinicStaffAction,
     };
+    // 단기 보드·직원 화면 단기 카드에는 적용일·계좌 입력이 없다. DB에서도 단기(gig) 계약으로 한정한다.
+    if(kind==='set_staff_pay'&&!['bank_name','account_last4','effective_from','until','from_start','reason'].some(k=>form.has(k))){
+      await setGigRate(form);
+      return {ok:true};
+    }
+    if(kind==='set_staff_pay'){
+      try{
+        const result=await setStaffPayAction(form);
+        return result.ok?{ok:true,data:result}:{ok:false,error:result.error,data:result};
+      }catch(error){
+        // 조각 3f 의 STALE(다른 화면 저장·정정 거절 뒤의 옛 양식)은 새로 열기 전까지 같은 양식을 다시 낼 수 없다.
+        // 화면이 버튼을 잠그도록 표식을 붙인다. 하한 미달 거절은 같은 양식의 오타 정정이 허용되므로 표식이 없다.
+        const message=error instanceof Error?error.message:'';
+        if(message.startsWith(STAFF_PAY_STALE))return {ok:false,error:message.slice(STAFF_PAY_STALE.length).trim()||'화면을 다시 열어 주세요.',data:{stale:true}};
+        throw error;
+      }
+    }
     const data=await actions[kind](form);
     return {ok:true,data};
   }catch(error){

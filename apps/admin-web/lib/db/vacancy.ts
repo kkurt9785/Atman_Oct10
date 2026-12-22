@@ -2,7 +2,7 @@ import 'server-only';
 import { adminClient, userClient } from '../supabase';
 import { getAdminContext } from '../admin-auth';
 import { todayKST } from '../date';
-import { MIN_HOURLY_WAGE_2026 } from '../pay';
+import { lastWorkDate, minimumHourlyWage } from '../pay';
 import { getWorkforceRecommendations } from './operations';
 import { shiftStartPassed } from '../posting-gate';
 import { replacementWindow, REPLACEMENT_TOO_SHORT } from '../replacement-window';
@@ -120,12 +120,14 @@ export async function resolveVacancy(source: VacancySource): Promise<Vacancy | n
     if (!staff) return null;
     const worker = Array.isArray((staff as any).workers) ? (staff as any).workers[0] : (staff as any).workers;
     const role = worker?.role ?? staff.role;
-    const wage = staff.pay_basis === 'hourly' && Number(staff.pay_rate) >= MIN_HOURLY_WAGE_2026
+    const startTime = String(staff.default_start_time ?? '09:00').slice(0, 5), endTime = String(staff.default_end_time ?? '18:00').slice(0, 5);
+    const floor = wageFloor(source.date, startTime, endTime);
+    const wage = staff.pay_basis === 'hourly' && floor > 0 && Number(staff.pay_rate) >= floor
       ? Number(staff.pay_rate)
-      : (await lastWageForRole(facilityId, role)) ?? MIN_HOURLY_WAGE_2026;
+      : Math.max((await lastWageForRole(facilityId, role)) ?? 0, floor);
     return {
       source, cause: `${staff.name ?? '직원'}님 결원`,
-      date: source.date, startTime: String(staff.default_start_time ?? '09:00').slice(0, 5), endTime: String(staff.default_end_time ?? '18:00').slice(0, 5),
+      date: source.date, startTime, endTime,
       role, department: staff.department ?? null, hourlyWage: wage,
       description: `${staff.department ? `${staff.department} ` : ''}결원 대체 근무`,
       shiftId: null, shiftStatus: null, audience: null, matchedName: null,
@@ -140,10 +142,16 @@ export async function resolveVacancy(source: VacancySource): Promise<Vacancy | n
     source, cause: recommendation.reason,
     date: recommendation.date, startTime: recommendation.startTime.slice(0, 5), endTime: recommendation.endTime.slice(0, 5),
     role: recommendation.role, department: recommendation.department,
-    hourlyWage: Number(requirement?.replacement_hourly_wage ?? MIN_HOURLY_WAGE_2026),
+    hourlyWage: Number(requirement?.replacement_hourly_wage ?? wageFloor(recommendation.date, recommendation.startTime.slice(0, 5), recommendation.endTime.slice(0, 5))),
     description: requirement?.replacement_description ?? '결원 대체 근무',
     shiftId: null, shiftStatus: null, audience: null, matchedName: null,
   };
+}
+
+// 대체 근무 기본 시급의 하한: 그 근무일(밤샘은 퇴근일까지)의 최저시급(돈 P0 조각 2 — 옛 2026 고정 상수 대신).
+// 기준이 등록되지 않은 해면 0 — 기본값 없이 양식이 다시 입력받고, 저장은 DB 검사가 막는다.
+function wageFloor(date: string, startTime: string, endTime: string): number {
+  return minimumHourlyWage(date, lastWorkDate(date, startTime, endTime)) ?? 0;
 }
 
 // 후보는 DB가 판단한다(직원·인력풀, 자격, 휴가, 같은 시간 근무). 화면은 고르기만 한다.

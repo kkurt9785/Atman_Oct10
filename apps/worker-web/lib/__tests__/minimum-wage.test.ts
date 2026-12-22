@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hourlyWageError, minimumHourlyWage, staffPayPeriod, shiftHourlyWageError, wageTodayKST } from '../shared/gig-pay/minimum-wage';
+// 돈 P0 조각 2: 근무자 앱 사본을 지웠다 — 원본(packages/gig-pay)을 직접 본다
+import { hourlyWageError, minimumHourlyWage, staffPayPeriod, shiftHourlyWageError, wageTodayKST } from '../../../../packages/gig-pay/minimum-wage';
 import { calcEstimatedShiftPay } from '../../../admin-web/lib/pay';
 
 describe('근무 연도별 최저시급', () => {

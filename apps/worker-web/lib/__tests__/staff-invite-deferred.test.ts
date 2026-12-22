@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  canPay: true, remaining: 2, capacity: vi.fn(), trigger: false,
+  canPay: true, remaining: 2, capacity: vi.fn(), trigger: false, dbError: null as null | { code: string; message: string },
   inserts: [] as { table: string; row: Record<string, unknown> }[],
 }));
 vi.mock('../../../admin-web/lib/admin-auth', () => ({
@@ -23,7 +23,8 @@ vi.mock('../../../admin-web/lib/supabase', () => ({
         ? { title: '근무', starts_on: '2026-12-21', ends_on: '2026-12-21', status: 'active', work_weekdays: [1] }
         : { facility_type: 'clinic' } }),
       insert(row: Record<string, unknown>) { state.inserts.push({ table, row }); return this; },
-      single: async () => state.trigger && table === 'facility_staff'
+      single: async () => state.dbError && table === 'facility_staff' ? { error: state.dbError }
+        : state.trigger && table === 'facility_staff'
         ? { error: { code: 'P0001', message: '관리 인원 한도를 확인해 주세요.' } }
         : { data: { id: 'staff', token: 'local-invite' } },
     };
@@ -38,7 +39,7 @@ const form = (values: Record<string, string> = {}) => {
   return data;
 };
 beforeEach(() => {
-  state.inserts = []; state.canPay = true; state.remaining = 2; state.trigger = false;
+  state.inserts = []; state.canPay = true; state.remaining = 2; state.trigger = false; state.dbError = null;
   state.capacity.mockReset();
 });
 
@@ -78,6 +79,37 @@ describe('직원 초대와 급여 입력을 나눠요', () => {
     expect(state.inserts).toHaveLength(0);
     await addClinicStaffAction(form({ pay_basis: 'monthly', pay_rate: '3000000' }));
     expect(state.inserts[0].row).toMatchObject({ pay_basis: 'monthly', pay_rate: 3000000 });
+  });
+
+  // 7차 v3.1(검증 남은 지적 1): 종료일 없는 시급 직원은 DB 저장 검사처럼 표의 마지막 해(2027)까지 본다.
+  // 옛 검사(오늘 하루)는 10,320~10,699원을 통과시켜 DB 가 막고 '직원을 등록하지 못했어요.'만 보였다.
+  describe('등록 시급의 최저시급 검사는 DB 와 같은 기간이에요', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-22T03:00:00Z')); });
+    afterEach(() => { vi.useRealTimers(); });
+    it.each(['10320', '10500', '10699'])('종료일 없는 시급 %s원은 2027 하한 안내로 미리 막아요', async pay_rate => {
+      await expect(addClinicStaffAction(form({ pay_basis: 'hourly', pay_rate }))).rejects.toThrow(
+        '계약 종료일이 없어서 2027년에도 이어지는 계약으로 봐요. 선택한 근무 기간의 시급은 10,700원 이상이어야 해요. 종료일이 정해진 계약이면 종료일을 넣어 주세요.');
+      expect(state.inserts).toHaveLength(0);
+    });
+    it('종료일 없는 10,700원과 올해 끝나는 10,320원 계약은 등록돼요', async () => {
+      await addClinicStaffAction(form({ pay_basis: 'hourly', pay_rate: '10700' }));
+      await addClinicStaffAction(form({ engagement_type: 'fixed_term', contract_start: '2026-12-22', contract_end: '2026-12-31', pay_basis: 'hourly', pay_rate: '10320' }));
+      expect(state.inserts.filter(x => x.table === 'facility_staff').map(x => x.row.pay_rate)).toEqual([10700, 10320]);
+    });
+    it('2027년에 걸친 계약 10,320원은 기간 안내로 막아요', async () => {
+      await expect(addClinicStaffAction(form({ engagement_type: 'fixed_term', contract_start: '2026-12-22', contract_end: '2027-01-31', pay_basis: 'hourly', pay_rate: '10320' })))
+        .rejects.toThrow('선택한 근무 기간의 시급은 10,700원 이상이어야 해요.');
+      expect(state.inserts).toHaveLength(0);
+    });
+  });
+
+  it('DB 가 최저시급으로 거절하면 그 문구를 그대로 보여 줘요(다른 오류는 기존 문구)', async () => {
+    const message = '계약 종료일이 없어서 2027년에도 이어지는 계약으로 봐요. 선택한 근무 기간의 시급은 10,700원 이상이어야 해요. 종료일이 정해진 계약이면 종료일을 넣어 주세요.';
+    state.dbError = { code: 'P0001', message };
+    await expect(addClinicStaffAction(form({ pay_basis: 'monthly', pay_rate: '3000000' }))).rejects.toThrow(message);
+    state.dbError = { code: '23505', message: 'duplicate key' };
+    await expect(addClinicStaffAction(form())).rejects.toThrow('직원을 등록하지 못했어요.');
+    expect(state.inserts.map(x => x.table)).toEqual(['facility_staff', 'facility_staff']);
   });
 
   it('권한이 없으면 등록과 직원 카드 모두 급여·계좌를 쓰지 못해요', async () => {

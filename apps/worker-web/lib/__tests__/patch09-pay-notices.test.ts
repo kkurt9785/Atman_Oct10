@@ -1,18 +1,22 @@
 // 패치 09(2026-12-20 QA A-01·A-11): 표시만 더하고 금액·저장은 그대로인지 본다.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-const mocks = vi.hoisted(() => ({ client: vi.fn() }));
-vi.mock('../../../admin-web/lib/supabase', () => ({ adminClient: mocks.client, userClient: () => ({}) }));
+import { existsSync, readFileSync } from 'node:fs';
+import { fakeGigPreview, type FakeAttendance } from './support/gig-preview-fake';
+const mocks = vi.hoisted(() => ({ client: vi.fn(), rpc: vi.fn() }));
+vi.mock('../../../admin-web/lib/supabase', () => ({ adminClient: mocks.client, userClient: () => ({rpc:mocks.rpc}) }));
 vi.mock('../../../admin-web/lib/facility', () => ({ getCurrentFacilityId: async () => 'facility' }));
+vi.mock('../../../admin-web/lib/admin-auth',()=>({requireAdminContext:async()=>({facilityId:'facility',accessToken:'fixture',canViewPayroll:true})}));
 import { getStaffWageMonth } from '../../../admin-web/lib/db/payroll';
-import { belowMinimumHourlyWage } from '../../../admin-web/lib/shared/gig-pay/minimum-wage';
+import { belowMinimumHourlyWage } from '../../../../packages/gig-pay/minimum-wage';
 import { isShortWork, SHORT_WORK_MINUTES } from '../../../admin-web/lib/gig-pay-review';
 import { summarizeWork } from '../../../admin-web/lib/db/gig-payouts';
 import { workChecks } from '../../../admin-web/lib/gig-pay-checks';
 
 // readAllRows(id 커서)를 흉내 내는 최소 가짜 조회 — payroll-integrity.test.ts 와 같은 방식
+let attendances: FakeAttendance[] = []; // 지급 보드 금액은 DB 미리보기(gig_pay_preview)의 시험용 가짜가 이 근태로 계산한다
 function setData(data: Record<string, Record<string, unknown>[]>) {
   const tables = Object.fromEntries(Object.entries(data).map(([t, rows]) => [t, rows.map((row, i) => ({ id: `${t}-${String(i).padStart(6, '0')}`, ...row }))]));
+  attendances = (tables.staff_attendances ?? []) as unknown as FakeAttendance[];
   mocks.client.mockReturnValue({ from: (table: string) => {
     const filters: Array<(row: Record<string, unknown>) => boolean> = []; let cap = Infinity; let single = false; let byId = false;
     const q: any = {
@@ -33,6 +37,23 @@ function setData(data: Record<string, Record<string, unknown>[]>) {
   } });
 }
 
+// RPC 고정 응답에서 미달 기준을 읽는다. 실제 단가·기간 계산은 합본 시험 U-P12~15가 검증한다.
+function list(month:string,items:[string,number,number|null][]){
+ const rows=items.map(([staff_id,gross,minimum])=>{
+  const isMonthly=staff_id==='monthly';
+  return {staff_id,worker_kind:'staff',name:staff_id,pay:{
+   state:'draft',approvable:!minimum,blockers:minimum?[{code:'below_minimum',detail:{count:1}}]:[],
+   gross,minutes:isMonthly?0:480,days:isMonthly?0:1,
+   segments:[isMonthly
+     ?{pay_basis:'monthly',pay_rate:gross,amount:gross,minutes:0,days:0}
+     :{pay_basis:'hourly',pay_rate:Math.round((gross*60)/480),amount:gross,minutes:480,days:1}],
+   lines:isMonthly?[]:[{kind:'counted'}],calc_token:'snapshot',stored:null,
+   below_minimum:minimum?[{work_date:month+'-04',minutes:480,pay_rate:10320,minimum_reference:minimum,shortfall:3040}]:[],
+   shortfall_total:minimum?3040:0,unknown_year:false,excluded_count:0,outside_contract:[],after_freeze_diff:null,
+  }};
+ })
+ mocks.rpc.mockResolvedValue({data:{facility_id:'facility',month:month+'-01',count:rows.length,rows},error:null})
+}
 const hourly = { name: '시급 직원', engagement_type: 'regular', pay_basis: 'hourly', contract_start: '2026-10-01', contract_end: null, bank_name: null, account_last4: null, worker_id: null };
 const jan = (staff_id: string) => ({ staff_id, work_date: '2027-01-04', status: 'completed', check_in_at: '2027-01-04T09:00:00+09:00', check_out_at: '2027-01-04T17:00:00+09:00', break_minutes: 0 });
 
@@ -53,6 +74,7 @@ describe('2027 최저시급 미달 경고(A-01, 표시만)', () => {
       facility_staff: [{ ...hourly, id: 'low', pay_rate: 10320 }, { ...hourly, id: 'ok', name: '시급 직원2', pay_rate: 10700 }, { ...hourly, id: 'monthly', name: '월급 직원', pay_basis: 'monthly', pay_rate: 2156880 }],
       staff_attendances: [jan('low'), jan('ok')],
     });
+    list('2027-01',[['low',82560,10700],['ok',85600,null],['monthly',2156880,null]]);
     const { rows } = await getStaffWageMonth('2027-01');
     expect(rows.find(r => r.staffId === 'low')).toMatchObject({ workedMinutes: 480, grossAmount: 82560, minimumWageBelow: 10700 });
     expect(rows.find(r => r.staffId === 'ok')).toMatchObject({ grossAmount: 85600, minimumWageBelow: null });
@@ -60,14 +82,15 @@ describe('2027 최저시급 미달 경고(A-01, 표시만)', () => {
   });
   it('2026-12 에는 같은 10,320원 시급에 경고가 없다', async () => {
     setData({ facility_staff: [{ ...hourly, id: 'low', pay_rate: 10320 }], staff_attendances: [{ ...jan('low'), work_date: '2026-12-01', check_in_at: '2026-12-01T09:00:00+09:00', check_out_at: '2026-12-01T17:00:00+09:00' }] });
+    list('2026-12',[['low',82560,null]]);
     const { rows } = await getStaffWageMonth('2026-12');
     expect(rows[0]).toMatchObject({ grossAmount: 82560, minimumWageBelow: null });
   });
-  it('세 사본(packages·admin·worker)의 최저시급 규칙이 같다', () => {
-    const body = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^\/\/ Mirrored from .*\n/, '');
-    const source = body('../../../../packages/gig-pay/minimum-wage.ts');
-    expect(body('../../../admin-web/lib/shared/gig-pay/minimum-wage.ts')).toBe(source);
-    expect(body('../shared/gig-pay/minimum-wage.ts')).toBe(source);
+  // 돈 P0 조각 2·2b(U-W19): TS 원본은 packages 하나. 두 앱 사본을 지웠고 관리자 앱은 원본을 직접 import 한다
+  it('최저시급 TS 원본은 packages 하나 — 관리자·근무자 앱 사본이 없다', () => {
+    expect(existsSync(new URL('../../../../packages/gig-pay/minimum-wage.ts', import.meta.url))).toBe(true);
+    expect(existsSync(new URL('../../../admin-web/lib/shared/gig-pay/minimum-wage.ts', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../shared/gig-pay/minimum-wage.ts', import.meta.url))).toBe(false);
   });
 });
 
@@ -85,7 +108,7 @@ describe('짧은 근무 검토 표시(A-11, 금액 그대로)', () => {
   // 09:00:00 출근, 퇴근을 초 단위로 — 저장 기준(pay_basis_snapshot)이 금액을 정한다
   const rec = (id: string, date: string, seconds: number, basis: string | null, rate: number | null) => ({ id, work_date: date, status: 'completed', break_minutes: 0, scheduled_start: null, scheduled_end: null,
     check_in_at: `${date}T09:00:00+09:00`, check_out_at: new Date(Date.parse(`${date}T09:00:00+09:00`) + seconds * 1000).toISOString(), pay_basis_snapshot: basis, pay_rate_snapshot: rate });
-  const summarize = () => summarizeWork(mocks.client(), 'facility', 'staff', '2026-12-01', '2027-01-31');
+  const summarize = () => summarizeWork(mocks.client(), 'facility', 'staff', '2026-12-01', '2027-01-31', { preview: fakeGigPreview(attendances) });
   it('지급 보드 집계: 일급 0분·29분·30분 완료 기록 → 짧은 근무 2건(둘 다 일급), 일수·금액은 그대로 3일', async () => {
     setData({ staff_attendances: [rec('a', '2026-12-01', 0, 'daily', 100000), rec('b', '2026-12-02', 29 * 60, 'daily', 100000), rec('c', '2026-12-03', 30 * 60, 'daily', 100000)] });
     expect(await summarize()).toMatchObject({ shortRows: 2, shortDailyRows: 2, days: 3, amount: 300000 });

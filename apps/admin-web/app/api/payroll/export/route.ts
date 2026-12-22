@@ -1,6 +1,6 @@
 import { getAdminContext } from '@/lib/admin-auth';
 import { adminClient } from '@/lib/supabase';
-import { getStaffWagePayments } from '@/lib/db/payroll';
+import { getStaffWageMonth } from '@/lib/db/payroll';
 import { readAllRows } from '@/lib/db/read-all-rows';
 import { PAYROLL_EXPORT_HEADER, approvedLeaveMinutesInMonth, shiftExportRow, staffExportRow } from '@/lib/payroll-export';
 import { getAttendanceHistory } from '@/lib/db/attendance-history';
@@ -35,18 +35,18 @@ export async function GET(request:Request) {
     bankName: row.bank_name_snapshot, accountLast4: row.account_last4_snapshot, paidDate: kstDate(row.paid_at),
   }));
   // 직원 행에는 그 달 근태 요약(출근일수·지각·조퇴·결근)과 승인된 휴가 사용일을 붙인다. 하나라도 못 읽으면 일부만 담지 않고 중단
-  let staffRows: Awaited<ReturnType<typeof getStaffWagePayments>>;
+  let staffRows: Awaited<ReturnType<typeof getStaffWageMonth>>['rows'];
   let stats: ReturnType<typeof staffMonthStats>;
   const leaveMinutes = new Map<string, number | null>();
   const startDate = `${month}-01`;
   try {
     const [payments, history, leaves] = await Promise.all([
-      getStaffWagePayments(month),
+      getStaffWageMonth(month),
       getAttendanceHistory(month),
       readAllRows(() => sb.from('staff_leave_requests').select('id,staff_id,start_date,end_date,created_at,requested_minutes,facility_staff(work_weekdays,updated_at)')
         .eq('facility_id', context.facilityId).eq('status', 'approved').lte('start_date', endDate).gte('end_date', startDate)),
     ]);
-    staffRows = payments;
+    staffRows = payments.rows;
     stats = staffMonthStats(history.rows);
     for (const leave of leaves.data) {
       const previous = leaveMinutes.get(leave.staff_id);
@@ -54,7 +54,7 @@ export async function GET(request:Request) {
       leaveMinutes.set(leave.staff_id, previous === null || minutes === null ? null : (previous ?? 0) + minutes);
     }
   }
-  catch { return new Response('직원 급여 자료 전체를 확인하지 못해 내보내기를 중단했어요.', { status: 500 }); }
+  catch { return new Response('직원 급여 자료 전체를 확인하지 못해 내보내기를 중단했어요. 다시 불러와 주세요.', { status: 500 }); }
   const managedRows = staffRows.map((row) => staffExportRow(row, stats.get(row.staffId), leaveMinutes.get(row.staffId)));
   const header = PAYROLL_EXPORT_HEADER;
   const csv = `\uFEFF${[header, ...managedRows,...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;

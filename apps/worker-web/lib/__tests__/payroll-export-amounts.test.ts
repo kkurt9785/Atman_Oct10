@@ -7,8 +7,8 @@ describe('payroll CSV amount review status', () => {
       expect(staffExportAmounts({ ...row, saved, status }).net).toBe('');
     }
   });
-  it('labels the full monthly rate as a basis needing proration', () => {
-    expect(staffExportAmounts({ ...row, needsProration: true })).toEqual({ gross: 3000000, net: '', basis: '일할계산 필요 · 기준 월급(지급액 아님)' });
+  it('leaves a draft requiring a manual gross empty, even with a stale monthly rate', () => {
+    expect(staffExportAmounts({ ...row, needsProration: true })).toEqual({ gross: '', net: '', basis: '최종 세전액 입력 필요' });
   });
   it('preserves confirmed amounts including prorated and zero amounts', () => {
     for (const status of ['approved', 'exported', 'paid']) {

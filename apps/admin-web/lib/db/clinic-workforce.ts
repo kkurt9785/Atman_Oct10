@@ -45,6 +45,8 @@ export type ClinicStaff = {
   inviteExpiresAt: string | null;
   payBasis: 'monthly'|'hourly'|'daily'|null;
   payRate: number|null;
+  /** facility_staff.pay_version — 단기(gig) 카드의 급여 기준 양식이 같은 판일 때만 저장한다(7차 v3). 급여 열람 권한이 없으면 null */
+  payVersion?: number|null;
   bankName:string|null;
   accountLast4:string|null;
   /** worker = 근무자가 앱에 등록한 계좌, facility = 사업장이 넣은 확인용 값, none = 없음 (lib/staff-bank.ts) */
@@ -155,6 +157,7 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
       inviteToken: invite?.token ?? null, inviteExpiresAt: invite?.expires_at ?? null,
       ...(canViewPayroll?{
         payBasis: att?.pay_basis_snapshot??assignment?.pay_basis??row.pay_basis??null, payRate: (att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate) == null ? null : Number(att?.pay_rate_snapshot??assignment?.pay_rate??row.pay_rate),
+        payVersion: Number.isSafeInteger(Number(row.pay_version)) ? Number(row.pay_version) : null,
         ...(()=>{const workerBank=row.worker_id?workerBanks.get(row.worker_id):null;
           // 앱 연결 단기 근무자: 전달 안 했으면 근무자 계좌도, 예전 사본(facility_staff.bank_name)도 보내지 않는다
           if(isGigStaff(row)&&row.worker_id&&!isBankSharedToFacility(sharedBankIds.get(row.id),workerBank))
@@ -162,7 +165,7 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
           const bank=resolveStaffBank({workerId:row.worker_id??null,bankName:row.bank_name??null,accountLast4:row.account_last4??null},workerBank);
           return {bankName:bank.bankName,accountLast4:bank.accountLast4,bankSource:bank.source,workerBankMissing:Boolean(row.worker_id)&&!bank.workerHasAccount,bankNotShared:false};})(),
         payrollHidden:false,
-      }:{payBasis:null,payRate:null,bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,bankNotShared:false,payrollHidden:true}),
+      }:{payBasis:null,payRate:null,payVersion:null,bankName:null,accountLast4:null,bankSource:'none' as StaffBankSource,workerBankMissing:false,bankNotShared:false,payrollHidden:true}),
       reviews:attendanceReviews(att?.review_reasons),
       checkInMethod:att?.check_in_method??null,checkOutMethod:att?.check_out_method??null,
       checkInDistanceM:att?.check_in_distance_m??null,checkOutDistanceM:att?.check_out_distance_m??null,

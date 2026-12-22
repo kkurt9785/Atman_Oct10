@@ -24,7 +24,7 @@ export async function updatePaymentStatus(formData: FormData) {
     if(!shiftDate)throw new Error('근무일을 확인하지 못했어요.');
     if(!facility?.is_demo){
       if(shiftDate.slice(0,7)>=currentMonth)throw new Error('급여 승인은 마감된 이전 달 근무부터 가능해요.');
-      await closeMonthForApproval(context.facilityId,context.accessToken,`${shiftDate.slice(0,7)}-01`);
+      await closeMarketplaceMonth(context.facilityId,context.accessToken,`${shiftDate.slice(0,7)}-01`);
     }
     if(!instruction.bank_name_snapshot||!/^\d{4}$/.test(instruction.account_last4_snapshot??''))throw new Error('근무자의 지급 은행과 계좌 끝 4자리를 먼저 확인해 주세요.');
   }
@@ -59,30 +59,42 @@ export async function updateStaffPaymentStatus(formData:FormData){
   const periodMonth=String(formData.get('period_month')??'');
   const action=String(formData.get('action')??'');
   if(!staffId||!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(periodMonth)||!['approve','mark_exported','mark_paid'].includes(action)) throw new Error('올바르지 않은 직원 급여 요청이에요.');
+  const token=String(formData.get('calc_token')??'').trim();
   const finalText=String(formData.get('final_gross_amount')??'').trim();
+  const reason=String(formData.get('manual_reason')??'').trim();
   const finalGross=finalText ? Number(finalText) : null;
-  if(finalGross!==null&&(!Number.isSafeInteger(finalGross)||finalGross<=0||finalGross>2147483647))throw new Error('최종 세전액을 올바른 원 단위 금액으로 입력해 주세요.');
+  // 근태 0일 월급 달의 결근 공제(hospital_qa_1105 ⑫): 사유는 선택. 금액 상한(월급 이하)은 DB 승인 함수가 다시 본다.
+  const deduction=String(formData.get('amount_mode')??'')==='deduction';
+  if(action==='approve'){
+    if(!token)throw new Error('승인할 급여를 확인하려면 화면을 새로 열어 주세요.');
+    if(finalGross!==null&&(!/^\d+$/.test(finalText)||finalGross<=0||finalGross>2147483647))throw new Error('최종 세전액을 올바른 원 단위 금액으로 입력해 주세요.');
+    if(finalGross!==null&&!deduction&&reason.length<5)throw new Error('최종 세전액을 정한 사유를 5자 이상 입력해 주세요.');
+    if(deduction&&reason.length>200)throw new Error('공제 사유는 200자 안으로 적어 주세요.');
+  }
   const sb=userClient(context.accessToken);
   if(!sb)throw new Error('서버 설정을 확인해 주세요.');
-  if(action==='approve')await closeMonthForApproval(context.facilityId,context.accessToken,periodMonth);
-  // 승인된 급여의 지급 완료는 이체 준비 → 지급 완료를 이어서 기록한다(화면에서 '이체 준비 완료 표시' 단계를 뺌, DB 상태 순서는 그대로)
+  // 직원 승인은 화면에서 본 토큰을 그대로 보내며 마감·검사·저장을 DB 한 트랜잭션에서 끝낸다.
+  // 이미 승인된 행의 지급 완료는 기존 이체 준비 → 지급 완료 순서를 유지한다.
   const steps=action==='mark_paid'&&String(formData.get('from')??'')==='approved'?['mark_exported','mark_paid']:[action];
   for(const [index,step] of steps.entries()){
-    // Authorization, fresh totals, state transition and audit are one DB transaction.
-    const {error}=await sb.rpc('transition_staff_wage_payment',{
-      p_facility_id:context.facilityId,p_staff_id:staffId,p_month:periodMonth,
-      p_action:step,p_final_gross:step==='approve'?finalGross:null,
+    const {data,error}=await sb.rpc('transition_staff_wage_payment',{
+      p_facility_id:context.facilityId,p_staff_id:staffId,p_month:periodMonth,p_action:step,
+      p_calc_token:step==='approve'?token:null,p_auto_close:step==='approve',
+      p_final_gross:step==='approve'?finalGross:null,p_manual_reason:step==='approve'?reason||null:null,
     });
-    if(error){if(index>0)revalidatePath('/payroll');throw new Error(error.message || '직원 급여 상태를 저장하지 못했어요.');}
+    const next=step==='approve'?'approved':step==='mark_exported'?'exported':'paid';
+    if(error||data?.status!==next){
+      if(index>0)revalidatePath('/payroll');
+      const message=error?.code==='P0001'?error.message:'직원 급여 처리 결과를 확인하지 못했어요.';
+      throw new Error(/새로|다시/.test(message)?message:`${message} 새로고침 후 다시 확인해 주세요.`);
+    }
   }
   revalidatePath('/payroll');
 }
 
-// 마감 전 달이면 지급 승인이 근태 마감을 겸한다(2026-12-09, 정산 13 → 4). 전에는 근태 → 전체 근태 내역 → 지난달 → 마감 메모 5자 → 마감하기를
-// 먼저 거쳐야 승인이 됐다. 마감 조건(퇴근 누락·승인 대기 기록이 없을 것)은 DB 함수가 그대로 검사하고, 걸리면 그 안내가 승인 버튼 아래에 뜬다.
-// 마감은 근태 내역의 '마감 풀기'로 되돌릴 수 있다. 메모는 자동으로 남긴다.
+// 공고 지급은 기존의 별도 마감 절차를 유지한다. 직원 월 급여에서는 호출하지 않는다.
 const AUTO_CLOSE_REASON='급여 지급 승인과 함께 마감';
-async function closeMonthForApproval(facilityId:string,accessToken:string,periodMonth:string){
+async function closeMarketplaceMonth(facilityId:string,accessToken:string,periodMonth:string){
   const admin=adminClient();
   const sb=userClient(accessToken);
   if(!admin||!sb)throw new Error('서버 설정을 확인해 주세요.');

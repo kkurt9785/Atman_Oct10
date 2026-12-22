@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdminContext } from '@/lib/admin-auth';
 import { adminClient } from '@/lib/supabase';
-import { calcEstimatedShiftPay, hourlyWageError } from '@/lib/pay';
+import { calcEstimatedShiftPay, hourlyWageError, minimumWageSaveError } from '@/lib/pay';
 import { consumePlanUsage, releasePlanUsage, requirePlanFeature } from '@/lib/billing-gates';
 import { todayKST } from '@/lib/date';
 import { nudgeNotificationDispatch } from '@/lib/notify-nudge';
@@ -93,7 +93,7 @@ export async function createShiftTemplateAction(formData: FormData) {
     weekdays: [...new Set(weekdays)].sort(), start_time: startTime, end_time: endTime,
     hourly_wage: hourlyWage, description, department, required_headcount: requiredHeadcount, created_by: context.user.id,
   });
-  if (error) throw new Error('반복 일정을 저장하지 못했어요.');
+  if (error) throw new Error(minimumWageSaveError(error) ?? '반복 일정을 저장하지 못했어요.');
   revalidatePath('/operations');
   redirect('/operations?notice=template_saved');
 }
@@ -124,7 +124,7 @@ export async function createStaffingRequirementAction(formData: FormData) {
     replacement_hourly_wage: hourlyWage, replacement_description: description, created_by: context.user.id,
   });
   if (error?.code === '23505') throw new Error('같은 부서·직군·시간대의 필요 인원 기준이 이미 있어요.');
-  if (error) throw new Error('필요 인원 기준을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  if (error) throw new Error(minimumWageSaveError(error) ?? '필요 인원 기준을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
   revalidatePath('/operations');
   redirect('/operations?notice=requirement_saved');
 }
@@ -184,7 +184,7 @@ export async function generateRecurringShiftsAction(formData: FormData) {
     .filter((row) => !shiftStartPassed(row.shift_date, row.start_time));
   if (!rows.length) redirect(`/operations?error=${encodeURIComponent('새로 만들 근무가 없어요. 이미 생성됐거나 시작 시각이 지난 날짜예요.')}`);
   const { error } = await sb.from('shifts').insert(rows);
-  if (error) throw new Error('반복 근무를 생성하지 못했어요.');
+  if (error) throw new Error(minimumWageSaveError(error) ?? '반복 근무를 생성하지 못했어요.');
 
   const usageKey = `job_posting_batch:${context.facilityId}:${batchId}`;
   try {
@@ -257,7 +257,7 @@ export async function fillSevenDayScheduleGapsAction() {
   }
   if (!rows.length) redirect('/operations?notice=no_schedule_gap');
   const { error } = await sb.from('shifts').insert(rows);
-  if (error) throw new Error('근무표 공백을 생성하지 못했어요.');
+  if (error) throw new Error(minimumWageSaveError(error) ?? '근무표 공백을 생성하지 못했어요.');
   const usageKey = `job_posting_batch:${context.facilityId}:${batchId}`;
   try {
     await consumePlanUsage(sb, context.facilityId, 'job_posting_slot', rows.length, usageKey);
@@ -323,7 +323,7 @@ export async function approveWorkforceRecommendationAction(formData: FormData) {
     posted_by: context.user.id,
   }));
   const { data: created, error } = await sb.from('shifts').insert(rows).select('id');
-  if (error || !created?.length) throw new Error('대체 모집 공고를 만들지 못했어요.');
+  if (error || !created?.length) throw new Error(minimumWageSaveError(error) ?? '대체 모집 공고를 만들지 못했어요.');
   const usageKey = `job_posting_batch:${context.facilityId}:${batchId}`;
   try {
     await consumePlanUsage(sb, context.facilityId, 'job_posting_slot', created.length, usageKey);
@@ -420,7 +420,7 @@ export async function requestUrgentReplacementAction(formData: FormData) {
         notes: '기존 확정 인력 미출근으로 인한 긴급 대체 요청', audience: 'public',
         replacement_for_shift_id: original.id, is_replacement: true, posted_by: context.user.id,
       }).select('*').single();
-      if (error || !created) throw new Error('긴급 대체 공고를 만들지 못했어요.');
+      if (error || !created) throw new Error(minimumWageSaveError(error) ?? '긴급 대체 공고를 만들지 못했어요.');
       target = created;
       const usageKey = `job_posting:${context.facilityId}:${created.id}`;
       try {

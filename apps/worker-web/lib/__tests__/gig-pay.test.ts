@@ -6,6 +6,7 @@ import { effectiveBreakMinutes as adminBreak } from '../../../admin-web/lib/pay-
 vi.mock('../../../admin-web/lib/supabase', () => ({ adminClient: vi.fn(), userClient: vi.fn() }));
 vi.mock('../../../admin-web/lib/facility', () => ({ getCurrentFacilityId: vi.fn() }));
 import { amountFor, summarizeWork } from '../../../admin-web/lib/db/gig-payouts';
+import { fakeGigPreview } from './support/gig-preview-fake';
 
 const row = { id: 'a', work_date: '2026-10-13', check_in_at: '2026-10-13T20:00:00+09:00', check_out_at: '2026-10-14T04:00:00+09:00', break_minutes: 0 };
 const payout = (ids: string[] | null, status = 'paid'): PayoutCoverage => ({ attendance_ids: ids, status, period_start: row.work_date, period_end: row.work_date, covered_until: row.check_out_at });
@@ -42,18 +43,20 @@ describe('지급 계산 회귀', () => {
     expect(isAttendanceCovered({ ...row, check_out_at: '2026-10-14T05:00:00+09:00' }, [payout(null)])).toBe(false);
   });
   it('야간 근무와 취소 후 재지급을 실제 집계한다', async () => {
-    const result = await summarizeWork(client([row]), 'facility', 'staff', '2020-01-01', '2026-10-14', { payouts: [payout(['a'], 'cancelled'), payout(['b'])] });
+    const result = await summarizeWork(client([row]), 'facility', 'staff', '2020-01-01', '2026-10-14', { payouts: [payout(['a'], 'cancelled'), payout(['b'])], preview: fakeGigPreview([row]) });
     expect(result).toMatchObject({ attendanceIds: ['a'], minutes: 480, days: 1, breakMinutes: 0, firstDate: '2026-10-13', lastCheckOut: row.check_out_at });
     expect(amountFor('hourly', 15000, result.minutes, result.days)).toBe(120000);
   });
   it('완료된 지급의 근태는 다시 합산하지 않는다', async () => {
-    const result = await summarizeWork(client([row]), 'f', 's', '2020-01-01', '2026-10-14', { payouts: [payout(['a'])] });
+    const preview = fakeGigPreview([row]);
+    const result = await summarizeWork(client([row]), 'f', 's', '2020-01-01', '2026-10-14', { payouts: [payout(['a'])], preview });
     expect(result.minutes).toBe(0);
     expect(result.attendanceIds).toEqual([]);
+    expect(preview.calls).toEqual([]); // 묶을 근태가 없으면 DB 에 묻지 않고 0원
   });
   it('조회 오류와 잘못된 중복 페이지는 0원 또는 일부 지급으로 처리하지 않는다', async () => {
-    await expect(summarizeWork(client(null, { message: 'offline' }), 'f', 's', '', '')).rejects.toThrow('전체 운영 데이터');
-    await expect(summarizeWork(client(Array(1000).fill(row)), 'f', 's', '', '')).rejects.toThrow('조회 순서');
+    await expect(summarizeWork(client(null, { message: 'offline' }), 'f', 's', '', '', { preview: fakeGigPreview([]) })).rejects.toThrow('전체 운영 데이터');
+    await expect(summarizeWork(client(Array(1000).fill(row)), 'f', 's', '', '', { preview: fakeGigPreview([]) })).rejects.toThrow('조회 순서');
   });
   it('월급을 매 근무마다 반복 지급하거나 근무 없는 날 일급을 만들지 않는다', () => {
     expect(amountFor('monthly', 3000000, 60, 1)).toBe(0);
