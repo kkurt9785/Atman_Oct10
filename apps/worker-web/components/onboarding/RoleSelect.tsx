@@ -32,6 +32,13 @@ const ROLES: Array<{
     ),
   },
   {
+    // 깎기 11(12/23): 주 타겟이 요양병원이라 요양보호사를 간호조무사 바로 아래로 — 375×667 첫 화면에서 잘려 '내 직군이 없나' 하고 멈췄다(순서만, 값 그대로)
+    id: 'care_worker',
+    title: '요양보호사',
+    desc: '요양보호사 자격증 소지자 · 요양병원·주야간보호',
+    icon: <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-[16px]" aria-hidden>🤝</span>,
+  },
+  {
     id: 'pharmacist',
     title: '약사',
     desc: '약사 면허 소지자 · 대체·계약·주말 근무',
@@ -42,12 +49,6 @@ const ROLES: Array<{
     title: '약국 전산·사무직',
     desc: '전산 입력 보조·서류·재고·매대·고객 안내',
     icon: <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-50 text-[16px]" aria-hidden>⌨</span>,
-  },
-  {
-    id: 'care_worker',
-    title: '요양보호사',
-    desc: '요양보호사 자격증 소지자 · 요양병원·주야간보호',
-    icon: <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-[16px]" aria-hidden>🤝</span>,
   },
   {
     // 치과 의원 직원. 자격 확인은 사업장이 하므로 가입 때 서류를 받지 않는다.

@@ -264,7 +264,7 @@ export function ApplicantCard({
               <div className="flex justify-between gap-4 text-[0.8125rem]
               ">
                 <span className="text-sub">근무 일정</span>
-                <span className="text-right font-bold text-ink">{shiftDate} · {startTime.slice(0, 5)}–{endTime.slice(0, 5)}</span>
+                <span className="text-right font-bold text-ink">{shiftDate} · {startTime.slice(0, 5)}–{endTime.slice(0, 5)}{endTime < startTime && ' (익일)'}</span>
               </div>
               <div className="flex justify-between text-[0.8125rem]">
                 <span className="text-sub">직무</span>
@@ -278,11 +278,12 @@ export function ApplicantCard({
               <section data-credential-record="1" aria-label="사업장 확인 기록" className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                 <p className="text-[0.8125rem] font-extrabold text-emerald-700">✓ 사업장 확인 기록</p>
                 <p className="mt-1 text-[0.8125rem] leading-5 text-emerald-800">확인 방식: {verificationMethodLabel[applicant.credentialVerificationMethod ?? ''] ?? '기존 확인 기록'}</p>
-                <p className="text-[0.8125rem] leading-5 text-emerald-800">확인 시각: {applicant.credentialConfirmedAt ? kstDateTime(applicant.credentialConfirmedAt) : '기록된 시간 없음'}</p>
-                <details className="mt-1">
+                {/* 깎기 10(12/23): 기록이 비어 있는 줄(시각·관리자가 없을 때 '없음'이라 적던 줄)은 그리지 않는다 — 확정 직전에 읽을 것만 남김(표시만) */}
+                {applicant.credentialConfirmedAt && <p className="text-[0.8125rem] leading-5 text-emerald-800">확인 시각: {kstDateTime(applicant.credentialConfirmedAt)}</p>}
+                {applicant.credentialConfirmedBy && <details className="mt-1">
                   <summary className="inline-flex min-h-11 cursor-pointer items-center text-[0.8125rem] font-bold text-emerald-700">확인한 관리자 보기</summary>
-                  <p className="break-all text-[0.8125rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy ?? '기록된 관리자 없음'}</p>
-                </details>
+                  <p className="break-all text-[0.8125rem] leading-5 text-emerald-700">확인 관리자 ID: {applicant.credentialConfirmedBy}</p>
+                </details>}
               </section>
             )}
 

@@ -53,7 +53,7 @@ export function previousMonth(today: string): string {
 export const MONTH_START_LAST_DAY = 7;
 export const MISSING_CHECKOUT_CAP = 50; // lib/db/missing-checkouts 가 오래된 순으로 50건까지만 준다
 
-export type LastMonthLine = { key: string; label: string; count: number; countLabel: string; href: string };
+export type LastMonthLine = { key: 'missing' | 'leave' | 'pay'; label: string; count: number; countLabel: string; href: string };
 
 // 0건인 줄은 빼고, 전부 0이면 빈 배열(카드 숨김). 기간 밖이면 빈 배열.
 export function lastMonthLeftovers(input: {

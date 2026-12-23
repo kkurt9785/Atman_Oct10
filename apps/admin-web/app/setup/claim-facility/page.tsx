@@ -165,7 +165,7 @@ export default function ClaimFacilityPage() {
         {/* 헤더 */}
         <div className="text-center space-y-2">
           <div className="text-4xl">🏥💊</div>
-          <h1 className="text-[1.375rem] font-bold text-ink">{entryChoice==='recruit'?'병원·의원·약국으로 시작':'어떻게 시작할까요?'}</h1>
+          <h1 className="text-[1.375rem] font-bold text-ink">{entryChoice==='recruit'?'요양병원·병의원·약국으로 시작':'어떻게 시작할까요?'}</h1>
           <p className="text-[0.875rem] text-sub">{entryChoice==='recruit'?'우리 직원의 출퇴근·휴가·급여를 관리하고, 필요할 때 단기 인력 공고도 올려요.':'시작 방식을 선택해 주세요.'}</p>
         </div>
 
@@ -174,7 +174,7 @@ export default function ClaimFacilityPage() {
             <p className="text-[0.875rem] font-extrabold">단기·행사 근태 시작</p><p className="mt-1 text-[0.8125rem] leading-5 text-sub">외부 단기 근무자 초대</p>
           </button>
           <button type="button" onClick={()=>chooseEntry('recruit')} aria-pressed={entryChoice==='recruit'} className={`rounded-xl px-3 py-3 text-left ${entryChoice==='recruit'?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary':'bg-bg text-ink'}`}>
-            <p className="text-[0.875rem] font-extrabold">병원·의원·약국</p><p className={`mt-1 text-[0.8125rem] leading-5 ${entryChoice==='recruit'?'text-primary-dark':'text-sub'}`}>직원 출퇴근·휴가 · 단기 인력 모집</p>
+            <p className="text-[0.875rem] font-extrabold">요양병원·병의원·약국</p><p className={`mt-1 text-[0.8125rem] leading-5 ${entryChoice==='recruit'?'text-primary-dark':'text-sub'}`}>직원 출퇴근·휴가 · 단기 인력 모집</p>
           </button>
         </section>
 
@@ -189,7 +189,7 @@ export default function ClaimFacilityPage() {
             // 깎기 9(12/22): 검색창은 처음부터 열어 둔다. 검색창을 누르면 '병원·의원·약국'을 고른 것으로 본다(갈림길 1클릭 줄임).
             // 단기·행사는 위 버튼 그대로 — 고르면 이 화면 대신 단기 시작 화면이 나온다.
             onFocus={() => { if (entryChoice === null) setEntryChoice('recruit'); }}
-            placeholder="병원·의원·약국 이름 검색"
+            placeholder="요양병원·병의원·약국 이름 검색"
             aria-label="사업장명 검색"
             disabled={entryChoice !== null && !canSearch}
             className="h-11 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-sub disabled:cursor-not-allowed"
@@ -205,7 +205,7 @@ export default function ClaimFacilityPage() {
               : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2.4"/><path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/></svg>}
           </button>
         </div>
-        {canSearch&&<p className="-mt-4 px-1 text-[0.8125rem] text-sub">지역과 사업장 이름을 함께 입력해 주세요. 예) 수원 ○○약국, 수원 ○○병원</p>}
+        {canSearch&&<p className="-mt-4 px-1 text-[0.8125rem] text-sub">지역과 사업장 이름을 함께 입력해 주세요. 예) 수원 ○○요양병원, 수원 ○○약국</p>}
         {mapSearchUnavailable&&<p role="status" className="-mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-700">지도 검색이 잠시 불가해 잇닿에 등록된 사업장만 보여요. 없으면 아래 등록 요청을 이용해 주세요.</p>}
 
         {/* 유형 필터 칩 — 결과를 거르기만 하고, 기본 '전체'라 아무것도 숨기지 않는다 */}
@@ -302,6 +302,10 @@ export default function ClaimFacilityPage() {
                 잇닿에서 받은 초대 코드를 입력하면 버튼이 활성화돼요
               </p>
             )}
+            {/* 깎기 11(12/23): 코드를 못 받은 원장은 여기서 나갈 길이 없었다 → 이미 있는 '등록 요청' 시트를 이 사업장 이름·주소로 채워 연다(새 흐름 없음) */}
+            <button type="button" data-claim-no-code onClick={()=>{setRequestDone(false);setError('');setShowRequest(true);setRequestForm(current=>({...current,name:selected?.name??current.name,address:selected?.address??''}));}} className="mx-auto flex min-h-11 items-center text-[0.8125rem] font-bold text-primary underline underline-offset-2">
+              초대 코드가 없어요 → 연결 요청하기
+            </button>
           </div>
         )}
         {error&&!selected&&!registerHit&&!showRequest&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-[0.8125rem] font-bold text-red-600">{error}</p>}

@@ -89,7 +89,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   const wagePhase = canViewPayroll ? wageNoticePhase(homeToday) : null;
   const wageCheck = wagePhase ? staffBelowNextMinimum(clinicStaff) : [];
   const leftovers = lastMonthLeftovers({ today: homeToday, missingCheckouts: missingCheckouts.items, pendingLeaveCount, pendingWageCount: ops.pendingWageCount, pendingWageMonth: ops.pendingWageMonth, pendingWageTab: ops.pendingWageTab, canViewPayroll });
+  // 깎기 10: 월초 정리할 일은 처리할 일 줄에 표시만 붙인다(같은 목록이라 따로 카드를 두지 않음)
+  const MONTH_START_ROW: Record<(typeof leftovers)[number]['key'], string> = { missing: '출퇴근 확인', leave: '연차 신청', pay: '지급 대기' };
+  const monthStartRows = new Map(leftovers.map((line) => [MONTH_START_ROW[line.key], line.countLabel]));
 
+  // 깎기 11(12/23) 첫날: 직원 0명이고 처리할 일이 모두 0건이면 '확인이 필요한 업무'(0건 줄 넷 + '모두 마쳤어요')를 그리지 않는다 —
+  // 아무것도 안 한 첫날에 '다 마쳤어요'가 먼저 보이고 시작 안내가 화면 아래로 밀렸다. 하나라도 생기면 지금처럼 보인다(표시만)
+  const todoTotal = coverToApprove+pendingCount+pendingLeaveCount+attendanceReviewCount+credentialCheckCount+(canViewPayroll?ops.pendingWageCount:0);
+  const firstDayEmpty = clinicStaff.length === 0 && todoTotal === 0 && missingCheckouts.total === 0 && leftovers.length === 0;
+  // 셀프 등록 뒤 확인 전: 공고·함께한 근무자는 아직 못 쓴다(위 노란 띠와 같은 조건) — 입구를 크게 두지 않는다(표시만)
+  const awaitingApproval = shop.approvedAt === null && shop.registrationSource.startsWith('self_');
   // 체험 끝 7일 전부터만 보인다. 시연 사업장은 뺀다
   const trial = shop.isDemo ? null : trialNoticeRow;
 
@@ -116,12 +125,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {staffFirst
           ? <Link href="/timesheet" className="flex min-h-11 items-center justify-center rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85">오늘 출퇴근</Link>
           : <Link href="/staff#staff-register" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary text-body font-extrabold text-white shadow-btn active:opacity-85"><span className="text-[1.25rem] leading-none">＋</span>직원 등록</Link>}
-        <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white text-body font-extrabold text-ink active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>
+        {awaitingApproval
+          ? <Link href="/shifts/new" data-recruit-after-approval className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-line bg-bg text-body font-extrabold text-sub active:bg-white"><span><span className="text-[1.25rem] leading-none">＋</span> 근무자 모집</span><span className="text-[0.8125rem] font-bold">확인 끝나면 열려요</span></Link>
+          : <Link href="/shifts/new" className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white text-body font-extrabold text-ink active:bg-bg"><span className="text-[1.25rem] leading-none">＋</span>근무자 모집</Link>}
       </div>
 
       {/* data-credential-check: 측정(admin-measure T3)이 새 홈인지 알아보는 표시 — Card 는 id·className 밖의 속성을 넘기지 않아 여기(section)에 단다(2026-12-09 운영 측정에서 찾음) */}
-      <section className="mt-4" data-credential-check={credentialCheckCount}>
-        <div className="mb-2 flex items-end justify-between px-1"><div><p className="text-[0.8125rem] font-bold text-primary">오늘 처리할 일</p><h2 className="mt-0.5 text-title font-extrabold leading-tight text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="-my-3 inline-flex min-h-11 items-center text-[0.8125rem] font-bold text-sub">전체 관리 →</Link></div>
+      {/* 첫날 빈 묶음을 숨겨도 측정 표시(data-credential-check)는 남긴다 */}
+      {firstDayEmpty && <div hidden data-credential-check={credentialCheckCount} />}
+      {!firstDayEmpty && <section className="mt-4" data-credential-check={credentialCheckCount}>
+        {/* 깎기 10(12/23): 월초(1~7일) '정리할 일'은 따로 카드를 두지 않는다 — 줄 세 개가 바로 아래 처리할 일 줄(출퇴근 확인·연차 신청·지급 대기)과 같은 목록으로 가는 중복이었다.
+            대신 머리글을 '월초에 정리할 일이 있어요'로 바꾸고 해당 줄에 '월초 정리' 표시를 붙인다(링크·숫자·조회는 그대로) */}
+        <div className="mb-2 flex items-end justify-between px-1"><div><p data-last-month-leftovers={leftovers.length || undefined} className="text-[0.8125rem] font-bold text-primary">{leftovers.length > 0 ? '오늘 처리할 일 · 월초에 정리할 일이 있어요' : '오늘 처리할 일'}</p><h2 className="mt-0.5 text-title font-extrabold leading-tight text-ink">확인이 필요한 업무</h2></div><Link href="/more" className="-my-3 inline-flex min-h-11 items-center text-[0.8125rem] font-bold text-sub">전체 관리 →</Link></div>
         <Card className="divide-y divide-line p-0 overflow-hidden">
           {[
             // 대타 승인은 근무 직전에 생기는 일이라 가장 급하다 — 있을 때만 맨 위에
@@ -133,26 +148,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications#applicants'},
             {label:'지급 대기',description:canViewPayroll?'근무시간을 확인하고 지급을 완료해요':'급여 담당자에게 확인을 요청해요',countLabel:canViewPayroll&&ops.pendingWageMonth?`전체 ${ops.pendingWageCount}건 · ${Number(ops.pendingWageMonth.slice(5,7))}월부터`:undefined,count:canViewPayroll?ops.pendingWageCount:0,href:canViewPayroll?(ops.pendingWageMonth?`/payroll?month=${ops.pendingWageMonth}${ops.pendingWageTab?`&tab=${ops.pendingWageTab}`:''}`:'/payroll'):'/timesheet'},
           ].map((item)=><Link key={item.label} href={item.href} className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2 active:bg-bg [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1.5">
-            <div><p className="text-body font-extrabold leading-snug text-ink">{item.label}</p><p className="mt-0.5 text-[0.8125rem] leading-snug text-sub">{item.description}</p></div>
+            <div><p className="text-body font-extrabold leading-snug text-ink">{item.label}{monthStartRows.has(item.label)&&<span data-month-start-row className={`ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[0.8125rem] font-bold ${toneOf('pending')}`}>월초 정리 {monthStartRows.get(item.label)}</span>}</p><p className="mt-0.5 text-[0.8125rem] leading-snug text-sub">{item.description}</p></div>
             <span className={`flex min-w-[58px] items-center justify-end gap-1 text-[1.0625rem] font-extrabold ${item.count>0?'text-primary':'text-sub'}`}><span className="text-right">{item.countLabel ?? `${item.count}건`}</span> <span className="text-sub">›</span></span>
           </Link>)}
         </Card>
         {coverToApprove+pendingCount+pendingLeaveCount+attendanceReviewCount+(canViewPayroll?ops.pendingWageCount:0)===0&&<p className="mt-2 px-1 text-[0.8125rem] font-medium text-success">오늘 바로 처리할 업무를 모두 마쳤어요.</p>}
-      </section>
-
-      {/* 고리 3차 ⑤: 월초(1~7일) 정리할 일 — 숫자가 지난달 것만은 아니라서 달을 박지 않는다. 0건 줄은 빼고, 전부 0이면 카드도 없다. 각 줄은 그 목록으로 바로 */}
-      {leftovers.length > 0 && <section data-last-month-leftovers={leftovers.length} className="mt-3 overflow-hidden rounded-2xl border border-line bg-white">
-        <p className="px-4 pt-3 text-[0.875rem] font-extrabold text-ink">월초에 정리할 일이 있어요</p>
-        <div className="divide-y divide-line">
-          {leftovers.map((line) => <Link key={line.key} href={line.href} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 active:bg-bg">
-            <span className="text-[0.875rem] text-ink">{line.label}</span>
-            <span className="flex items-center gap-1"><span className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-bold ${toneOf('pending')}`}>{line.countLabel}</span><span className="text-sub">›</span></span>
-          </Link>)}
-        </div>
       </section>}
 
       {/* 고리 3차 ②: 2027 최저임금 미리 점검 — 확인할 직원이 있을 때만. 시급은 여기서 고치지 않고 기존 직원 급여 화면으로 보낸다 */}
-      {wageCheck.length > 0 && <details data-wage-check={wageCheck.length} className="group mt-3 overflow-hidden rounded-2xl border border-line bg-white">
+      {/* 깎기 10: 확인할 직원이 3명 이하면 펼친 채로 — 이름을 누르면 바로 그 직원 급여 화면(보기 1클릭 줄임) */}
+      {wageCheck.length > 0 && <details data-wage-check={wageCheck.length} open={wageCheck.length <= 3} className="group mt-3 overflow-hidden rounded-2xl border border-line bg-white">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 active:bg-bg">
           <span className="min-w-0"><b className="block text-[0.875rem] font-extrabold text-ink">{wagePhase === 'before' ? '1월 1일부터 최저임금이 올라요' : '1월 1일부터 최저임금이 올랐어요'} · 확인할 직원 {wageCheck.length}명</b><span className="mt-0.5 block text-[0.8125rem] leading-5 text-sub">2027년 기준은 시간당 {wageCheck[0].minimum.toLocaleString('ko-KR')}원이에요. 저장된 시급이 이보다 낮은 직원이에요.</span></span>
           <span className="shrink-0 text-label font-bold text-primary group-open:hidden">보기 ›</span><span className="hidden shrink-0 text-label font-bold text-sub group-open:inline">접기</span>
@@ -217,8 +222,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* 긱워커 전용 근무지(/setup/claim-facility?mode=gigworker)는 사업장이 없는 관리자만 만들 수 있다(admin_user_id UNIQUE).
           기존 사업장은 직원 관리의 단기근무 등록으로 외부 단기근로자를 초대한다. */}
       <Link href="/staff?view=contract&entry=gigworker" className="mt-4 flex items-center justify-between rounded-xl bg-white px-4 py-3 active:bg-bg"><span><b className="text-[0.875rem] text-ink">외부 단기 근무자 초대</b><span className="ml-2 text-[0.8125rem] text-sub">당근 등에서 구한 인력의 날짜·시간을 정하고 링크를 보내요</span></span><span className="font-bold text-primary">→</span></Link>
-      <div className="mt-3"><OperationsFlow compact variant={staffFirst?'staff':'recruit'}/></div>
-      <Link href="/workforce" className="mt-3 flex min-h-11 items-center justify-between rounded-xl bg-primary/5 px-4 py-3 text-label font-bold text-primary"><span>함께한 근무자 다시 요청</span><span>→</span></Link>
+      <div className="mt-3"><OperationsFlow compact variant={staffFirst||awaitingApproval?'staff':'recruit'}/></div>
+      {!awaitingApproval && <Link href="/workforce" className="mt-3 flex min-h-11 items-center justify-between rounded-xl bg-primary/5 px-4 py-3 text-label font-bold text-primary"><span>함께한 근무자 다시 요청</span><span>→</span></Link>}
 
       {/* ⑥ SaaS 안내 — 최하단 한 줄 링크로 축소 */}
       <Link

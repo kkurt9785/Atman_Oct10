@@ -78,7 +78,7 @@ export function BasicInfo({
           칩은 한 줄 가로 넘김 — 두 줄이면 375×667 에서 '가입 완료'가 첫 화면 밖으로 밀린다. 낮은 화면은 위 여백도 조금 줄였다.
           고르지 않아도 가입은 된다(지금처럼 기본 지역). 초대로 온 직원은 근무를 찾지 않아 지역이 없다. */}
       {!attendanceInvite && <fieldset className="mt-4 min-w-0">
-        <legend className="text-[13px] font-semibold text-sub mb-1.5">활동 지역 <span className="font-normal text-tertiary">· 공고 알림을 받을 곳</span></legend>
+        <legend className="text-[13px] font-semibold text-sub mb-1.5">활동 지역 <span className="font-normal text-tertiary">· 공고 알림을 받을 곳 · 선택</span></legend>
         <div className="-mx-6 flex gap-1.5 overflow-x-auto whitespace-nowrap px-6 pb-1 [scrollbar-width:none]">
           <button type="button" onClick={pickNearest} disabled={locating} className="min-h-11 shrink-0 rounded-full border border-line bg-white px-3 text-[13px] font-bold text-ink disabled:opacity-60">{locating ? '위치 확인 중…' : '내 위치로 고르기'}</button>
           {SUGGESTIONS.map((label) => <button key={label} type="button" data-area={label} aria-pressed={area === label} onClick={() => { setArea(area === label ? null : label); setAreaNote(''); }}
