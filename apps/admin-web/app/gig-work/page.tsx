@@ -23,7 +23,7 @@ export default async function GigWorkIndexPage() {
     <GigWorkTabs active="work" />
     <Link href="/gig-work/new" className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-ink text-[0.9375rem] font-extrabold text-white active:opacity-85">＋ 근무 만들기</Link>
     <section className="mt-5">
-      <div className="px-1"><p className="text-[0.6875rem] font-bold text-primary">근무 건</p><h2 className="mt-0.5 text-[1.1875rem] font-extrabold text-ink">진행·예정 근무 {visible.length}건</h2></div>
+      <div className="px-1"><p className="text-[0.8125rem] font-bold text-primary">근무 건</p><h2 className="mt-0.5 text-[1.1875rem] font-extrabold text-ink">진행·예정 근무 {visible.length}건</h2></div>
       <GigProjectCards projects={visible} today={todayKST()} />
     </section>
   </main>;

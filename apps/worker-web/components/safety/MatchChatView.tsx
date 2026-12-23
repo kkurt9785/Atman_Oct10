@@ -41,7 +41,7 @@ export function MatchChatView({ client, applicationId, variant, title, subtitle 
             const mine = message.sender_id === chat.userId, label = message.sender_type === 'worker' ? '근무자' : '사업장 담당자';
             return <article key={message.id} className={`max-w-[85%] shrink-0 ${mine ? 'self-end' : 'self-start'}`}>
               <p className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-[15px] leading-6 [overflow-wrap:anywhere] ${mine ? 'rounded-br-md bg-primary text-white' : 'rounded-bl-md border border-line bg-white text-ink'}`}>{message.body}</p>
-              <div className={`flex items-center gap-1 ${mine ? 'justify-end' : ''}`}><time className="text-[11px] text-sub">{timeLabel(message.created_at)}</time>{!mine && <MessageSafetyActions source="match" messageId={message.id} authorId={message.sender_id} label={label} onChanged={value => { setNotice(value); void chat.load(); }} />}</div>
+              <div className={`flex items-center gap-1 ${mine ? 'justify-end' : ''}`}><time className="text-[13px] text-sub">{timeLabel(message.created_at)}</time>{!mine && <MessageSafetyActions source="match" messageId={message.id} authorId={message.sender_id} label={label} onChanged={value => { setNotice(value); void chat.load(); }} />}</div>
             </article>;
           })}
         </>}

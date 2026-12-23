@@ -41,7 +41,7 @@ function Row({ c, checked, onToggle, locked }: { c: VacancyCandidate; checked: b
         <span className="block truncate text-body font-bold text-ink">{c.name}</span>
         <span className={`block truncate text-[0.75rem] ${c.blockReason ? 'text-sub' : 'text-tertiary'}`}>{detail}</span>
       </span>
-      {status && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-extrabold ${status.className}`}>{status.text}</span>}
+      {status && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.8125rem] font-extrabold ${status.className}`}>{status.text}</span>}
     </label>
   );
 }

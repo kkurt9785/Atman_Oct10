@@ -298,7 +298,7 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
           {preview.workDescription && <div className="flex justify-between gap-4 py-3 [@media(max-height:700px)]:py-2"><dt className="shrink-0 text-sub">업무</dt><dd className="text-right font-bold text-ink">{preview.workDescription}</dd></div>}
           {payText && <div className="flex justify-between gap-4 py-3 [@media(max-height:700px)]:py-2"><dt className="shrink-0 text-sub">급여 조건</dt><dd className="text-right font-bold text-ink">{payText}</dd></div>}
           {!payText && preview.payHidden && <div className="flex justify-between gap-4 py-3 [@media(max-height:700px)]:py-2"><dt className="shrink-0 text-sub">급여 조건</dt><dd className="text-right text-[12px] text-sub">로그인하면 확인할 수 있어요</dd></div>}
-          {preview.phoneLast4 && <div className="flex justify-between gap-4 py-3 [@media(max-height:700px)]:py-2"><dt className="shrink-0 text-sub">{isGig ? '사장님이 적은 연락처' : '관리자 메모 연락처'}</dt><dd className="text-right font-bold text-ink">끝 4자리 {preview.phoneLast4}<span className="ml-1 block text-[10px] font-medium text-sub">계정 인증에는 사용하지 않아요</span></dd></div>}
+          {preview.phoneLast4 && <div className="flex justify-between gap-4 py-3 [@media(max-height:700px)]:py-2"><dt className="shrink-0 text-sub">{isGig ? '사장님이 적은 연락처' : '관리자 메모 연락처'}</dt><dd className="text-right font-bold text-ink">끝 4자리 {preview.phoneLast4}<span className="ml-1 block text-[13px] font-medium text-sub">계정 인증에는 사용하지 않아요</span></dd></div>}
         </dl>
       </div>}
 
@@ -310,7 +310,7 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
           <button type="button" onClick={() => void claimInvite()} className="flex min-h-11 w-full items-center justify-center text-[13px] font-bold text-sub">설치 없이 지금 수락하기</button>
         </> : <>
           <button type="button" onClick={() => setInstallGuide(true)} className="mt-5 [@media(max-height:700px)]:mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-primary font-bold text-white">앱 추가하고 수락하기 · 방법 보기</button>
-          <p className="mt-2 text-center text-[11px] leading-5 text-sub">홈 화면에 추가한 잇닿 근무자에서 카카오로 한 번만 로그인하면 수락까지 끝나요{isGig ? ' · 새 근무 알림도 받아요' : ''}</p>
+          <p className="mt-2 text-center text-[13px] leading-5 text-sub">홈 화면에 추가한 잇닿 근무자에서 카카오로 한 번만 로그인하면 수락까지 끝나요{isGig ? ' · 새 근무 알림도 받아요' : ''}</p>
           <button type="button" onClick={() => void claimInvite()} className="mt-1 flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-white text-[13px] font-bold text-ink">설치 없이 지금 수락하기</button>
         </>) : <>
           {/* 주 버튼은 화면 아래(시연 띠 위)에 붙어 따라온다 — 360×740 에서 버튼이 시연 띠에 가려 윗부분만 보였다(2026-12-08 QA2) */}
@@ -319,15 +319,15 @@ export function JoinInvite({ variant }: { variant: JoinVariant }) {
             {!signedIn ? (inKakaoTalk ? `${kakaoIos ? '사파리로' : '크롬으로'} 열고 수락하기` : '카카오로 가입하고 초대 수락') : !hasWorker ? '인적사항 등록하고 초대 수락' : '초대 수락하고 연결'}
           </button>
           {(!signedIn || !hasWorker) && (
-            <p className="mt-2 text-center text-[11px] leading-5 text-sub">
+            <p className="mt-2 text-center text-[13px] leading-5 text-sub">
               {!signedIn && inKakaoTalk
                 ? `카카오톡 안에서는 로그인이 안 돼서 ${kakaoIos ? '사파리' : '크롬'}에서 이어서 해요 · 전화번호 없이 카카오 로그인으로만 연결돼요.`
                 : '앱 설치 없이 바로 수락돼요.'}
             </p>
           )}
         </>}
-        {isGig && signedIn && hasWorker && <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-center text-[11px] leading-5 text-sub">{bankLabel ? <>수락하면 내 지급 계좌(<b className="text-ink">{bankLabel}</b>) 정보가 이 근무지의 지급 담당자에게 전달돼요.</> : '수락 후 근태·지급 탭에서 지급 계좌를 등록·전달해 주세요.'}</p>}
-        {isGig && signedIn && hasWorker && demoSession && <p className="mt-1 text-center text-[11px] font-bold leading-5 text-sub">시연에서는 실제 계좌가 전달되지 않아요. 시연용 가상 계좌만 시연 사업장에 보여요.</p>}
+        {isGig && signedIn && hasWorker && <p className="mt-2 rounded-xl bg-bg px-3 py-2 text-center text-[13px] leading-5 text-sub">{bankLabel ? <>수락하면 내 지급 계좌(<b className="text-ink">{bankLabel}</b>) 정보가 이 근무지의 지급 담당자에게 전달돼요.</> : '수락 후 근태·지급 탭에서 지급 계좌를 등록·전달해 주세요.'}</p>}
+        {isGig && signedIn && hasWorker && demoSession && <p className="mt-1 text-center text-[13px] font-bold leading-5 text-sub">시연에서는 실제 계좌가 전달되지 않아요. 시연용 가상 계좌만 시연 사업장에 보여요.</p>}
         {isGig && DEMO_ENABLED && !signedIn && <Link href="/gig/demo" className="mt-2 flex min-h-11 items-center justify-center text-[12px] font-bold text-sub">내 초대가 아니라면 시연 먼저 보기 →</Link>}
       </>}
       {status === 'claiming' && <button disabled className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-primary font-bold text-white opacity-60">연결 중...</button>}

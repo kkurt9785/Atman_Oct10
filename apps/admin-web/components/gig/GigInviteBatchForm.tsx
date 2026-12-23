@@ -93,7 +93,7 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
 
   return <form onSubmit={submit} aria-busy={pending} className="mt-3 scroll-mb-24 rounded-xl border border-line p-3">
     <p className="text-[0.75rem] font-extrabold text-ink">새 사람 초대</p>
-    <p className="mt-1 text-[0.6875rem] leading-4 text-sub">한 줄에 한 명씩 이름을 적거나 명단을 붙여 넣어 주세요. 빈 줄은 건너뛰어요. 이 근무의 일정과 시급으로 등록한 뒤 초대 링크를 한 명씩 보내 주세요.</p>
+    <p className="mt-1 text-[0.8125rem] leading-5 text-sub">한 줄에 한 명씩 이름을 적거나 명단을 붙여 넣어 주세요. 빈 줄은 건너뛰어요. 이 근무의 일정과 시급으로 등록한 뒤 초대 링크를 한 명씩 보내 주세요.</p>
     <fieldset disabled={pending} className="min-w-0 disabled:opacity-60">
       <ul className="mt-2 space-y-2">
         {rows.map((row, index) => <li key={row.key} className={`grid gap-2 ${many ? 'grid-cols-[minmax(0,5fr)_minmax(0,7fr)_2.5rem]' : 'grid-cols-2'}`}>
@@ -105,14 +105,14 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
             inputMode="tel" enterKeyHint="next" autoComplete="off" aria-label={many ? `${index + 1}번째 사람 휴대전화 (선택)` : '휴대전화 (선택)'} placeholder="휴대전화 · 선택"
             className={`h-11 min-w-0 scroll-mb-48 rounded-xl border border-line bg-white text-[0.8125rem] ${many ? 'px-2.5' : 'px-3'}`} />
           {many && <button type="button" onClick={() => removeRow(row.key)} aria-label={`${row.name.trim() || `${index + 1}번째 사람`} 줄 빼기`}
-            className="flex h-11 w-10 items-center justify-center rounded-xl bg-bg text-[1rem] font-bold text-sub">×</button>}
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg text-[1rem] font-bold text-sub">×</button>}
         </li>)}
       </ul>
       <button type="button" onClick={addRow} disabled={rows.length >= GIG_INVITE_BATCH_MAX}
-        className="mt-2 flex h-10 w-full items-center justify-center rounded-xl border border-dashed border-primary/40 bg-white text-[0.75rem] font-extrabold text-primary disabled:border-line disabled:text-sub">
+        className="mt-2 flex h-11 w-full items-center justify-center rounded-xl border border-dashed border-primary/40 bg-white text-[0.75rem] font-extrabold text-primary disabled:border-line disabled:text-sub">
         {rows.length >= GIG_INVITE_BATCH_MAX ? `한 번에 ${GIG_INVITE_BATCH_MAX}명까지 넣을 수 있어요` : '+ 한 명 더'}
       </button>
-      <button className="mt-2 h-10 w-full rounded-xl bg-primary text-[0.75rem] font-extrabold text-white">
+      <button className="mt-2 h-11 w-full rounded-xl bg-primary text-[0.75rem] font-extrabold text-white">
         {pending ? '등록 중...' : filled >= 2 ? `${filled}명 등록하고 초대 만들기` : '등록하고 일회용 초대 만들기'}
       </button>
     </fieldset>
@@ -137,7 +137,7 @@ export function GigInviteBatchForm({ projectId, workerOrigin }: { projectId: str
         <p className="font-extrabold">{capped.length}명은 인원 한도 때문에 등록하지 못했어요</p>
         <p className="mt-1">지금 이용 중인 요금으로는 한 현장에 {outcome.limit}명까지 등록할 수 있어요. 수락을 기다리는 초대와 아직 시작 전인 근무자도 함께 세어요.</p>
         <p className="mt-1 font-bold">못 넣은 사람: {capped.map((row) => row.name).join(', ')} · 입력칸에 그대로 남겨 뒀어요.</p>
-        <Link href="/membership" className="mt-1 inline-flex min-h-10 items-center font-extrabold text-primary">이용 현황 보기 →</Link>
+        <Link href="/membership" className="mt-1 inline-flex min-h-11 items-center font-extrabold text-primary">이용 현황 보기 →</Link>
       </div>}
       {failed.length > 0 && <div role="alert" className="rounded-xl bg-red-50 p-3 text-[0.75rem] leading-5 text-red-600">
         <p className="font-extrabold">{failed.length}명은 등록하지 못했어요</p>

@@ -117,7 +117,7 @@ export function AttendanceRealtime({ facilityId }: { facilityId: string | null }
   }
 
   return <>
-    {hasFreshRecord&&<button type="button" onClick={refreshNow} className="mt-4 flex w-full items-center justify-between rounded-2xl bg-primary px-4 py-3 text-left text-white shadow-btn"><span><b className="block text-[0.8125rem]">새 출퇴근 기록이 들어왔어요</b><span className="mt-0.5 block text-[0.6875rem] text-white/80">근태 현황에 자동으로 반영했어요.</span></span><span className="text-[0.75rem] font-extrabold">새 기록 보기 →</span></button>}
+    {hasFreshRecord&&<button type="button" onClick={refreshNow} className="mt-4 flex w-full items-center justify-between rounded-2xl bg-primary px-4 py-3 text-left text-white shadow-btn"><span><b className="block text-[0.8125rem]">새 출퇴근 기록이 들어왔어요</b><span className="mt-0.5 block text-[0.8125rem] text-white/80">근태 현황에 자동으로 반영했어요.</span></span><span className="text-[0.75rem] font-extrabold">새 기록 보기 →</span></button>}
     {/* 연결 상태는 한 줄로 — 예전엔 설명 문단까지 110px를 차지해 '확인 필요' 목록을 밀어냈다 */}
     <section className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-white px-4 py-2.5 shadow-card">
       <span className={`h-2 w-2 shrink-0 rounded-full ${connection==='live'?'bg-success':'bg-info'}`} aria-hidden/>
@@ -125,7 +125,7 @@ export function AttendanceRealtime({ facilityId }: { facilityId: string | null }
       <button type="button" onClick={refreshNow} className="h-11 shrink-0 rounded-lg px-2 text-[0.75rem] font-bold text-sub">새로 보기</button>
       <button type="button" onClick={enablePush} disabled={pushEnabled || pushLoading} className={`h-11 shrink-0 rounded-lg px-3 text-[0.75rem] font-extrabold ${pushEnabled?'bg-success-light text-success':'bg-primary text-white'}`}>{pushLoading?'설정 중...':pushEnabled?'알림 켜짐':'알림 켜기'}</button>
     </section>
-    {pushMessage&&<p role="status" className="mt-1 px-1 text-[0.6875rem] font-bold text-primary">{pushMessage}</p>}
+    {pushMessage&&<p role="status" className="mt-1 px-1 text-[0.8125rem] font-bold text-primary">{pushMessage}</p>}
     {toast&&<div role="status" aria-live="polite" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-[430px] rounded-2xl bg-ink px-4 py-3 text-[0.8125rem] font-bold text-white shadow-xl">{toast}</div>}
   </>;
 }

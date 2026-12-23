@@ -105,7 +105,7 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
                 {facility ? FACILITY_TYPE_LABEL[facility.facility_type] ?? '의료 사업장' : ''}
               </p>
               <h2 className="text-[20px] font-extrabold text-ink">{facilityName}</h2>
-              {trust?.business_status === 'active' && <p className="mt-1 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">사업자등록 상태 확인 ✓</p>}
+              {trust?.business_status === 'active' && <p className="mt-1 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[13px] font-extrabold text-emerald-700">사업자등록 상태 확인 ✓</p>}
               {/* 직업안정법 §25(2026-12-10) — 체불사업주 명단 공개·산재 공표 사업장이면 구직자에게 그 사실을 게재한다 */}
               <PublicFlagNotes flags={flags} />
             </div>
@@ -128,10 +128,10 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
 
               {facility?.facility_type==='pharmacy'&&pharmacy&&(pharmacy.pharmacy_type||pharmacy.pharmacy_system||pharmacy.average_daily_prescriptions||pharmacy.handover_minutes)&&(
                 <div className="mb-4 grid grid-cols-2 gap-2 rounded-card bg-bg p-4">
-                  {pharmacy.pharmacy_type&&<div><p className="text-[11px] text-tertiary">약국 유형</p><b className="text-[14px]">{pharmacy.pharmacy_type}</b></div>}
-                  {pharmacy.pharmacy_system&&<div><p className="text-[11px] text-tertiary">전산 프로그램</p><b className="text-[14px]">{pharmacy.pharmacy_system}</b></div>}
-                  {pharmacy.average_daily_prescriptions!=null&&<div><p className="text-[11px] text-tertiary">일평균 처방전</p><b className="text-[14px]">{pharmacy.average_daily_prescriptions}건</b></div>}
-                  {pharmacy.handover_minutes!=null&&<div><p className="text-[11px] text-tertiary">인수인계</p><b className="text-[14px]">{pharmacy.handover_minutes}분</b></div>}
+                  {pharmacy.pharmacy_type&&<div><p className="text-[13px] text-tertiary">약국 유형</p><b className="text-[14px]">{pharmacy.pharmacy_type}</b></div>}
+                  {pharmacy.pharmacy_system&&<div><p className="text-[13px] text-tertiary">전산 프로그램</p><b className="text-[14px]">{pharmacy.pharmacy_system}</b></div>}
+                  {pharmacy.average_daily_prescriptions!=null&&<div><p className="text-[13px] text-tertiary">일평균 처방전</p><b className="text-[14px]">{pharmacy.average_daily_prescriptions}건</b></div>}
+                  {pharmacy.handover_minutes!=null&&<div><p className="text-[13px] text-tertiary">인수인계</p><b className="text-[14px]">{pharmacy.handover_minutes}분</b></div>}
                 </div>
               )}
 
@@ -157,19 +157,19 @@ export function FacilitySheet({ facilityId, facilityName, shiftId = null, onClos
                 <div className="bg-bg rounded-card p-4 mb-4 flex gap-6">
                   {facility?.bed_count && (
                     <div>
-                      <p className="text-[11px] text-tertiary mb-0.5">병상</p>
+                      <p className="text-[13px] text-tertiary mb-0.5">병상</p>
                       <p className="text-[16px] font-extrabold text-ink">{facility.bed_count}병상</p>
                     </div>
                   )}
                   {facility?.main_department && (
                     <div>
-                      <p className="text-[11px] text-tertiary mb-0.5">병동</p>
+                      <p className="text-[13px] text-tertiary mb-0.5">병동</p>
                       <p className="text-[16px] font-extrabold text-ink">{facility.main_department}</p>
                     </div>
                   )}
                   {facility?.emr_system && (
                     <div>
-                      <p className="text-[11px] text-tertiary mb-0.5">EMR</p>
+                      <p className="text-[13px] text-tertiary mb-0.5">EMR</p>
                       <p className="text-[16px] font-extrabold text-ink">{facility.emr_system}</p>
                     </div>
                   )}

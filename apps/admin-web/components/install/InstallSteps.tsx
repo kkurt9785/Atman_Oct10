@@ -47,7 +47,7 @@ export function InstallGallery({ steps, className = '' }: { steps: InstallStep[]
         <figure key={step.title} className="w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-white">
           <img src={step.image!.src} alt={step.image!.alt} width={680} height={300} loading="lazy" decoding="async" className="block aspect-[680/300] w-full object-cover" />
           <figcaption className="flex items-center gap-2 px-3 py-1.5">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[0.6875rem] font-extrabold text-white">{index + 1}</span>
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[0.8125rem] font-extrabold text-white">{index + 1}</span>
             <span className="truncate text-[0.75rem] font-bold text-ink">{step.title}</span>
           </figcaption>
         </figure>
@@ -70,7 +70,7 @@ export function SafariToolbarPointer({ info }: { info: BrowserInfo }) {
   const modern = info.safariMajor >= 26;
   return (
     <div aria-hidden="true" className={`pointer-events-none fixed bottom-[calc(6px+env(safe-area-inset-bottom))] z-40 flex flex-col items-center ${modern ? 'right-4' : 'left-1/2 -translate-x-1/2'}`}>
-      <span className="rounded-full bg-ink px-2.5 py-1 text-[0.6875rem] font-extrabold text-white">{modern ? '⋯ 여기' : '공유 여기'}</span>
+      <span className="rounded-full bg-ink px-2.5 py-1 text-[0.8125rem] font-extrabold text-white">{modern ? '⋯ 여기' : '공유 여기'}</span>
       <span className="mt-0.5 animate-bounce text-[22px] leading-none text-ink">↓</span>
     </div>
   );

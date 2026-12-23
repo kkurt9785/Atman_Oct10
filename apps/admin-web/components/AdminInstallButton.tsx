@@ -105,7 +105,7 @@ export function AdminInstallButton({ compact = false }: { compact?: boolean }) {
       >
         {compact ? (
           <>
-            <span><b className="block text-[0.875rem] text-ink">관리자 앱 설치</b><span className="mt-0.5 block text-[0.6875rem] text-sub">홈 화면에서 관리자 앱을 바로 열어요</span></span>
+            <span><b className="block text-[0.875rem] text-ink">관리자 앱 설치</b><span className="mt-0.5 block text-[0.8125rem] text-sub">홈 화면에서 관리자 앱을 바로 열어요</span></span>
             <span className="text-[0.8125rem] font-extrabold text-primary">방법 보기 →</span>
           </>
         ) : (

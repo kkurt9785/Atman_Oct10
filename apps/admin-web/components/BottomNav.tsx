@@ -63,7 +63,7 @@ export function BottomNav({ mode, canPay = true }: { mode: FacilityMode | null; 
           <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} aria-label={count ? `${t.label} ${count}${t.badge === 'pay' ? '명' : '건'}` : undefined}
             className={`flex-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[var(--bottom-nav-height)] py-2 ${active ? 'text-primary' : 'text-sub'}`}>
             <span className={`relative flex h-6 w-12 items-center justify-center rounded-full ${active ? 'bg-primary/10' : ''}`}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[t.icon]}</svg>
-              {count && <span aria-hidden="true" className={`absolute -top-1.5 right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[0.625rem] font-extrabold leading-none text-white ${t.badge === 'pay' ? 'bg-amber-500' : 'bg-red-500'}`}>{count}</span>}
+              {count && <span aria-hidden="true" className={`absolute -top-1.5 right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[0.75rem] font-extrabold leading-none text-white ${t.badge === 'pay' ? 'bg-amber-500' : 'bg-red-500'}`}>{count}</span>}
             </span>
             <span className="text-[0.8125rem] leading-4 font-semibold whitespace-nowrap">{t.label}</span>
           </Link>

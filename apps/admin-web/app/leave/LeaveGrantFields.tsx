@@ -27,7 +27,7 @@ export function LeaveGrantFields({ staff, today }: { staff: LeaveGrantStaff[]; t
         <p className="mt-1 text-[0.75rem] leading-5 text-sub">입사일 {selected?.hireDate?.replaceAll('-', '.')} 기준 · {suggestion.basis === 'monthly'
           ? `근무 ${suggestion.serviceMonths}개월(1년 미만은 한 달 개근마다 1일, 최대 11일)`
           : `근무 만 ${suggestion.serviceYears}년(1년 이상 15일, 3년부터 2년마다 1일씩 늘어 최대 25일)`}</p>
-        <p className="mt-1 text-[0.6875rem] leading-4 text-tertiary">참고용이에요. 5인 미만 사업장·주 15시간 미만 근무는 법정 연차 대상이 아니고, 출근율·회계연도 기준에 따라 달라질 수 있어요.</p>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-tertiary">참고용이에요. 5인 미만 사업장·주 15시간 미만 근무는 법정 연차 대상이 아니고, 출근율·회계연도 기준에 따라 달라질 수 있어요.</p>
         <button type="button" onClick={() => setGranted(String(suggestion.days))} className="mt-2 h-11 w-full rounded-xl border border-primary/30 bg-primary/5 text-[0.8125rem] font-bold text-primary">{suggestion.days}일로 채우기</button>
       </div>
     ) : (

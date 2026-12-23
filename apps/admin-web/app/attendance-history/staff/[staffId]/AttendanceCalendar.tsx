@@ -34,7 +34,7 @@ export function AttendanceCalendar({ month, rows, today }: { month: string; rows
   return (
     <div className="mt-4">
       <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-7 text-center text-[0.6875rem] font-bold text-sub">
+        <div className="grid grid-cols-7 text-center text-[0.8125rem] font-bold text-sub">
           {['일', '월', '화', '수', '목', '금', '토'].map((d, i) => (
             <span key={d} className={`py-1 ${i === 0 || i === 6 ? weekendTone : ''}`}>{d}</span>
           ))}
@@ -66,7 +66,7 @@ export function AttendanceCalendar({ month, rows, today }: { month: string; rows
         </div>
         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-3">
           {LEGEND.map(([color, label]) => (
-            <span key={label} className="flex items-center gap-1 text-[0.6875rem] text-sub">
+            <span key={label} className="flex items-center gap-1 text-[0.8125rem] text-sub">
               <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${color}`} aria-hidden="true" />{label}
             </span>
           ))}
@@ -79,14 +79,14 @@ export function AttendanceCalendar({ month, rows, today }: { month: string; rows
         <div className="mt-3 rounded-2xl bg-white p-4 shadow-sm" role="region" aria-live="polite" aria-label="선택한 날짜 상세">
           <div className="flex items-center justify-between">
             <p className="text-[0.8125rem] font-extrabold">{formatDate(row.workDate)} <span className="ml-1 font-medium text-sub">예정 {row.scheduledStart?.slice(0, 5) ?? '—'}~{row.scheduledEnd?.slice(0, 5) ?? '—'}</span></p>
-            <span className="rounded-full bg-bg px-2.5 py-1 text-[0.6875rem] font-bold">{STATUS_LABEL[row.status] ?? row.status}</span>
+            <span className="rounded-full bg-bg px-2.5 py-1 text-[0.8125rem] font-bold">{STATUS_LABEL[row.status] ?? row.status}</span>
           </div>
           <div className="mt-3 rounded-xl bg-bg p-3 text-[0.75rem]">
             <div className="flex justify-between"><span className="text-sub">실제 출퇴근</span><b>{dt(row.checkInAt)} → {dt(row.checkOutAt)}</b></div>
             <div className="mt-2 flex justify-between"><span className="text-sub">인정 근무</span><b>{hm(row.workedMinutes)}</b></div>
             <div className="mt-2 flex justify-between"><span className="text-sub">인증</span><b>{AUTH[row.method ?? ''] ?? row.method ?? '—'}</b></div>
             {(row.lateMinutes > 0 || row.earlyLeaveMinutes > 0) && <p className="mt-2 text-right font-bold text-warning">{[row.lateMinutes > 0 ? `지각 ${row.lateMinutes}분` : '', row.earlyLeaveMinutes > 0 ? `조퇴 ${row.earlyLeaveMinutes}분` : ''].filter(Boolean).join(' · ')}</p>}
-            {row.correctionReason && <p className="mt-2 text-[0.6875rem] text-sub">수정 사유: {row.correctionReason}</p>}
+            {row.correctionReason && <p className="mt-2 text-[0.8125rem] text-sub">수정 사유: {row.correctionReason}</p>}
           </div>
         </div>
       ) : (

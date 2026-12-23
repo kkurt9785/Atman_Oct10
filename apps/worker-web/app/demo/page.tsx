@@ -32,7 +32,7 @@ export default function WorkerDemoPage() {
       <div className="mx-auto max-w-md">
         <div className="flex items-center justify-between">
           <Wordmark size={20} />
-          <span className="rounded-full bg-ink px-3 py-1 text-[10px] font-extrabold tracking-[0.08em] text-white">시연</span>
+          <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-extrabold tracking-[0.08em] text-white">시연</span>
         </div>
 
         <div className="mt-4 flex flex-col items-center text-center">

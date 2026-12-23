@@ -115,7 +115,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
           <p className="text-body font-extrabold text-ink">{scheduleGapCount > 0 ? `앞으로 7일에 채울 자리가 ${scheduleGapCount}명 있어요` : '반복되는 근무표를 자동으로 만들어 드려요'}</p>
           <p className="text-label text-sub mt-1 leading-5">{scheduleGapCount > 0 ? '운영 자동화를 켜면 이 공백을 공고로 한 번에 만들고, 조건이 맞는 근무자에게 바로 알림이 가요. 지금은 아래에서 공백만 확인할 수 있어요.' : '부서·시간별 필요 인원을 한 번 저장해두면 근무표·휴가·근태를 비교해 부족한 시간만 알려드려요.'}</p>
           <p className="text-label text-sub mt-2 leading-5">Pro · Pharmacy Plus 요금제 기능이에요.</p>
-          <Link href="/membership" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">요금제 살펴보기</Link>
+          <Link href="/membership" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">요금제 살펴보기</Link>
         </Card>
       )}
       <div className="mt-3 mb-5 px-1">
@@ -157,10 +157,10 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
                       <p className="mt-0.5 text-[0.8125rem] text-sub">{alert.employment === 'staff' ? '기존 직원' : '단기 근무'} · {alert.department ?? (isPharmacy?'조제실':'부서 미지정')}</p>
                     </div>
                     {alert.kind === 'no_show' && alert.employment === 'shift' && !alert.replacementEligible
-                      ? <Link href="/timesheet#approvals" className="flex h-10 shrink-0 items-center rounded-xl bg-ink px-3 text-[0.8125rem] font-bold whitespace-nowrap text-white">출근 확인</Link>
+                      ? <Link href="/timesheet#approvals" className="flex h-11 shrink-0 items-center rounded-xl bg-ink px-3 text-[0.8125rem] font-bold whitespace-nowrap text-white">출근 확인</Link>
                       : <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <Link href={alert.employment === 'staff' && alert.staffId ? `/vacancy?staff=${alert.staffId}&date=${alert.shiftDate}` : alert.kind === 'no_show' ? `/vacancy?replace=${alert.shiftId}` : `/vacancy?shift=${alert.shiftId}`} className="flex h-10 items-center rounded-xl bg-primary px-3 text-[0.8125rem] font-extrabold whitespace-nowrap text-white">결원 채우기</Link>
-                          {alert.kind === 'no_show' && <Link href="/timesheet#approvals" className="text-[0.8125rem] font-bold text-sub underline">출근 확인</Link>}
+                          <Link href={alert.employment === 'staff' && alert.staffId ? `/vacancy?staff=${alert.staffId}&date=${alert.shiftDate}` : alert.kind === 'no_show' ? `/vacancy?replace=${alert.shiftId}` : `/vacancy?shift=${alert.shiftId}`} className="flex h-11 items-center rounded-xl bg-primary px-3 text-[0.8125rem] font-extrabold whitespace-nowrap text-white">결원 채우기</Link>
+                          {alert.kind === 'no_show' && <Link href="/timesheet#approvals" className="-mb-3 -mt-1.5 flex min-h-11 items-center text-[0.8125rem] font-bold text-sub underline">출근 확인</Link>}
                         </div>}
                   </div>
                 </Card>
@@ -190,7 +190,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       <Fold id="staffing-recommendations" eyebrow="근무표·휴가·근태 자동 분석 · 앞으로 7일" title="인력 공백 알림" open={opened === 'staffing-recommendations'}
         badge={requirements.length === 0 ? '기준 필요' : recommendations.length > 0 ? `${recommendations.length}건` : '추가 공고 없음'} warn={requirements.length === 0 || recommendations.length > 0}>
         {requirements.length === 0 ? (
-          <Card className="border border-line"><p className="text-body font-extrabold text-ink">먼저 부서별 필요 인원을 정해 주세요</p><p className="text-label text-sub mt-1">기준을 한 번 저장하면 근무표·휴가·근태를 비교해 부족한 시간만 알려드려요.</p><a href="#staffing-settings" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">필요 인원 설정</a></Card>
+          <Card className="border border-line"><p className="text-body font-extrabold text-ink">먼저 부서별 필요 인원을 정해 주세요</p><p className="text-label text-sub mt-1">기준을 한 번 저장하면 근무표·휴가·근태를 비교해 부족한 시간만 알려드려요.</p><a href="#staffing-settings" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-white">필요 인원 설정</a></Card>
         ) : recommendations.length === 0 ? (
           <Card><p className="text-body font-extrabold text-ink">추가로 올릴 공고가 없어요</p><p className="text-label text-sub mt-1">고정 직원·확정 인력·모집 중 공고를 합쳐 필요 인원을 반영했어요. 모집 중 공고는 아직 충원된 인원이 아니니 지원 현황을 확인해 주세요.</p></Card>
         ) : (
@@ -259,7 +259,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
                   : day.planned > 0 ? <><p className="text-label font-extrabold text-success">필요 인원 충원 완료</p><p className="text-[0.8125rem] text-sub mt-0.5">확정 {day.filled}명</p></>
                   : <p className="text-label text-sub">등록된 근무 없음</p>}
               </div>
-              {isRecruiting && !isGap ? <Link href="/applications" className="h-9 shrink-0 rounded-xl bg-primary px-3 flex items-center text-[0.8125rem] font-extrabold text-white">지원 확인</Link>
+              {isRecruiting && !isGap ? <Link href="/applications" className="h-11 shrink-0 rounded-xl bg-primary px-3 flex items-center text-[0.8125rem] font-extrabold text-white">지원 확인</Link>
                 : null}
             </div>;
           })}

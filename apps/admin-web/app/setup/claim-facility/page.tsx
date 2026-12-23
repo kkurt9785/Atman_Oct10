@@ -214,7 +214,7 @@ export default function ClaimFacilityPage() {
             {([['all',`전체 ${results.length}`],['medical',`병원·의원 ${medicalCount}`],['care',`요양병원 ${careCount}`],['pharmacy',`약국 ${pharmacyCount}`]] as const).map(([key,label])=>(
               <button key={key} type="button" onClick={()=>{setTypeFilter(key);setSelected(null);setRegisterHit(null);}}
                 aria-pressed={typeFilter===key}
-                className={`h-9 rounded-full border px-3 text-[0.8125rem] font-bold ${typeFilter===key?'border-primary bg-primary/5 text-primary':'border-line bg-white text-sub'}`}>
+                className={`h-11 rounded-full border px-3 text-[0.8125rem] font-bold ${typeFilter===key?'border-primary bg-primary/5 text-primary':'border-line bg-white text-sub'}`}>
                 {label}
               </button>
             ))}

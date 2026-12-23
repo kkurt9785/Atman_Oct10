@@ -20,7 +20,7 @@ export function TrialExtendButton({ facilityId, name }: { facilityId: string; na
   return (
     <span className="flex flex-col items-end">
       <button type="button" disabled={isPending} onClick={extend} className="rounded-xl bg-bg px-3 py-2 text-[0.8125rem] font-bold text-ink disabled:opacity-60">{isPending ? '연장 중…' : '30일 연장'}</button>
-      {message && <span role="status" className="mt-0.5 max-w-[9rem] text-right text-[0.6875rem] text-sub">{message}</span>}
+      {message && <span role="status" className="mt-0.5 max-w-[9rem] text-right text-[0.8125rem] text-sub">{message}</span>}
     </span>
   );
 }

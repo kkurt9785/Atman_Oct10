@@ -50,7 +50,7 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
             type="button"
             onClick={() => setCycle(c.key)}
             aria-pressed={cycle === c.key}
-            className={`h-10 rounded-xl text-[0.75rem] font-bold ${cycle === c.key ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-bg text-sub'}`}
+            className={`h-11 rounded-xl text-[0.75rem] font-bold ${cycle === c.key ?'bg-primary-light text-primary-dark ring-1 ring-inset ring-primary' : 'bg-bg text-sub'}`}
           >
             {c.label}
           </button>
@@ -58,7 +58,7 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
       </div>}
       {hasPaidPlan && cycle !== 'monthly' && (
         <div className="mb-3 rounded-xl bg-primary/5 border border-primary/15 px-3 py-2.5">
-          <p className="text-[0.6875rem] leading-4 text-sub">
+          <p className="text-[0.8125rem] leading-5 text-sub">
             {meta.months}개월 선결제 · 부가세 별도 · 중도해지 시 이용 개월은 할인 전 정상가로 정산 후 잔액 환불
           </p>
           <a href="#plan-contact" className="mt-1 inline-block text-[0.75rem] font-bold text-primary">운영팀에 전환 문의하기 →</a>
@@ -81,8 +81,8 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-title font-extrabold">{plan.name}</p>
-                  {popular && <span className="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-full bg-primary text-white">★ 인기</span>}
-                  {isCurrent && <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-success-light text-success">이용 중</span>}
+                  {popular && <span className="text-[0.8125rem] font-extrabold px-2 py-0.5 rounded-full bg-primary text-white">★ 인기</span>}
+                  {isCurrent && <span className="text-[0.8125rem] font-bold px-2 py-0.5 rounded-full bg-success-light text-success">이용 중</span>}
                 </div>
                 <div className="text-right flex-shrink-0">
                   {plan.monthly_fee === 0 ? (
@@ -90,13 +90,13 @@ export function PlanCards({ plans, currentPlanCode }: { plans: (PlanCardData & P
                   ) : discountable ? (
                     <>
                       <p className="text-[1.375rem] font-extrabold text-ink leading-none">{won(perMonth)}<span className="text-[0.75rem] font-bold text-sub"> /월</span></p>
-                      <p className="text-[0.6875rem] text-tertiary mt-0.5">{meta.months === 12 ? '연' : `${meta.months}개월`} {won(total)} 선결제</p>
-                      <p className="text-[0.6875rem] font-bold text-primary mt-0.5">월간 대비 {won(savings)} 절약</p>
+                      <p className="text-[0.8125rem] text-tertiary mt-0.5">{meta.months === 12 ? '연' : `${meta.months}개월`} {won(total)} 선결제</p>
+                      <p className="text-[0.8125rem] font-bold text-primary mt-0.5">월간 대비 {won(savings)} 절약</p>
                     </>
                   ) : (
                     <>
                       <p className="text-[1.375rem] font-extrabold text-ink leading-none">{won(plan.monthly_fee)}</p>
-                      <p className="text-[0.6875rem] text-tertiary mt-0.5">월 · 부가세 별도</p>
+                      <p className="text-[0.8125rem] text-tertiary mt-0.5">월 · 부가세 별도</p>
                     </>
                   )}
                 </div>

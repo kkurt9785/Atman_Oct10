@@ -55,7 +55,7 @@ export function DemoSignupCard({ kind }: { kind: DemoKind }) {
   if (kind === 'gig') {
     return (
       <section className="mt-4 rounded-2xl border border-primary/20 bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-extrabold text-primary">지금은 시연 화면이에요</p>
+        <p className="text-[13px] font-extrabold text-primary">지금은 시연 화면이에요</p>
         <p className="mt-1 text-[17px] font-extrabold leading-snug text-ink">초대 근무는 사장님 링크로 시작해요</p>
         <p className="mt-1.5 text-[12px] leading-5 text-sub">받은 링크를 열면 카카오로 가입하고 바로 연결돼요. 시연 계정은 여러 분이 같이 써서 알림 동의 변경·탈퇴는 할 수 없어요.</p>
         <div className="mt-4"><GigStartOptions /></div>
@@ -65,7 +65,7 @@ export function DemoSignupCard({ kind }: { kind: DemoKind }) {
   }
   return (
     <section className="mt-4 rounded-2xl bg-ink p-5 text-white">
-      <p className="text-[11px] font-extrabold text-white/60">지금은 시연 화면이에요</p>
+      <p className="text-[13px] font-extrabold text-white/60">지금은 시연 화면이에요</p>
       <p className="mt-1 text-[17px] font-extrabold leading-snug">마음에 드셨다면 내 계정으로 시작해 보세요</p>
       <p className="mt-1.5 text-[12px] leading-5 text-white/70">카카오로 가입하고 직군·지역만 고르면 근처 새 공고를 알림으로 받아요. 시연 계정은 여러 분이 같이 써서 알림 동의 변경·탈퇴는 할 수 없어요.</p>
       <div className="mt-4"><SignupButton /></div>

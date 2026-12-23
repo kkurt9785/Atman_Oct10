@@ -152,7 +152,7 @@ export function PayPeriodPanel({ today, until, keep, showBulk, items, excluded, 
           </div>
         </div>}
         {mode === 'later' && <div className="mt-2 rounded-xl bg-bg p-3">
-          <label className="block text-[0.8125rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={today} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
+          <label className="block text-[0.8125rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={today} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
           <div className="mt-2 grid grid-cols-3 gap-1.5 text-[0.8125rem] font-bold">
             {([['내일', 1], ['7일 뒤', 7], ['2주 뒤', 14]] as const).map(([label, days]) => <button key={label} type="button" onClick={() => setPayAt(addDays(today, days))} className="h-11 rounded-lg bg-white text-sub">{label}</button>)}
           </div>

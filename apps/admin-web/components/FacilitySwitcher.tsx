@@ -86,7 +86,7 @@ export function FacilitySwitcher({ initialFacility }: { initialFacility?: Switch
         value={selected}
         disabled={busy}
         onChange={(event) => void handleChange(event.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+        className="absolute -left-px -top-px h-[calc(100%+2px)] w-[calc(100%+2px)] cursor-pointer appearance-none opacity-0"
         aria-label={`사업장·현장 선택 — 지금 ${current.name} · ${badge.label}`}
       >
         {facilities.map((facility) => {

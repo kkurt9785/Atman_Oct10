@@ -71,7 +71,7 @@ export default async function PublicJobsPage() {
                       {s.region ? ` · ${s.region}` : ''}
                     </p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${roleToneOf(s.required_role)}`}>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${roleToneOf(s.required_role)}`}>
                     {roleLabel(s.required_role)}
                   </span>
                 </div>

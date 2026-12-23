@@ -66,7 +66,7 @@ export function CreatePayoutForm({ staffId, amount, until, disabled, disabledRea
       </div>
     ) : (
       <div className="mt-2 rounded-xl bg-bg p-3">
-        <label className="block text-[0.8125rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={todayKST()} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
+        <label className="block text-[0.8125rem] font-bold text-sub">지급 예정일<input type="date" value={payAt} min={todayKST()} onChange={(event) => setPayAt(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-[0.8125rem]" /></label>
         <div className="mt-2 grid grid-cols-3 gap-1.5 text-[0.8125rem] font-bold">
           {[['내일', 1], ['7일 뒤', 7], ['2주 뒤', 14]].map(([label, days]) => <button key={String(label)} type="button" onClick={() => setPayAt(plusDays(Number(days)))} className="h-11 rounded-lg bg-white text-sub">{label}</button>)}
         </div>

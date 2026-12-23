@@ -294,7 +294,7 @@ export function ApplicantCard({
                 <p className="text-[0.875rem] font-bold text-ink">채용 전에 면허·자격을 확인해 주세요</p>
                 <p className="mt-1 text-[0.8125rem] leading-5 text-sub">아래 버튼을 누르면 ‘면접·채용 과정에서 자격을 확인했어요’로 확인 방법·관리자·시각이 감사 기록에 남아요.</p>
                 <label className="mt-3 block text-[0.8125rem] font-bold text-sub">확인 방법
-                  <select value={credentialVerificationMethod} onChange={(event) => setCredentialVerificationMethod(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-amber-200 bg-white px-3 text-[0.8125rem] font-semibold text-ink">
+                  <select value={credentialVerificationMethod} onChange={(event) => setCredentialVerificationMethod(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-amber-200 bg-white px-3 text-[0.8125rem] font-semibold text-ink">
                     <option value="original_document">원본 확인</option>
                     <option value="official_lookup">공식 조회</option>
                     <option value="internal_hr_process">병원 내부 절차</option>

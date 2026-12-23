@@ -23,7 +23,7 @@ export default async function StaffAttendancePage({params,searchParams}:{params:
       <Link href="/attendance-history" className="text-label font-bold text-primary">← 근태 내역</Link>
       <div className="mt-2 flex items-center gap-2">
         <h1 className="text-display font-extrabold">{staff.name}</h1>
-        <span className="rounded-full bg-bg px-2 py-0.5 text-[0.6875rem] font-bold text-sub">{ROLE[staff.role]??staff.role} · {ENGAGEMENT[staff.engagementType]??staff.engagementType}</span>
+        <span className="rounded-full bg-bg px-2 py-0.5 text-[0.8125rem] font-bold text-sub">{ROLE[staff.role]??staff.role} · {ENGAGEMENT[staff.engagementType]??staff.engagementType}</span>
       </div>
       <p className="mt-1 text-label text-sub">{staff.department??'부서 미지정'}{staff.defaultStart?` · 근무 ${staff.defaultStart.slice(0,5)}~${staff.defaultEnd?.slice(0,5)??''}`:''}{firstWorkDate?` · 첫 기록 ${formatShortDate(firstWorkDate)}`:''}</p>
     </div>
@@ -33,13 +33,13 @@ export default async function StaffAttendancePage({params,searchParams}:{params:
       {hasNext?<Link href={`/attendance-history/staff/${staffId}?month=${moveMonth(month,1)}`} className="flex h-11 w-11 items-center justify-center text-xl">›</Link>:<span className="flex h-11 w-11 items-center justify-center text-xl text-line">›</span>}
     </div>
     <div className="mt-3 grid grid-cols-3 gap-2">
-      <Card className="p-3"><p className="text-[0.6875rem] text-sub">근무일</p><b className="mt-1 block text-title">{summary.workDays}일</b></Card>
-      <Card className="p-3"><p className="text-[0.6875rem] text-sub">인정 근무</p><b className="mt-1 block text-title">{hours(summary.workedMinutes)}</b></Card>
+      <Card className="p-3"><p className="text-[0.8125rem] text-sub">근무일</p><b className="mt-1 block text-title">{summary.workDays}일</b></Card>
+      <Card className="p-3"><p className="text-[0.8125rem] text-sub">인정 근무</p><b className="mt-1 block text-title">{hours(summary.workedMinutes)}</b></Card>
       {/* 횟수·분 모두 지각과 조퇴를 더한다 — 횟수는 지각만, 분은 조퇴만 세어 "0회 · 28분"이 됐다 */}
-      <Card className="p-3"><p className="text-[0.6875rem] text-sub">지각·조퇴</p><b className={`mt-1 block text-title ${summary.lateCount>0||summary.earlyLeaveMinutes>0?'text-warning':''}`}>{summary.lateCount+summary.earlyLeaveCount}회{summary.lateMinutes+summary.earlyLeaveMinutes>0?` · ${summary.lateMinutes+summary.earlyLeaveMinutes}분`:''}</b></Card>
+      <Card className="p-3"><p className="text-[0.8125rem] text-sub">지각·조퇴</p><b className={`mt-1 block text-title ${summary.lateCount>0||summary.earlyLeaveMinutes>0?'text-warning':''}`}>{summary.lateCount+summary.earlyLeaveCount}회{summary.lateMinutes+summary.earlyLeaveMinutes>0?` · ${summary.lateMinutes+summary.earlyLeaveMinutes}분`:''}</b></Card>
     </div>
     {summary.absentCount>0&&<Card className="mt-2 border border-red-200 bg-red-50 p-3 text-[0.75rem] font-bold text-red-600">이 달 결근 {summary.absentCount}건</Card>}
     <AttendanceCalendar month={month} rows={rows} today={todayKst}/>
-    <p className="mt-4 text-center text-[0.6875rem] text-sub">기록 수정·월 마감은 근태 내역(최근 3개월)에서 할 수 있어요.</p>
+    <p className="mt-4 text-center text-[0.8125rem] text-sub">기록 수정·월 마감은 근태 내역(최근 3개월)에서 할 수 있어요.</p>
   </main>;
 }

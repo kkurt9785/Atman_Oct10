@@ -99,7 +99,7 @@ export function AdminAccessSection({ admins, facilityWord, canInvite = false }: 
             <div className="mt-3 rounded-xl bg-bg p-3">
               <p className="break-all text-[0.75rem] leading-5 text-ink">{inviteUrl}</p>
               <button type="button" onClick={copyInvite} className="mt-2 h-11 w-full rounded-xl bg-ink text-[0.8125rem] font-bold text-white">{copied ? '복사했어요 ✓' : '링크 복사'}</button>
-              <p className="mt-2 text-[0.6875rem] leading-4 text-sub">24시간 안에 한 사람만 쓸 수 있어요. 여러 명을 추가하려면 한 명마다 새로 만들어 주세요.</p>
+              <p className="mt-2 text-[0.8125rem] leading-5 text-sub">24시간 안에 한 사람만 쓸 수 있어요. 여러 명을 추가하려면 한 명마다 새로 만들어 주세요.</p>
             </div>
           ) : (
             <button type="button" disabled={isPending} onClick={createInvite} className="mt-3 h-11 w-full rounded-xl border border-line bg-white text-[0.8125rem] font-bold text-ink disabled:opacity-60">＋ 초대 링크 만들기</button>

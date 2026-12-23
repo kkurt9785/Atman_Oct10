@@ -69,7 +69,7 @@ export default function WorkerIntroPage() {
     <section className="border-y border-line bg-white px-6 py-8">
       <p className="text-[13px] font-bold text-primary">근무 당일에도</p>
       <h2 className="mt-1 text-[21px] font-extrabold text-ink">근무지에서 출퇴근하기</h2>
-      <div className="mt-4 rounded-card bg-bg p-5"><p className="text-[15px] font-extrabold text-ink">사업장별 인증 방법을 확인해요</p><p className="mt-2 text-[13px] leading-relaxed text-sub">사업장에 따라 위치·동적 QR·Wi-Fi로 인증하거나 관리자가 기록해요. 강화 인증은 위치와 QR이 모두 필요해요.</p><div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-bold"><span className="rounded-xl bg-white px-2 py-3 text-primary">출근하기</span><span className="rounded-xl bg-white px-2 py-3 text-primary">근무 중</span><span className="rounded-xl bg-white px-2 py-3 text-primary">퇴근하기</span></div></div>
+      <div className="mt-4 rounded-card bg-bg p-5"><p className="text-[15px] font-extrabold text-ink">사업장별 인증 방법을 확인해요</p><p className="mt-2 text-[13px] leading-relaxed text-sub">사업장에 따라 위치·동적 QR·Wi-Fi로 인증하거나 관리자가 기록해요. 강화 인증은 위치와 QR이 모두 필요해요.</p><div className="mt-4 grid grid-cols-3 gap-2 text-center text-[13px] font-bold"><span className="rounded-xl bg-white px-2 py-3 text-primary">출근하기</span><span className="rounded-xl bg-white px-2 py-3 text-primary">근무 중</span><span className="rounded-xl bg-white px-2 py-3 text-primary">퇴근하기</span></div></div>
     </section>
 
     <section className="px-6 py-9">
@@ -90,6 +90,6 @@ export default function WorkerIntroPage() {
       </div>
     </section>
 
-    <footer className="px-6 pb-4 pt-9 text-[11px] leading-relaxed text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공해요.</p></footer>
+    <footer className="px-6 pb-4 pt-9 text-[13px] leading-relaxed text-tertiary"><BusinessInfo className="text-[12px] text-sub [word-break:keep-all]" /><p className="mt-2">잇닿은 직업정보제공사업 형태로 구인·구직 정보를 제공해요.</p></footer>
   </main>;
 }

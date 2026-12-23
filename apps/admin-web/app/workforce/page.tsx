@@ -50,9 +50,9 @@ export default async function WorkforcePage() {
       {members.some(member => member.credentialStatus === 'unknown') && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-label text-amber-800">서류 상태를 확인하지 못해 지금은 근무를 다시 요청할 수 없어요. <a href="/workforce" className="font-bold underline">다시 확인하기</a></p>}
 
       <div className="grid grid-cols-3 gap-2 mb-5">
-        <Card className="p-3"><p className="text-[0.6875rem] text-sub">전체</p><p className="text-title font-extrabold mt-1">{members.length}명</p></Card>
-        <Card className="p-3"><p className="text-[0.6875rem] text-sub">초대 가능</p><p className="text-title font-extrabold text-primary mt-1">{active.length}명</p></Card>
-        <Card className="p-3"><p className="text-[0.6875rem] text-sub">자격 확인</p><p className={`text-title font-extrabold mt-1 ${needsAttention.length>0?'text-warn':'text-ink'}`}>{needsAttention.length}건</p></Card>
+        <Card className="p-3"><p className="text-[0.8125rem] text-sub">전체</p><p className="text-title font-extrabold mt-1">{members.length}명</p></Card>
+        <Card className="p-3"><p className="text-[0.8125rem] text-sub">초대 가능</p><p className="text-title font-extrabold text-primary mt-1">{active.length}명</p></Card>
+        <Card className="p-3"><p className="text-[0.8125rem] text-sub">자격 확인</p><p className={`text-title font-extrabold mt-1 ${needsAttention.length>0?'text-warn':'text-ink'}`}>{needsAttention.length}건</p></Card>
       </div>
 
       {members.length === 0 ? (
@@ -71,12 +71,12 @@ export default async function WorkforcePage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-body font-extrabold text-ink">{member.name}</p>
-                      <span className={`text-[0.6875rem] font-bold rounded-full px-2 py-0.5 ${roleToneOf(member.role)}`}>{ROLE_LABEL[member.role]}</span>
+                      <span className={`text-[0.8125rem] font-bold rounded-full px-2 py-0.5 ${roleToneOf(member.role)}`}>{ROLE_LABEL[member.role]}</span>
                     </div>
                     <p className="text-label text-sub mt-1">완료 {member.completedShiftCount}회{member.totalWorkedMinutes>0?` · 누적 ${hours(member.totalWorkedMinutes)}`:''}</p>
-                    {member.lastWorkedAt && <p className="text-[0.6875rem] text-sub mt-1">최근 근무 {formatShortDate(member.lastWorkedAt)}</p>}
+                    {member.lastWorkedAt && <p className="text-[0.8125rem] text-sub mt-1">최근 근무 {formatShortDate(member.lastWorkedAt)}</p>}
                   </div>
-                  <span className={`shrink-0 text-[0.6875rem] font-bold rounded-full px-2.5 py-1 ${CREDENTIAL_STYLE[member.credentialStatus]}`}>
+                  <span className={`shrink-0 text-[0.8125rem] font-bold rounded-full px-2.5 py-1 ${CREDENTIAL_STYLE[member.credentialStatus]}`}>
                     {CREDENTIAL_LABEL[member.credentialStatus]}
                   </span>
                 </div>
@@ -103,7 +103,7 @@ export default async function WorkforcePage() {
                   {member.credentialStatus === 'unknown' ? '서류 확인 후 요청 가능' : member.credentialBlocked ? '자격 갱신 후 요청 가능' : '다시 요청하기'}
                 </Link>
                 {member.status === 'active' && !member.credentialBlocked && (
-                  <p className="mt-1.5 text-center text-[0.6875rem] text-sub">수락하면 한 번 더 확정해요</p>
+                  <p className="mt-1.5 text-center text-[0.8125rem] text-sub">수락하면 한 번 더 확정해요</p>
                 )}
               </Card>
             );

@@ -62,14 +62,14 @@ export function ApprovalCard({ facility: f }: { facility: SelfRegisteredFacility
           <p className="text-[1rem] font-extrabold text-ink">{f.name}</p>
           <p className="mt-0.5 text-[0.75rem] text-sub">{f.address_text}{f.contact_phone ? ` · ${f.contact_phone}` : ''}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-bold text-primary">{TYPE_LABEL[f.facility_type] ?? f.facility_type}</span>
+        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[0.8125rem] font-bold text-primary">{TYPE_LABEL[f.facility_type] ?? f.facility_type}</span>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.75rem]">
         <dt className="text-sub">등록 관리자</dt><dd className="truncate text-ink">{f.admin_email ?? '없음'}</dd>
         <dt className="text-sub">등록 경로</dt><dd className="text-ink">{f.registration_source === 'self_hira' ? `심평원 대조됨${f.hira_cl_cd ? ` · ${CL_LABEL[f.hira_cl_cd] ?? f.hira_cl_cd}` : ''}` : '지도 검색(심평원 미대조)'}</dd>
         <dt className="text-sub">요양기관기호</dt><dd className="truncate font-mono text-ink">{f.hira_ykiho ?? '—'}</dd>
         <dt className="text-sub">원장 제출 번호</dt><dd className="font-mono text-ink">{f.brn_submitted ?? '미제출'}</dd>
-        <dt className="text-sub">국세청 조회</dt><dd className="text-ink">{biz.status ? <span className={biz.status === 'active' ? 'font-bold text-emerald-700' : 'font-bold text-red-600'}>{({ active: '계속사업자', suspended: '휴업', closed: '폐업', unknown: '미등록' } as Record<string, string>)[biz.status] ?? biz.status}{biz.detail ? ` · ${biz.detail}` : ''}</span> : <span className="text-sub">미조회</span>}<button type="button" onClick={() => void recheck()} disabled={checking} className="ml-2 rounded-lg border border-line px-2 py-1 text-[0.6875rem] font-bold text-ink disabled:opacity-50">{checking ? '조회 중' : '다시 조회'}</button></dd>
+        <dt className="text-sub">국세청 조회</dt><dd className="text-ink">{biz.status ? <span className={biz.status === 'active' ? 'font-bold text-emerald-700' : 'font-bold text-red-600'}>{({ active: '계속사업자', suspended: '휴업', closed: '폐업', unknown: '미등록' } as Record<string, string>)[biz.status] ?? biz.status}{biz.detail ? ` · ${biz.detail}` : ''}</span> : <span className="text-sub">미조회</span>}<button type="button" onClick={() => void recheck()} disabled={checking} className="ml-2 rounded-lg border border-line px-2 py-1 text-[0.8125rem] font-bold text-ink disabled:opacity-50">{checking ? '조회 중' : '다시 조회'}</button></dd>
         <dt className="text-sub">등록증</dt><dd className="text-ink">{f.documentUrl ? <a href={f.documentUrl} target="_blank" rel="noreferrer" className="font-bold text-primary underline">열어 보기</a> : f.brn_document_path ? '있음(열람 URL 발급 실패)' : '미제출'}</dd>
         <dt className="text-sub">등록일</dt><dd className="text-ink">{kstDateTime(f.created_at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</dd>
       </dl>
@@ -106,7 +106,7 @@ export function ApprovalCard({ facility: f }: { facility: SelfRegisteredFacility
             <button type="button" onClick={reject} disabled={isPending || reason.trim().length < 2} className="h-11 flex-1 rounded-xl bg-warn text-[0.875rem] font-bold text-white disabled:opacity-40">{isPending ? '반려 중...' : '반려하고 등록 취소'}</button>
             <button type="button" onClick={() => setMode('idle')} disabled={isPending} className="h-11 rounded-xl border border-line px-4 text-[0.875rem] font-bold text-sub">돌아가기</button>
           </div>
-          <p className="mt-2 text-[0.6875rem] leading-4 text-tertiary">반려하면 사업장이 비활성화되고 소유가 해제돼요. 같은 관리자가 다시 등록할 수 있어요.</p>
+          <p className="mt-2 text-[0.8125rem] leading-5 text-tertiary">반려하면 사업장이 비활성화되고 소유가 해제돼요. 같은 관리자가 다시 등록할 수 있어요.</p>
         </>
       )}
     </article>
@@ -129,18 +129,18 @@ export function RequestCard({ request: r }: { request: RegistrationRequest }) {
     <article className={`rounded-2xl bg-white p-4 ${closed ? 'opacity-60' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0"><p className="text-[0.9375rem] font-extrabold text-ink">{r.facility_name}</p><p className="mt-0.5 text-[0.75rem] text-sub">{r.address_text}</p></div>
-        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-bold text-primary">{TYPE_LABEL[r.facility_type] ?? r.facility_type}</span>
+        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[0.8125rem] font-bold text-primary">{TYPE_LABEL[r.facility_type] ?? r.facility_type}</span>
       </div>
       <p className="mt-2 text-[0.8125rem] text-ink">{r.contact_name} · <a href={`tel:${r.contact_phone}`} className="font-bold text-primary">{r.contact_phone}</a></p>
       {r.note && <p className="mt-1 rounded-lg bg-surface p-2 text-[0.75rem] text-sub">{r.note}</p>}
-      <p className="mt-2 text-[0.6875rem] text-tertiary">{kstDateTime(r.created_at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 상태 {status}</p>
+      <p className="mt-2 text-[0.8125rem] text-tertiary">{kstDateTime(r.created_at, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 상태 {status}</p>
       {error && <p role="alert" className="mt-2 text-[0.75rem] font-bold text-warn">{error}</p>}
       {!closed && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {status !== 'reviewing' && <button type="button" onClick={() => set('reviewing')} disabled={isPending} className="h-9 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-ink">연락 중</button>}
-          <button type="button" onClick={() => set('approved')} disabled={isPending} className="h-9 rounded-lg bg-primary px-3 text-[0.75rem] font-bold text-white">처리 완료</button>
-          <button type="button" onClick={() => set('duplicate')} disabled={isPending} className="h-9 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-sub">이미 등록됨</button>
-          <button type="button" onClick={() => set('rejected')} disabled={isPending} className="h-9 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-sub">해당 없음</button>
+          {status !== 'reviewing' && <button type="button" onClick={() => set('reviewing')} disabled={isPending} className="h-11 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-ink">연락 중</button>}
+          <button type="button" onClick={() => set('approved')} disabled={isPending} className="h-11 rounded-lg bg-primary px-3 text-[0.75rem] font-bold text-white">처리 완료</button>
+          <button type="button" onClick={() => set('duplicate')} disabled={isPending} className="h-11 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-sub">이미 등록됨</button>
+          <button type="button" onClick={() => set('rejected')} disabled={isPending} className="h-11 rounded-lg border border-line px-3 text-[0.75rem] font-bold text-sub">해당 없음</button>
         </div>
       )}
     </article>

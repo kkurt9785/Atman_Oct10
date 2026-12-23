@@ -14,7 +14,7 @@ export function HistoryActionForm({kind,children,className=''}:{kind:AttendanceH
   }
   return <form className={className} action={submit} aria-busy={pending}>
     <fieldset disabled={pending} className="min-w-0 disabled:opacity-60">{children}</fieldset>
-    {message&&<p role={message==='저장했어요.'?'status':'alert'} className={`mt-2 text-[0.6875rem] font-bold ${message==='저장했어요.'?'text-success':'text-red-600'}`}>{message}</p>}
+    {message&&<p role={message==='저장했어요.'?'status':'alert'} className={`mt-2 text-[0.8125rem] font-bold ${message==='저장했어요.'?'text-success':'text-red-600'}`}>{message}</p>}
     {pending&&<p role="status" className="mt-2 text-[0.75rem] font-bold text-primary">저장 중이에요. 잠시만 기다려 주세요.</p>}
   </form>;
 }

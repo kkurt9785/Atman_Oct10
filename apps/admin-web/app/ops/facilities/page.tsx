@@ -55,20 +55,20 @@ export default async function PlatformFacilitiesPage() {
                 <p className={`text-body font-extrabold ${health.status === 'error' ? 'text-warn' : health.status === 'warn' ? 'text-amber-700' : 'text-success'}`}>
                   {health.status === 'ok' ? '모두 정상' : `${health.status === 'error' ? '문제' : '주의'} ${issues.length}건`}
                 </p>
-                <span className="text-[0.6875rem] text-sub">{when} · {health.trigger === 'cron' ? '자동' : '수동'} · {health.checks.length}개 항목</span>
+                <span className="text-[0.8125rem] text-sub">{when} · {health.trigger === 'cron' ? '자동' : '수동'} · {health.checks.length}개 항목</span>
               </div>
               {issues.length > 0 && (
                 <ul className="mt-3 space-y-1.5">
                   {issues.map((c) => (
                     <li key={c.key} className="text-[0.8125rem] leading-5">
-                      <span className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[0.6875rem] font-extrabold ${c.level === 'error' ? 'bg-danger-light text-warn' : 'bg-amber-100 text-amber-700'}`}>{c.level === 'error' ? '문제' : '주의'}</span>
+                      <span className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[0.8125rem] font-extrabold ${c.level === 'error' ? 'bg-danger-light text-warn' : 'bg-amber-100 text-amber-700'}`}>{c.level === 'error' ? '문제' : '주의'}</span>
                       <b className="text-ink">{c.label}</b>{c.count != null ? <span className="text-sub"> · {c.count}</span> : null}
                       {c.detail && <span className="block pl-9 text-[0.75rem] text-sub">{c.detail}</span>}
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-3 text-[0.6875rem] leading-4 text-tertiary">문제가 있으면 운영자 앱으로 알림이 가요(관리자 앱 근태 화면에서 알림을 켜 두세요). 주의는 여기에만 남아요.</p>
+              <p className="mt-3 text-[0.8125rem] leading-5 text-tertiary">문제가 있으면 운영자 앱으로 알림이 가요(관리자 앱 근태 화면에서 알림을 켜 두세요). 주의는 여기에만 남아요.</p>
             </div>
           );
         })()}
@@ -93,7 +93,7 @@ export default async function PlatformFacilitiesPage() {
                   <li key={t.facilityId} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-bold ${t.expired ? 'bg-bg text-sub' : t.daysLeft <= 3 ? toneOf('over_limit') : toneOf('expiring')}`}>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[0.8125rem] font-bold ${t.expired ? 'bg-bg text-sub' : t.daysLeft <= 3 ? toneOf('over_limit') : toneOf('expiring')}`}>
                           {t.expired ? `종료 ${-t.daysLeft}일 지남` : t.daysLeft === 0 ? '오늘 종료' : `D-${t.daysLeft}`}
                         </span>
                         <p className="truncate text-[0.875rem] font-bold text-ink">{t.name}</p>
@@ -102,20 +102,20 @@ export default async function PlatformFacilitiesPage() {
                         {t.planName} 체험 · 직원 {t.staffCount} · 공고 {t.shiftCount} · 확정 {t.acceptedCount}
                         {unused && <span className="font-bold text-warn"> · 아직 사용 전</span>}
                       </p>
-                      <p className="truncate text-[0.6875rem] text-tertiary">{t.adminEmail ?? '이메일 없음(카카오)'}</p>
+                      <p className="truncate text-[0.8125rem] text-tertiary">{t.adminEmail ?? '이메일 없음(카카오)'}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <TrialExtendButton facilityId={t.facilityId} name={t.name} />
                       {t.contactPhone
                         ? <a href={`tel:${t.contactPhone}`} className="shrink-0 rounded-xl bg-primary/10 px-3 py-2 text-[0.8125rem] font-bold text-primary">전화</a>
-                        : <span className="shrink-0 text-[0.6875rem] text-tertiary">번호 없음</span>}
+                        : <span className="shrink-0 text-[0.8125rem] text-tertiary">번호 없음</span>}
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-        <p className="mt-2 px-1 text-[0.6875rem] leading-4 text-tertiary">고객에게 자동 알림은 보내지 않아요. 사용 신호를 보고 직접 연락해 주세요. 체험은 사업장이 처음 연결된 날부터 30일이에요.</p>
+        <p className="mt-2 px-1 text-[0.8125rem] leading-5 text-tertiary">고객에게 자동 알림은 보내지 않아요. 사용 신호를 보고 직접 연락해 주세요. 체험은 사업장이 처음 연결된 날부터 30일이에요.</p>
       </section>
 
       <section className="mt-8">
@@ -123,7 +123,7 @@ export default async function PlatformFacilitiesPage() {
         {requests.length === 0
           ? <p className="rounded-2xl bg-white p-5 text-center text-[0.875rem] text-sub">검토할 요청이 없어요.</p>
           : <div className="space-y-3">{requests.map((r) => <RequestCard key={r.id} request={r} />)}</div>}
-        <p className="mt-2 px-1 text-[0.6875rem] leading-4 text-tertiary">요청은 사업장 계정이 없을 때 남긴 것이라, 연락해서 셀프 등록을 안내하거나 잇닿이 직접 등록한 뒤 초대 코드를 보내요.</p>
+        <p className="mt-2 px-1 text-[0.8125rem] leading-5 text-tertiary">요청은 사업장 계정이 없을 때 남긴 것이라, 연락해서 셀프 등록을 안내하거나 잇닿이 직접 등록한 뒤 초대 코드를 보내요.</p>
       </section>
 
       <section className="mt-8">
@@ -134,7 +134,7 @@ export default async function PlatformFacilitiesPage() {
       </section>
 
       <section className="mt-8" id="public-flags">
-        <p className="mb-1 px-1 text-label font-bold text-sub">구인자 공표 정보 대조 · 직업안정법 §25 {flagsStale > 0 && <span className="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-[0.6875rem] text-amber-700">대조 필요 {flagsStale}곳</span>}</p>
+        <p className="mb-1 px-1 text-label font-bold text-sub">구인자 공표 정보 대조 · 직업안정법 §25 {flagsStale > 0 && <span className="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-[0.8125rem] text-amber-700">대조 필요 {flagsStale}곳</span>}</p>
         <p className="mb-2 px-1 text-[0.75rem] leading-5 text-sub">
           월 1회 고용노동부 <a className="underline" href="https://www.moel.go.kr/info/defaulter/defaulterList.do" target="_blank" rel="noreferrer">체불사업주 명단공개</a>와,
           연 1회 고용노동부 보도자료의 <a className="underline" href="https://www.moel.go.kr" target="_blank" rel="noreferrer">산업재해 발생건수 공표 목록</a>과 사업장명·사업자등록번호를 대조해 기록해요.
@@ -154,7 +154,7 @@ export default async function PlatformFacilitiesPage() {
             {recent.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0"><p className="truncate text-[0.875rem] font-bold text-ink">{f.name}</p><p className="truncate text-[0.75rem] text-sub">{f.business_registration_number} · {f.admin_email ?? '관리자 없음'}</p></div>
-                <span className="shrink-0 text-[0.6875rem] text-sub">{kstDate(f.approved_at as string)}</span>
+                <span className="shrink-0 text-[0.8125rem] text-sub">{kstDate(f.approved_at as string)}</span>
               </li>
             ))}
           </ul>

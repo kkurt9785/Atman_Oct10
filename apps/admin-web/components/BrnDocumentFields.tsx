@@ -19,8 +19,8 @@ export function BrnDocumentFields({ brn, file, onBrn, onFile, disabled, existing
           if (err) e.target.value = '';
           onFile(err ? null : f, err ?? undefined);
         }} className="mt-1 block w-full text-[0.8125rem] text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:text-[0.75rem] file:font-bold file:text-primary" />
-        {fileError ? <span role="alert" className="mt-1 block text-[0.6875rem] font-bold leading-4 text-warn">{fileError}</span>
-          : <span className="mt-1 block text-[0.6875rem] font-medium leading-4 text-sub">
+        {fileError ? <span role="alert" className="mt-1 block text-[0.8125rem] font-bold leading-5 text-warn">{fileError}</span>
+          : <span className="mt-1 block text-[0.8125rem] font-medium leading-5 text-sub">
           {file ? `선택됨: ${file.name}` : existingDocument ? '이미 올린 서류가 있어요. 다시 올리면 교체돼요.' : '휴대폰으로 찍은 사진이면 충분해요. 잇닿 확인용으로만 쓰고 외부에 공개되지 않아요.'}
         </span>}
       </label>

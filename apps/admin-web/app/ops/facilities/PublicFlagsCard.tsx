@@ -30,7 +30,7 @@ export function PublicFlagsCard({ facility: f }: { facility: FacilityPublicFlags
           <p className="truncate text-[0.875rem] font-bold text-ink">{f.name}</p>
           <p className="truncate text-[0.75rem] text-sub">{f.business_registration_number ?? '등록번호 없음'} · {checkedAt ? `대조 ${kstDate(checkedAt)}` : '아직 대조 안 함'}</p>
         </div>
-        {stale && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-bold text-amber-700">대조 필요</span>}
+        {stale && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[0.8125rem] font-bold text-amber-700">대조 필요</span>}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4 text-[0.8125rem]">
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={wage} onChange={(e) => setWage(e.target.checked)} disabled={isPending} />체불사업주 명단 공개 중</label>

@@ -203,7 +203,7 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
                 {PHARMACY_TASKS[role].map(task=><button key={task} type="button" onClick={()=>toggleTask(task)}
                   className={`rounded-full border px-3 py-2 text-[0.75rem] font-bold ${selectedTasks.includes(task)?'border-primary bg-primary-light text-primary-dark':'border-line bg-white text-sub'}`}>{task}</button>)}
               </div>
-              {selectedTasks.length>0&&<p className="mt-3 text-[0.6875rem] font-medium text-primary">선택한 업무가 아래 설명에 자동 반영됐어요.</p>}
+              {selectedTasks.length>0&&<p className="mt-3 text-[0.8125rem] font-medium text-primary">선택한 업무가 아래 설명에 자동 반영됐어요.</p>}
             </div>
           )}
         </section>
@@ -271,8 +271,8 @@ export default function NewShiftForm({ facilityType, recentShift, copiedShift=fa
       {/* data-post-then-request: 올린 뒤 바로 '함께한 근무자에게 요청' 화면으로 가는 판(2026-12-09) — 측정(admin-measure T4)이 알아보는 표시 */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" data-post-then-request="1">
         {recentShift&&!invitedWorker&&(prefilled
-          ?<div role="status" className="flex min-h-14 items-start justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3"><span className="min-w-0 flex-1"><b className="block text-[0.8125rem] leading-snug text-primary">{copiedShift?'고른 공고 조건으로 채웠어요':'지난 공고 조건으로 채웠어요'}</b>{recentSummary&&<span className="mt-1 line-clamp-2 text-[0.75rem] font-medium leading-snug text-ink">{recentSummary}</span>}<span className="mt-0.5 block text-[0.6875rem] text-sub">날짜를 고르고 바꿀 조건은 아래에서 고쳐요.</span></span><button type="button" onClick={startBlank} className="min-h-11 shrink-0 px-1 text-[0.75rem] font-bold text-sub underline">처음부터 새로 쓰기</button></div>
-          :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.6875rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
+          ?<div role="status" className="flex min-h-14 items-start justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3"><span className="min-w-0 flex-1"><b className="block text-[0.8125rem] leading-snug text-primary">{copiedShift?'고른 공고 조건으로 채웠어요':'지난 공고 조건으로 채웠어요'}</b>{recentSummary&&<span className="mt-1 line-clamp-2 text-[0.75rem] font-medium leading-snug text-ink">{recentSummary}</span>}<span className="mt-0.5 block text-[0.8125rem] text-sub">날짜를 고르고 바꿀 조건은 아래에서 고쳐요.</span></span><button type="button" onClick={startBlank} className="min-h-11 shrink-0 px-1 text-[0.75rem] font-bold text-sub underline">처음부터 새로 쓰기</button></div>
+          :<button type="button" onClick={applyRecentShift} className="flex min-h-14 items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 text-left active:bg-primary/10"><span><b className="block text-[0.8125rem] text-primary">지난 공고 조건으로 다시 채우기</b><span className="mt-0.5 block text-[0.8125rem] text-sub">시간·시급·업무를 채우고 날짜만 새로 선택해요</span></span><span className="text-primary">›</span></button>)}
         {invitedWorker && (
           <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5">
             <p className="text-label font-bold text-primary">함께한 근무자에게 다시 요청해요</p>

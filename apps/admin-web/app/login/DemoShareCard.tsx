@@ -88,7 +88,7 @@ export function DemoShareCard() {
           <button
             type="button"
             onClick={shareDemo}
-            className="mt-3 h-10 rounded-xl bg-bg px-4 text-[0.8125rem] font-bold text-primary active:opacity-70"
+            className="mt-3 h-11 rounded-xl bg-bg px-4 text-[0.8125rem] font-bold text-primary active:opacity-70"
           >
             {copied ? '링크를 복사했어요' : '링크 복사'}
           </button>
@@ -106,7 +106,7 @@ export function DemoShareCard() {
           {copied ? '링크를 복사했어요' : '시연 링크 보내기'}
         </button>
       </div>
-      <p className="mt-2 break-all text-center text-[0.6875rem] text-tertiary">{link.url.replace('https://', '')}</p>
+      <p className="mt-2 break-all text-center text-[0.8125rem] text-tertiary">{link.url.replace('https://', '')}</p>
     </div>
   );
 }

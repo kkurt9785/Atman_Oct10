@@ -48,7 +48,7 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
         {scheduleMode==='single'?<div className="mt-4">
           <label className="text-label font-medium text-sub">근무 날짜<input type="date" required value={singleDate} onChange={(event)=>setSingleDate(event.target.value)} className={inputClass}/></label>
           <input type="hidden" name="contract_start" value={singleDate}/><input type="hidden" name="contract_end" value={singleDate}/>
-          <p className="mt-2 text-[0.6875rem] leading-4 text-sub">선택한 날짜의 요일이 자동 적용돼요.</p>
+          <p className="mt-2 text-[0.8125rem] leading-5 text-sub">선택한 날짜의 요일이 자동 적용돼요.</p>
         </div>:<>
           <ContractRangePicker label="근무 기간"/>
           {scheduleMode==='range'&&<p className="mt-2 text-sm leading-5 text-sub">선택한 기간의 모든 날에 근무해요. 예: 19~21일은 주말을 포함한 3일 근무예요.</p>}
@@ -74,7 +74,7 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
         <p className="mt-1 text-[0.8125rem] leading-5 text-sub">전화번호 입력 여부와 관계없이 링크나 QR을 연 근무자가 카카오 로그인 후 수락해야 사업장·대화방에 연결돼요.</p><div className="mt-3"><CopyInviteButton url={inviteUrl} primary/></div>
       </section>}
       <button className="mt-6 h-12 w-full rounded-xl bg-ink text-white font-bold disabled:opacity-40">근무자 등록하고 일회용 초대 만들기</button>
-      {isGigworker&&<p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">무료 베타는 현장별 관리 대상 10명까지 기간 제한 없이 무료예요. 초대 대기·미래 계약도 포함되며 종료 처리한 계약과 종료일이 지난 계약은 제외해요.</p>}
+      {isGigworker&&<p className="mt-2 text-center text-[0.8125rem] leading-5 text-sub">무료 베타는 현장별 관리 대상 10명까지 기간 제한 없이 무료예요. 초대 대기·미래 계약도 포함되며 종료 처리한 계약과 종료일이 지난 계약은 제외해요.</p>}
     </WorkforceActionForm>;
   }
 

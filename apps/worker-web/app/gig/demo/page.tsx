@@ -33,7 +33,7 @@ export default function GigDemoPage() {
       <div className="mx-auto flex min-h-[calc(100vh-104px)] max-w-md flex-col">
         <div className="flex items-center justify-between">
           <Wordmark size={20} />
-          <span className="rounded-full bg-ink px-3 py-1 text-[10px] font-extrabold tracking-[0.04em] text-white">시연</span>
+          <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-extrabold tracking-[0.04em] text-white">시연</span>
         </div>
 
         <div className="mt-14 flex flex-col items-center text-center">
@@ -79,7 +79,7 @@ export default function GigDemoPage() {
         <div className="flex-grow" />
 
         <div className="mt-4"><InstallAppButton label="잇닿 근무자 앱 설치" /></div>
-        <p className="mt-2 text-center text-[11px] leading-4 text-tertiary">공고 근무와 초대 근무 모두 잇닿 근무자 앱 하나로 써요.</p>
+        <p className="mt-2 text-center text-[13px] leading-5 text-tertiary">공고 근무와 초대 근무 모두 잇닿 근무자 앱 하나로 써요.</p>
         <a href="https://admin.itdot.co.kr/login?demo=gigworker" className="mt-3 flex h-11 items-center justify-center text-[13px] font-bold text-primary">사장님 화면도 시연해 보기 →</a>
         <Link href="/demo" className="flex h-11 items-center justify-center text-[13px] font-bold text-sub">다른 시연 보기</Link>
         <Link href="/" className="flex h-11 items-center justify-center text-[13px] font-bold text-tertiary">처음 화면으로</Link>

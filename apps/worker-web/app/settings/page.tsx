@@ -151,12 +151,12 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2 mb-1.5">
                 <p className="text-[15px] font-bold text-ink">내 프로필 카드</p>
                 {profileDone ? (
-                  <span className="text-[11px] font-bold text-success bg-success-light px-2 py-0.5 rounded-full">완성</span>
+                  <span className="text-[13px] font-bold text-success bg-success-light px-2 py-0.5 rounded-full">완성</span>
                 ) : staffFirst ? (
                   // 직원에게 프로필 카드는 다른 근무에 지원할 때만 쓰인다 — 덜 채웠다고 재촉하지 않는다
-                  <span className="text-[11px] font-bold text-sub bg-bg px-2 py-0.5 rounded-full">선택</span>
+                  <span className="text-[13px] font-bold text-sub bg-bg px-2 py-0.5 rounded-full">선택</span>
                 ) : (
-                  <span className="text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                  <span className="text-[13px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                     {profileFilled}/{PROFILE_TOTAL} 완료
                   </span>
                 )}
@@ -202,7 +202,7 @@ export default function SettingsPage() {
             <div>
               <div className="flex items-center gap-2">
                 <p className="text-[15px] font-bold text-ink">잇닿 리워드·친구 초대</p>
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">혜택</span>
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[13px] font-bold text-primary">혜택</span>
               </div>
               <p className="mt-1.5 text-[13px] text-tertiary">첫 근무 진행과 초대 현황을 확인해요</p>
             </div>
@@ -265,7 +265,7 @@ export default function SettingsPage() {
 
       {gigworkerLinked && (
         <section className="mb-4 rounded-2xl border border-primary/20 bg-white p-5 shadow-sm">
-          <p className="text-[11px] font-extrabold text-primary">초대 근무</p>
+          <p className="text-[13px] font-extrabold text-primary">초대 근무</p>
           <p className="mt-1 text-[16px] font-extrabold text-ink">초대받은 근무가 있어요</p>
           <p className="mt-1 text-[12px] leading-5 text-sub">홈 맨 위 스위치로도 바로 바꿀 수 있어요. 초대 일정·출근하기·대화·지급을 봐요.</p>
           <button type="button" onClick={openGigworker} className="mt-3 h-11 w-full rounded-xl bg-primary text-[13px] font-extrabold text-white">

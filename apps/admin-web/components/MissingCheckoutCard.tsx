@@ -34,7 +34,7 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
                 <p className="text-body font-bold text-ink">{row.name}{row.kind === 'shift' && <span className="ml-1.5 rounded bg-bg px-1.5 py-0.5 text-[0.8125rem] font-bold text-sub">공고 근무</span>}</p>
                 <p className="mt-0.5 text-[0.8125rem] text-sub">{dateLabel(row.workDate)} · 출근 {timeLabel(row.checkInAt)}{row.scheduledEnd ? ` · 예정 퇴근 ${row.scheduledEnd.slice(0, 5)}` : ''}{row.kind === 'staff' && row.breakMinutes ? ` · 휴게 ${row.breakMinutes}분` : ''}</p>
               </div>
-              <Link href={missingCheckoutHref(row)} className="shrink-0 text-[0.8125rem] font-bold text-sub">근태 기록 ›</Link>
+              <Link href={missingCheckoutHref(row)} className="-my-3 flex min-h-11 shrink-0 items-center text-[0.8125rem] font-bold text-sub">근태 기록 ›</Link>
             </div>
             <HistoryActionForm kind={row.kind === 'staff' ? 'correct' : 'correct-shift'} className="mt-2">
               <input type="hidden" name="attendance_id" value={row.id} />
@@ -42,7 +42,7 @@ export function MissingCheckoutCard({ items, total }: { items: MissingCheckout[]
               <input type="hidden" name="check_in" value={localInput(row.checkInAt)} />
               <input type="hidden" name="reason" value={AUTO_REASON} />
               <div className="flex items-end gap-2">
-                <label className="min-w-0 flex-1 text-[0.8125rem] text-sub">퇴근<input type="datetime-local" name="check_out" required defaultValue={suggestedCheckOut({ workDate: row.workDate, scheduledStart: row.scheduledStart ?? null, scheduledEnd: row.scheduledEnd })} className="mt-1 h-10 w-full rounded-lg border border-line px-2" /></label>
+                <label className="min-w-0 flex-1 text-[0.8125rem] text-sub">퇴근<input type="datetime-local" name="check_out" required defaultValue={suggestedCheckOut({ workDate: row.workDate, scheduledStart: row.scheduledStart ?? null, scheduledEnd: row.scheduledEnd })} className="mt-1 h-11 w-full rounded-lg border border-line px-2" /></label>
                 <button className="h-11 shrink-0 rounded-xl bg-primary px-3 text-[0.8125rem] font-bold text-white">이 시각으로 저장</button>
               </div>
               <p className="mt-1 text-[0.8125rem] text-sub">사유 ‘{AUTO_REASON}’으로 수정 이력에 남아요.</p>

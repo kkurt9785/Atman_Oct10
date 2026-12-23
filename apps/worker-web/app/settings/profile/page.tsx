@@ -182,7 +182,7 @@ export default function ProfileEditPage() {
                 key={m}
                 type="button"
                 onClick={() => setLicenseMode(m)}
-                className={`flex-1 py-2.5 rounded-lg text-[13px] font-bold transition-all ${
+                className={`flex-1 min-h-11 py-2.5 rounded-lg text-[13px] font-bold transition-all ${
                   licenseMode === m ? 'bg-white text-ink shadow-sm' : 'text-sub'
                 }`}
               >
@@ -203,7 +203,7 @@ export default function ProfileEditPage() {
               {licensePreview && (licenseFile?.type === 'application/pdf' || licensePhotoPath?.endsWith('.pdf')) ? (
                 <span className="flex w-full items-center gap-3 rounded-xl border border-line bg-bg px-4 py-4">
                   <span className="text-3xl" aria-hidden="true">📄</span>
-                  <span className="flex-1 text-left"><b className="block text-[13px] text-ink">PDF 문서 등록됨</b><span className="text-[11px] text-sub">탭하여 변경</span></span>
+                  <span className="flex-1 text-left"><b className="block text-[13px] text-ink">PDF 문서 등록됨</b><span className="text-[13px] text-sub">탭하여 변경</span></span>
                 </span>
               ) : licensePreview ? (
                 <span className="relative block w-full rounded-xl overflow-hidden border border-line">
@@ -213,7 +213,7 @@ export default function ProfileEditPage() {
                     alt={credential.previewAlt}
                     className="w-full object-cover max-h-52"
                   />
-                  <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-black/50 text-white px-2 py-1 rounded-full">
+                  <span className="absolute bottom-2 right-2 text-[13px] font-semibold bg-black/50 text-white px-2 py-1 rounded-full">
                     탭하여 변경
                   </span>
                 </span>
@@ -221,7 +221,7 @@ export default function ProfileEditPage() {
                 <span className="w-full h-36 rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center gap-2 bg-bg active:bg-line/50">
                   <span className="text-3xl" aria-hidden="true">📋</span>
                   <span className="text-[13px] font-semibold text-sub">{credential.uploadLabel}</span>
-                  <span className="text-[11px] text-tertiary">PDF, JPG, PNG, HEIC 가능</span>
+                  <span className="text-[13px] text-tertiary">PDF, JPG, PNG, HEIC 가능</span>
                 </span>
               )}
             </button>
@@ -235,7 +235,7 @@ export default function ProfileEditPage() {
             <p className="mt-2 text-[13px] text-sub">주민등록번호 뒷자리는 가리고 찍어 주세요.</p>
             </>
           ) : (
-            <div className="flex items-center gap-2 bg-bg rounded-xl px-4 py-3.5">
+            <div className="flex items-center gap-2 bg-bg rounded-xl px-4 py-1">
               <span className="text-[15px] text-sub whitespace-nowrap">제</span>
               <input
                 type="text"
@@ -243,7 +243,7 @@ export default function ProfileEditPage() {
                 placeholder={credential.numberPlaceholder ?? '번호 입력'}
                 value={licenseNumber}
                 onChange={(e) => setLicenseNumber(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-[16px] text-ink focus:outline-none"
+                className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink focus:outline-none"
               />
               <span className="text-[15px] text-sub whitespace-nowrap">호</span>
             </div>
@@ -286,14 +286,14 @@ export default function ProfileEditPage() {
         {/* 주요 부서 */}
         <section className="bg-white rounded-2xl p-5 shadow-sm">
           <p className="text-[13px] font-bold text-sub mb-1">{fields.departmentTitle} <span className="font-normal">(복수 선택)</span> *</p>
-          <p className="text-[11px] text-tertiary mb-3">{fields.departmentHint}</p>
+          <p className="text-[13px] text-tertiary mb-3">{fields.departmentHint}</p>
           <div className="flex flex-wrap gap-2">
             {tagOptions.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`px-3.5 py-2 rounded-full text-[13px] font-semibold transition-colors ${
+                className={`min-h-11 px-3.5 py-2 rounded-full text-[13px] font-semibold transition-colors ${
                   deptTags.includes(tag)
                     ? 'bg-primary text-white'
                     : 'bg-bg text-sub'

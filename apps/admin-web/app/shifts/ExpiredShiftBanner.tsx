@@ -31,13 +31,13 @@ export function ExpiredShiftBanner({ shifts }: { shifts: ShiftRow[] }) {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="text-label font-bold text-warn px-3 py-1.5 rounded-full bg-danger-light active:opacity-70"
+            className="min-h-11 text-label font-bold text-warn px-3 py-1.5 rounded-full bg-danger-light active:opacity-70"
           >
             {expanded ? '접기' : '확인하기'}
           </button>
           <button
             onClick={() => setDismissed(true)}
-            className="text-lg text-sub leading-none px-1 active:opacity-70"
+            className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-sub leading-none active:opacity-70"
             aria-label="닫기"
           >
             ×

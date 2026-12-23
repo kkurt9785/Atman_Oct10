@@ -133,7 +133,7 @@ describe('근무자 카드의 근태 주의문 → 위에 한 번 + 카드 꼬�
     expect(cards).toContain('{workChecks(row).length > 0 &&');
     // 반려 1회: 꼬리표 자체가 근태 내역 링크(한 줄) — 앞머리 '확인할 근무 ·'와 끝 '근태 내역' 글자를 빼서 폭을 줄였다
     const tag = cards.slice(cards.indexOf('{workChecks(row).length > 0 &&'));
-    expect(tag).toMatch(/^\{workChecks\(row\)\.length > 0 && <Link href="\/attendance-history" className="mt-2 flex min-h-9 items-center[^"]*"><span className="sr-only">근태 내역에서 확인할 근무: <\/span>/);
+    expect(tag).toMatch(/^\{workChecks\(row\)\.length > 0 && <Link href="\/attendance-history" className="mt-2 flex min-h-11 items-center[^"]*"><span className="sr-only">근태 내역에서 확인할 근무: <\/span>/);
     expect(tag.slice(0, tag.indexOf('</Link>}'))).not.toMatch(/확인할 근무 · |>근태 내역</);
     expect(cards).not.toMatch(/길게 찍힌 근무가|휴게 기록이 없는 근무가|짧은 근무가|checkNotes/);
     expect(page.indexOf('{checkNotes.length > 0 &&')).toBeLessThan(page.indexOf('{board.map((row) => ('));

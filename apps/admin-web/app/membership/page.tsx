@@ -80,7 +80,7 @@ export default async function MembershipPage({searchParams}:{searchParams:Promis
   return <main className="px-4 pb-28">
     <ManageBackLink href="/settings" label="사업장 설정" />
     <div className="mt-3 mb-5 px-1"><p className="text-label font-bold text-primary">{isGigworker?'단기·행사 근태 무료 베타':'임금과 완전히 분리된 요금'}</p><h1 className="text-display font-extrabold text-ink">{isGigworker?'이용 현황':'요금제·청구'}</h1><p className="text-label text-sub mt-2 leading-5">{isGigworker?`무료 베타는 현장별 관리 대상 ${betaLimit}명까지 기간 제한 없이 무료예요. 초대 대기·앱 미연결·미래 계약도 포함돼요. 근무지와 출퇴근 기록은 계속 보관돼요.`:'잇닿 이용료는 사업장 규모(공고·인력풀·관리자) 기준이에요. 근무자 임금이나 채용 성공액과는 관계없어요.'}</p></div>
-    {error ? <div className="bg-white rounded-2xl p-8 text-center border border-red-200"><p role="alert" className="text-body font-bold text-red-600">청구 정보를 불러오지 못했어요</p><p className="text-label text-sub mt-2">{error}</p><a href="/membership" className="inline-flex mt-4 px-4 h-10 items-center rounded-xl bg-ink text-white text-label font-bold">다시 불러오기</a></div> : <>
+    {error ? <div className="bg-white rounded-2xl p-8 text-center border border-red-200"><p role="alert" className="text-body font-bold text-red-600">청구 정보를 불러오지 못했어요</p><p className="text-label text-sub mt-2">{error}</p><a href="/membership" className="inline-flex mt-4 px-4 h-11 items-center rounded-xl bg-ink text-white text-label font-bold">다시 불러오기</a></div> : <>
     <div className="bg-primary rounded-2xl p-5 text-white mb-5"><p className="text-[0.75rem] text-white/70">{isGigworker?(beta?.locked?'무료 베타 종료 · 기록 보관 중':'무료 베타 이용 중'):isExpiredTrial?'체험 종료 · 데이터 보관 중':isTrial?'무료 체험 중':'현재 구독'}</p><div className="mt-1 flex items-end justify-between gap-3"><p className="text-[1.375rem] font-extrabold">{subscription?.service_plans?.name??'Free'}</p><p className="shrink-0 text-[0.875rem] font-extrabold">{Number(subscription?.service_plans?.monthly_fee??0)>0?`${won(Number(subscription.service_plans.monthly_fee))}/월`:'무료'}</p></div><p className="text-[0.75rem] text-white/70 mt-2">{isGigworker?(beta?.locked?'근무 만들기·초대는 잠겼어요 · 이미 한 근무의 지급 기록은 계속할 수 있어요':`관리 대상 ${betaLimit}명 · ${beta?.lastDay?`${md(beta.lastDay)}까지 무료 · ${beta.daysLeft}일 남음`:'기간 제한 없이 무료'} · 기록은 계속 보관`):isExpiredTrial?'근무지·초대한 근무자·출퇴근 기록은 그대로 보관돼요. 다시 시작할 때 이어서 이용할 수 있어요.':isTrial?`${formatDate(subscription.trial_ends_at)}까지 · ${trialDaysLeft}일 남음 · 이후 데이터는 보관돼요`:subscription?.current_period_end?`${formatDate(subscription.current_period_end)}까지 · ${SUB_STATUS[subscription.status]??'이용 중'} · 부가세 별도`:'공고 월 1건까지 무료'}</p></div>
     {!canPay&&<div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5"><p className="text-body font-bold text-ink">조회 전용 권한</p><p className="text-label text-sub mt-1">청구서 결제는 사업장 소유자 또는 결제 승인 담당자에게 요청해 주세요.</p></div>}
     <SegmentTabs basePath="/membership" active={tab} tabs={isGigworker
@@ -94,10 +94,10 @@ export default async function MembershipPage({searchParams}:{searchParams:Promis
     {!isGigworker && canPay && subscription?.plan_code && subscription.plan_code !== 'free' && <section className="mb-7 rounded-2xl border border-primary/20 bg-white p-4 shadow-card">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div><p className="text-body font-extrabold text-ink">이번 달 공고가 더 필요한가요?</p><p className="mt-1 text-[0.8125rem] leading-5 text-sub">요금제를 바로 바꾸지 않고 필요한 만큼 1건씩 추가할 수 있어요.</p></div>
-        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[0.6875rem] font-bold text-primary">당월 사용</span>
+        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[0.8125rem] font-bold text-primary">당월 사용</span>
       </div>
       <JobPostingAddonButton />
-      <p className="mt-2 text-[0.6875rem] leading-4 text-tertiary">VAT 포함 · 결제한 달에만 사용 · 추가 4건 이상이면 상위 요금제가 더 유리할 수 있어요.</p>
+      <p className="mt-2 text-[0.8125rem] leading-5 text-tertiary">VAT 포함 · 결제한 달에만 사용 · 추가 4건 이상이면 상위 요금제가 더 유리할 수 있어요.</p>
     </section>}
     {!isGigworker&&<div className="mb-7 bg-primary/5 border border-primary/15 rounded-2xl p-4">
       <p className="text-label font-bold text-primary">💡 임금은 사업장이 직접 지급 · 채용 수수료 0원</p>

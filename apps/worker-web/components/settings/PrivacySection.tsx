@@ -57,10 +57,10 @@ export function PrivacySection({ dark = false }: { dark?: boolean }) {
           <span><span className={`block text-[15px] font-bold ${title}`}>위치정보 이용</span><span className={`mt-0.5 block text-[12px] ${sub}`}>‘현재 위치’를 누를 때, 그리고 근무지 인증 방식에 따라 출근할 때와 퇴근할 때 위치를 확인해요.</span></span>
           {consents ? <Toggle on={consents.location} /> : <span className="shrink-0 text-[12px]">확인 필요</span>}
         </button>
-        <div className={`flex flex-wrap gap-x-4 gap-y-1 px-5 py-3.5 text-[13px] font-semibold ${dark ? 'text-white/80' : 'text-sub'}`}>
-          <Link href="/legal/terms" className="underline">이용약관</Link>
-          <Link href="/legal/privacy" className="underline">개인정보 처리방침</Link>
-          <Link href="/legal/location" className="underline">위치정보 이용약관</Link>
+        <div className={`flex flex-wrap gap-x-4 gap-y-1 px-5 py-0.5 text-[13px] font-semibold ${dark ? 'text-white/80' : 'text-sub'}`}>
+          <Link href="/legal/terms" className="inline-flex min-h-11 items-center underline">이용약관</Link>
+          <Link href="/legal/privacy" className="inline-flex min-h-11 items-center underline">개인정보 처리방침</Link>
+          <Link href="/legal/location" className="inline-flex min-h-11 items-center underline">위치정보 이용약관</Link>
         </div>
         <Link href="/safety" className={`flex min-h-12 items-center justify-between px-5 py-4 text-[14px] font-semibold ${dark ? 'text-white/70' : 'text-sub'}`}><span>대화 안전·차단 관리</span><span aria-hidden="true">›</span></Link>
         <Link href="/settings/withdraw" className={`flex items-center justify-between px-5 py-4 text-[14px] font-semibold ${dark ? 'text-white/70' : 'text-sub'}`}>

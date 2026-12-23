@@ -45,7 +45,7 @@ function ShiftCard({ s }: { s: ShiftRow }) {
       {s.department && (
         <p className="text-label text-sub mb-1">{s.department}</p>
       )}
-      {s.audience === 'targeted' && <p className="mb-1 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-extrabold text-primary">요청받은 분만 보는 결원 근무</p>}
+      {s.audience === 'targeted' && <p className="mb-1 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[0.8125rem] font-extrabold text-primary">요청받은 분만 보는 결원 근무</p>}
       <p className="text-body text-ink line-clamp-2">{s.description}</p>
       <div className="mt-3 pt-3 border-t border-line">
         <div className="flex items-center justify-between gap-2">
@@ -84,8 +84,8 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
           <span>새 공고</span>
         </Link>
       </div>
-      <div className="flex justify-end mb-4 px-1">
-        <Link href="/operations" className="text-label font-bold text-primary">반복 일정·미충원 관리 →</Link>
+      <div className="flex justify-end mb-1 px-1">
+        <Link href="/operations" className="flex min-h-11 items-center text-label font-bold text-primary">반복 일정·미충원 관리 →</Link>
       </div>
       <div className="mb-4"><OperationsFlow active="recruit"/></div>
 

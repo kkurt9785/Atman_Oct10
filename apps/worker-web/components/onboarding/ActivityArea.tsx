@@ -26,8 +26,8 @@ const RadiusSlider = ({ value, onChange }: { value: number; onChange: (v: number
       onChange={(e) => onChange(Number(e.target.value))}
       className="w-full h-1.5 rounded-full accent-primary cursor-pointer" />
     <div className="flex justify-between mt-1">
-      <span className="text-[11px] text-tertiary">1km</span>
-      <span className="text-[11px] text-tertiary">20km</span>
+      <span className="text-[13px] text-tertiary">1km</span>
+      <span className="text-[13px] text-tertiary">20km</span>
     </div>
   </div>
 );

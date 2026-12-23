@@ -70,7 +70,7 @@ export default async function StaffContractsPage() {
         <div className="flex items-start gap-3">
           {canRenew && <input type="checkbox" name="renew" value={`${alert.staffId}@${person?.contractEnd}`} defaultChecked={alert.kind === 'expiring'} aria-label={`${alert.name} 갱신할 사람으로 고르기`} className="mt-1 h-5 w-5 shrink-0" />}
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><b className="text-body text-ink">{alert.name}</b><span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${TONE[alert.kind].className}`}>{TONE[alert.kind].label}</span><span className="text-label text-sub">{person?.contractStart} ~ {alert.end}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><b className="text-body text-ink">{alert.name}</b><span className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-bold ${TONE[alert.kind].className}`}>{TONE[alert.kind].label}</span><span className="text-label text-sub">{person?.contractStart} ~ {alert.end}</span></div>
             <p className="mt-1 text-label text-ink">{alert.message}</p>
             {span && span.start !== person?.contractStart && <p className="mt-1 text-[0.75rem] text-sub">지난 계약을 합쳐 {span.start}부터 이어서 세요(2년 한도 {alert.limitEnd}).</p>}
             {duty && <ul className="mt-2 space-y-0.5 text-[0.75rem] leading-5 text-sub">
@@ -92,7 +92,7 @@ export default async function StaffContractsPage() {
     <fieldset className="flex flex-wrap items-center gap-2"><legend className="sr-only">갱신 기간</legend>
       {MONTHS.map(months => <label key={months} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-label font-bold text-ink"><input type="radio" name="months" value={months} defaultChecked={months === 12} />{months}개월</label>)}
     </fieldset>
-    <p className="mt-2 text-[0.6875rem] leading-4 text-sub">2년을 넘기는 부분은 저장하지 않아요. 그 뒤에도 일하면 기간 없는 계약으로 바꿔 주세요(기간제법 제4조).</p>
+    <p className="mt-2 text-[0.8125rem] leading-5 text-sub">2년을 넘기는 부분은 저장하지 않아요. 그 뒤에도 일하면 기간 없는 계약으로 바꿔 주세요(기간제법 제4조).</p>
     <button type="submit" className="mt-2 min-h-12 w-full rounded-xl bg-primary text-body font-bold text-white">고른 사람 한 번에 갱신</button>
   </div> : null;
 

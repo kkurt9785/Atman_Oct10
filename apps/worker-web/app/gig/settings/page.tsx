@@ -101,7 +101,7 @@ export default function GigSettingsPage() {
       {pushNotice && <p role="alert" className="mx-4 mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-bold text-amber-700">{pushNotice}</p>}
       <div className="mb-6 mt-2 px-1">
         <BackButton href="/gig" label="오늘" />
-        <span className="mt-2 flex w-fit rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-extrabold text-primary">초대 근무</span>
+        <span className="mt-2 flex w-fit rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-extrabold text-primary">초대 근무</span>
         <h1 className="mt-2 text-[24px] font-extrabold text-ink">앱 설정</h1>
         <p className="mt-1 text-[13px] text-sub">이 기기의 알림을 관리해요. 계좌와 지급은 근태·지급 탭에 있어요.</p>
       </div>
@@ -127,7 +127,7 @@ export default function GigSettingsPage() {
         <div className="text-left">
           <p className="text-[15px] font-bold text-ink">이 기기 출근 알림</p>
           <p className="mt-0.5 text-[13px] text-tertiary">{pushLoading ? '알림 설정을 확인하고 있어요...' : pushEnabled ? '근무 시작 전 출근 안내를 보내드려요' : '알림을 켜면 출근 시간을 놓치지 않아요'}</p>
-          <p className="mt-1 text-[11px] leading-4 text-sub">근무 30분 전 안내와 근태 알림을 앱 푸시로 받아요</p>
+          <p className="mt-1 text-[13px] leading-5 text-sub">근무 30분 전 안내와 근태 알림을 앱 푸시로 받아요</p>
         </div>
         <div className={`flex h-7 w-12 flex-shrink-0 items-center rounded-full px-1 transition-colors ${pushEnabled ? 'bg-primary' : 'bg-line'}`}>
           <div className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${pushEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -135,7 +135,7 @@ export default function GigSettingsPage() {
       </button>
 
       {canSwitch && <section className="mb-4 rounded-2xl border border-primary/20 bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-extrabold text-primary">공고 근무</p>
+        <p className="text-[13px] font-extrabold text-primary">공고 근무</p>
         <p className="mt-1 text-[16px] font-extrabold text-ink">공고 근무 화면으로 전환</p>
         <p className="mt-1 text-[12px] leading-5 text-sub">같은 계정의 프로필과 지원 내역을 그대로 이어서 봐요.</p>
         <button type="button" onClick={switchToMedical} className="mt-3 h-11 w-full rounded-xl bg-primary text-[13px] font-extrabold text-white">
@@ -144,7 +144,7 @@ export default function GigSettingsPage() {
       </section>}
 
       {!canSwitch && demo === false && <section className="mb-4 rounded-2xl border border-line bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-extrabold text-primary">공고 근무</p>
+        <p className="text-[13px] font-extrabold text-primary">공고 근무</p>
         <p className="mt-1 text-[16px] font-extrabold text-ink">공고 근무도 시작할래요</p>
         <p className="mt-1 text-[12px] leading-5 text-sub">간호사·간호조무사·약사·약국 전산·사무직 직군을 등록하면 같은 계정으로 근처 병원·약국 공고를 보고 지원할 수 있어요. 지금의 초대 근무는 그대로 유지돼요.</p>
         <button type="button" onClick={startMedicalRegistration} className="mt-3 h-11 w-full rounded-xl border border-primary bg-white text-[13px] font-extrabold text-primary">

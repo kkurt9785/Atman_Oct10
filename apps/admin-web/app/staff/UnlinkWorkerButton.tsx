@@ -31,6 +31,6 @@ export function UnlinkWorkerButton({ staffId, name, accountName, inviteUrlBase, 
   </div>;
   return <div className={`flex flex-col ${align === 'end' ? 'items-end' : 'items-start'}`}>
     <button type="button" onClick={() => void unlink()} disabled={loading} className="-my-3 inline-flex min-h-11 items-center text-[0.8125rem] font-bold text-sub disabled:opacity-50">{loading ? '해제 중…' : '연결 해제·재초대'}</button>
-    {error && <p role="alert" className="mt-1 text-[0.6875rem] font-bold text-red-600">{error}</p>}
+    {error && <p role="alert" className="mt-1 text-[0.8125rem] font-bold text-red-600">{error}</p>}
   </div>;
 }

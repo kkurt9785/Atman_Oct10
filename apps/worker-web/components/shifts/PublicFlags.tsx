@@ -20,8 +20,8 @@ export function PublicFlagNotes({ flags }: { flags: PublicFlags | null }) {
 export function PublicFlagBadges({ flags }: { flags: PublicFlags | null | undefined }) {
   if (!flags) return null;
   return <>
-    {flags.public_flag_wage_arrears && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">임금체불 명단 공개</span>}
-    {flags.public_flag_industrial_accident && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">산재 공표 사업장</span>}
+    {flags.public_flag_wage_arrears && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[13px] font-bold text-amber-800">임금체불 명단 공개</span>}
+    {flags.public_flag_industrial_accident && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[13px] font-bold text-amber-800">산재 공표 사업장</span>}
   </>;
 }
 
