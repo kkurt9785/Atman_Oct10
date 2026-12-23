@@ -55,7 +55,13 @@ export async function GET(request:Request) {
     }
   }
   catch { return new Response('직원 급여 자료 전체를 확인하지 못해 내보내기를 중단했어요. 다시 불러와 주세요.', { status: 500 }); }
-  const managedRows = staffRows.map((row) => staffExportRow(row, stats.get(row.staffId), leaveMinutes.get(row.staffId)));
+  // 2026-12-23: 새 휴가 행은 그날 계약 분(480 고정 아님)이라 위 480 배분이 '확인 필요'(null)가 될 수 있다 — 그때는 RPC 의 날짜별 휴가 줄 합으로 채운다
+  const leaveFor = (row: (typeof staffRows)[number]) => {
+    const minutes = leaveMinutes.get(row.staffId);
+    if (minutes !== null || !row.leave.lines.length) return minutes;
+    return row.leave.lines.reduce((sum, line) => sum + line.minutes, 0);
+  };
+  const managedRows = staffRows.map((row) => staffExportRow(row, stats.get(row.staffId), leaveFor(row)));
   const header = PAYROLL_EXPORT_HEADER;
   const csv = `\uFEFF${[header, ...managedRows,...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
   return new Response(csv, {

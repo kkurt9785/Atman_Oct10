@@ -1,7 +1,7 @@
-// 휴가를 '일'로 읽게 해 주는 표시 규칙.
-// DB 는 분 단위로 저장하고 하루를 480분(8시간)으로 친다 — 연차 부여 p_granted_days*480,
-// 종일 연차 (종료-시작+1)*480 (20261015020000_atomic_staff_leave_management.sql, 20260723110000_clinic_workforce_lite.sql),
-// 관리자 휴가 화면도 minutes/480 이다. 사업장별 설정은 없으므로 여기서도 고정값을 쓴다.
+// 휴가 표시 규칙. DB 는 분 단위로 저장한다.
+// 2026-12-23(연차수당 결정 1B): 연차 하루 = 그 직원의 그날 계약 근무시간(휴게 빼고, 최대 8시간)이라
+// 하루 4시간 직원의 연차 하루는 240분이다 — '일'로 묶으면 틀리게 보이므로 시간으로 먼저 보이고,
+// 8시간(480분) 기준 일수는 하루 이상·2시간 단위로 떨어질 때만 괄호로 덧붙인다(관리자 휴가 화면과 같은 규칙).
 export const LEAVE_DAY_MINUTES = 480;
 
 export const LEAVE_TYPE_LABEL: Record<string, string> = {
@@ -27,17 +27,18 @@ export function leaveTypeLabel(type: string | null | undefined, period?: string 
 
 const number = (value: number, digits: number) => value.toLocaleString('ko-KR', { maximumFractionDigits: digits });
 
-/** 120시간 → '15일 (120시간)', 반차 → '0.5일 (4시간)'. 반반차(2시간) 단위로 안 떨어지면 '14일 1시간 (113시간)', 하루 미만이면 시간만 */
+/** 7200분 → '120시간 (8시간 기준 15일)', 240분 → '4시간', 90분 → '1시간 30분' */
 export function formatLeaveAmount(minutes: number | null | undefined): string {
   const total = Math.max(0, Math.round(Number(minutes) || 0));
-  const hours = `${number(total / 60, 1)}시간`;
-  if (total % (LEAVE_DAY_MINUTES / 4) === 0) return `${number(total / LEAVE_DAY_MINUTES, 2)}일 (${hours})`;
-  const days = Math.floor(total / LEAVE_DAY_MINUTES);
-  if (days === 0) return hours;
-  return `${days}일 ${number((total - days * LEAVE_DAY_MINUTES) / 60, 1)}시간 (${hours})`;
+  const h = Math.floor(total / 60), m = total % 60;
+  const hours = m ? `${h}시간 ${m}분` : `${h}시간`;
+  if (total >= LEAVE_DAY_MINUTES && total % (LEAVE_DAY_MINUTES / 4) === 0) {
+    return `${hours} (8시간 기준 ${number(total / LEAVE_DAY_MINUTES, 2)}일)`;
+  }
+  return hours;
 }
 
-/** 신청 한 줄: '연차 · 2026-11-11~11-12 · 2일 (16시간)' */
+/** 신청 한 줄: '연차 · 2026-11-11~11-12 · 16시간 (8시간 기준 2일)' */
 export function leaveRequestLine(row: { leave_type: string; start_date: string; end_date: string; requested_minutes: number; half_day_period?: string | null }) {
   const period = row.end_date && row.end_date !== row.start_date ? `${row.start_date}~${row.end_date.slice(5)}` : row.start_date;
   return `${leaveTypeLabel(row.leave_type, row.half_day_period)} · ${period} · ${formatLeaveAmount(row.requested_minutes)}`;

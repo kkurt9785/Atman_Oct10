@@ -9,6 +9,7 @@ import { adminClient, userClient } from '../supabase';
 import { todayKST, yesterdayKST } from '../date';
 import { normalizeGigSchedule, parseWeekdayHours, staffHoursOn, validDate } from '../staff-schedule';
 import { leaveTypeLabel, splitLeaveChoice } from '../leave-label';
+import { leaveCancelInputError } from '../leave-cancel';
 import { STAFF_ROLE_KEYS } from '../constants';
 import { requireStaffCapacity } from '../billing-gates';
 import { nudgeNotificationDispatch } from '../notify-nudge';
@@ -335,12 +336,28 @@ export async function setStaffLeaveBalanceAction(form: FormData) {
   const sb = userClient(context.accessToken);
   if (!sb) throw new Error('서버 설정을 확인해 주세요.');
   const staffId = text(form, 'staff_id');
-  const daysText = text(form, 'granted_days');
   const yearText = text(form, 'leave_year') || todayKST().slice(0,4);
-  const grantedDays = Number(daysText);
   const year = Number(yearText);
-  if (!staffId || !daysText || !Number.isFinite(grantedDays) || grantedDays < 0 || grantedDays > 365
-      || !/^\d{4}$/.test(yearText) || year < 2020 || year > 2100) throw new Error('휴가 부여일수를 확인해 주세요.');
+  if (!staffId || !/^\d{4}$/.test(yearText) || year < 2020 || year > 2100) throw new Error('휴가 부여 연도와 직원을 확인해 주세요.');
+  // 2026-12-23(결정 1B·카드 6절): 시간으로 주면 그대로, 일수로 주면 DB 가 주 소정근로시간에 비례해(시행령 별표2) 시간으로 바꿔 저장한다
+  const hoursText = text(form, 'granted_hours');
+  if (text(form, 'grant_unit') === 'hours' || (hoursText && !text(form, 'granted_days'))) {
+    const grantedHours = Number(hoursText);
+    const minutes = Math.round(grantedHours * 60);
+    if (!hoursText || !Number.isFinite(grantedHours) || grantedHours < 0 || minutes > 175200 || Math.abs(grantedHours * 60 - minutes) > 1e-6) {
+      throw new Error('부여할 연차 시간을 확인해 주세요.');
+    }
+    const { error } = await sb.rpc('set_staff_leave_grant_minutes', {
+      p_facility_id: context.facilityId, p_staff_id: staffId, p_year: year, p_granted_minutes: minutes,
+    });
+    if (error?.code === 'PGRST202') throw new Error('시간으로 부여하는 기능이 아직 준비되지 않았어요. 일수로 넣어 주세요.');
+    if (error) throw new Error(error.message || '연차 시간을 저장하지 못했어요.');
+    revalidatePath('/leave'); revalidatePath('/staff');
+    return;
+  }
+  const daysText = text(form, 'granted_days');
+  const grantedDays = Number(daysText);
+  if (!daysText || !Number.isFinite(grantedDays) || grantedDays < 0 || grantedDays > 365) throw new Error('휴가 부여일수를 확인해 주세요.');
   const { error } = await sb.rpc('set_staff_leave_grant', {
     p_facility_id: context.facilityId, p_staff_id: staffId, p_year: year, p_granted_days: grantedDays,
   });
@@ -360,7 +377,7 @@ export async function decideStaffLeaveAction(form: FormData) {
     .select('*').eq('id', requestId).eq('facility_id', context.facilityId).maybeSingle() : { data: null };
   const { error } = await sb.rpc('decide_staff_leave_request', { p_request_id: requestId, p_decision: decision });
   // DB 가 일부러 낸 안내(P0001: 잔여 부족·이미 처리됨 등)는 그대로 보여 준다 — 뭉뚱그리면 관리자가 무엇을 고쳐야 할지 모른다
-  if (error) throw new Error(error.code === 'P0001' && error.message ? `${error.message}${error.message.includes('잔여') ? ' 연차 관리의 [연차 일수 정하기]에서 일수를 먼저 넣어 주세요.' : ''}` : '휴가 신청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  if (error) throw new Error(error.code === 'P0001' && error.message ? `${error.message}${error.message.includes('잔여') ? ' 연차 관리의 [연차 부여하기]에서 연차를 먼저 넣어 주세요.' : ''}` : '휴가 신청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
   if (request) {
     const period = `${shortDate(request.start_date)}${request.end_date !== request.start_date ? `~${shortDate(request.end_date)}` : ''} ${leaveTypeLabel(request.leave_type, request.half_day_period, '기타 휴가')}`;
     await notifyStaffLeave(request.staff_id, `leave.decided:${request.id}:${decision}`,
@@ -369,6 +386,47 @@ export async function decideStaffLeaveAction(form: FormData) {
   }
   if (decision === 'approved' && request && ['annual','sick','other'].includes(request.leave_type)) await enqueueStaffingReviewAlert(context.facilityId, request.staff_id, `leave:${request.id}`, request.start_date, 'leave');
   revalidatePath('/leave'); revalidatePath('/timesheet'); revalidatePath('/operations');
+}
+
+// 승인한 휴가 취소(관리자) — 사유 3개 중 하나. 잠금(근태 마감·급여 승인 달 거절)·잔여 복원·감사 로그·근무자 알림은
+// DB cancel_approved_staff_leave 가 한 트랜잭션에서 한다(20261223130000). 여기서는 같은 입력 규칙으로 먼저 걸러 준다.
+export async function cancelApprovedLeaveAction(form: FormData) {
+  const context = await requireAdminContext(['owner','operator','super']);
+  const sb = userClient(context.accessToken);
+  if (!sb) throw new Error('서버 설정을 확인해 주세요.');
+  const requestId = text(form, 'request_id');
+  const reasonCode = text(form, 'reason_code');
+  const reason = text(form, 'cancel_reason');
+  const startDate = text(form, 'start_date');
+  if (!requestId) throw new Error('취소할 휴가를 찾지 못했어요. 새로고침 후 다시 시도해 주세요.');
+  const inputError = leaveCancelInputError({ reasonCode, reason, startDate, today: todayKST() });
+  if (inputError) throw new Error(inputError);
+  const { data, error } = await sb.rpc('cancel_approved_staff_leave', { p_request_id: requestId, p_reason_code: reasonCode, p_reason: reason || null });
+  // 새 함수가 아직 DB 에 없으면(PGRST202) 안내만 — 옛 방식(잔여 직접 수정)으로 넘기지 않는다
+  if (error?.code === 'PGRST202') throw new Error('승인한 휴가 취소는 아직 쓸 수 없어요. 잠시 후 다시 시도해 주세요.');
+  // DB 가 일부러 낸 안내(P0001: 마감 달·급여 승인 달·이미 처리됨 등)는 그대로 보여 준다
+  if (error) throw new Error(error.code === 'P0001' && error.message ? error.message : '휴가를 취소하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  await nudgeNotificationDispatch();
+  revalidatePath('/leave'); revalidatePath('/timesheet'); revalidatePath('/operations'); revalidatePath('/payroll'); revalidatePath('/staff');
+  return data;
+}
+
+// 근무자의 취소 요청 반려(관리자) — 휴가는 그대로 두고 근무자에게 알린다
+export async function declineLeaveCancelRequestAction(form: FormData) {
+  const context = await requireAdminContext(['owner','operator','super']);
+  const sb = userClient(context.accessToken);
+  if (!sb) throw new Error('서버 설정을 확인해 주세요.');
+  const requestId = text(form, 'request_id');
+  const note = text(form, 'decline_note');
+  // 화면이 본 요청 시각 — DB 가 지금 요청 시각과 대조한다(낡은 화면이 새 요청을 반려하지 않게)
+  const requestedAt = text(form, 'requested_at');
+  if (!requestId || !requestedAt) throw new Error('취소 요청을 찾지 못했어요. 새로고침 후 다시 시도해 주세요.');
+  if (note.length > 200) throw new Error('반려 메모는 200자까지 적을 수 있어요.');
+  const { error } = await sb.rpc('decline_staff_leave_cancel_request', { p_request_id: requestId, p_requested_at: requestedAt, p_note: note || null });
+  if (error?.code === 'PGRST202') throw new Error('취소 요청 반려는 아직 쓸 수 없어요. 잠시 후 다시 시도해 주세요.');
+  if (error) throw new Error(error.code === 'P0001' && error.message ? error.message : '취소 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  await nudgeNotificationDispatch();
+  revalidatePath('/leave');
 }
 
 export async function decideEarlyCheckoutAction(form: FormData) {
@@ -640,12 +698,13 @@ export async function retireClinicStaffAction(form:FormData){
   revalidatePath('/staff');revalidatePath('/timesheet');revalidatePath('/leave');revalidatePath('/payroll');revalidatePath('/workroom');revalidatePath('/');
 }
 
-export type WorkforceActionKind='add_staff'|'attendance'|'shift_attendance'|'add_leave'|'set_balance'|'decide_leave'|'early_checkout'|'shift_early_checkout'|'rotate_qr'|'convert_worker'|'create_invite'|'unlink_worker'|'set_staff_pay'|'set_staff_bank'|'end_staff'|'update_staff'|'retire_staff';
+export type WorkforceActionKind='add_staff'|'attendance'|'shift_attendance'|'add_leave'|'set_balance'|'decide_leave'|'cancel_leave'|'decline_leave_cancel'|'early_checkout'|'shift_early_checkout'|'rotate_qr'|'convert_worker'|'create_invite'|'unlink_worker'|'set_staff_pay'|'set_staff_bank'|'end_staff'|'update_staff'|'retire_staff';
 export async function runWorkforceAction(kind:WorkforceActionKind,form:FormData):Promise<{ok:boolean;error?:string;data?:unknown}>{
   try{
     const actions:Record<Exclude<WorkforceActionKind,'set_staff_pay'>,(data:FormData)=>Promise<unknown>>={
       add_staff:addClinicStaffAction,attendance:recordStaffAttendanceAction,shift_attendance:recordShiftAdminAttendanceAction,add_leave:addStaffLeaveAction,
       set_balance:setStaffLeaveBalanceAction,decide_leave:decideStaffLeaveAction,
+      cancel_leave:cancelApprovedLeaveAction,decline_leave_cancel:declineLeaveCancelRequestAction,
       early_checkout:decideEarlyCheckoutAction,shift_early_checkout:decideShiftEarlyCheckoutAction,rotate_qr:async()=>rotateFacilityAttendanceQrAction(),
       convert_worker:convertMatchedWorkerToStaffAction,create_invite:createStaffInviteAction,unlink_worker:unlinkStaffWorkerAction,set_staff_bank:setStaffBankAction,end_staff:endGigStaffAction,update_staff:updateClinicStaffAction,retire_staff:retireClinicStaffAction,
     };

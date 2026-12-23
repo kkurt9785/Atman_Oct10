@@ -18,7 +18,7 @@ function Cell({cell,isToday}:{cell:WeekCell;isToday:boolean}){
   return <td className={base}>
     <span className={`block whitespace-nowrap text-[0.75rem] font-bold leading-4 tabular-nums ${cell.custom?'text-primary':'text-ink'}`}>{cell.start}</span>
     <span className={`block whitespace-nowrap text-[0.75rem] leading-4 tabular-nums ${cell.custom?'text-primary':'text-sub'}`}>{cell.end}</span>
-    {cell.leaveLabel&&<span className={`block text-[0.75rem] font-extrabold leading-4 [overflow-wrap:anywhere] ${cell.leavePending?'text-sub':'text-amber-700'}`}>{cell.leaveLabel.replace(' ','')}{cell.leavePending?' 신청':''}</span>}
+    {cell.leaveLabel&&<span className={`block text-[0.75rem] font-extrabold leading-4 break-keep ${cell.leavePending?'text-sub':'text-amber-700'}`}>{cell.leaveLabel}{cell.leavePending?' 신청':''}</span>}
   </td>;
 }
 
@@ -47,7 +47,7 @@ export default async function WeekSchedulePage({searchParams}:{searchParams:Prom
     :<div className="mt-3 overflow-hidden rounded-2xl bg-white shadow-sm">
       <table className="w-full table-fixed border-collapse">
         <caption className="sr-only">{md(weekStart)}부터 {md(weekEnd)}까지 직원별 근무 시간</caption>
-        <colgroup><col className="w-[3.75rem]"/>{dates.map(date=><col key={date}/>)}</colgroup>
+        <colgroup><col className="w-[4.25rem]"/>{dates.map(date=><col key={date}/>)}</colgroup>
         <thead><tr className="border-b border-line">
           <th scope="col" className="px-2 py-2 text-left text-[0.75rem] font-bold text-sub">직원</th>
           {dates.map((date,i)=><th key={date} scope="col" className={`py-2 text-center ${date===today?'bg-primary/5':''}`}>
@@ -57,7 +57,7 @@ export default async function WeekSchedulePage({searchParams}:{searchParams:Prom
         </tr></thead>
         <tbody>
           {rows.map(row=><tr key={row.id} className="border-b border-line/60">
-            <th scope="row" className="px-2 text-left align-middle"><span className="block text-[0.75rem] font-extrabold leading-4 text-ink [overflow-wrap:anywhere]">{row.name}</span><span className="block text-[0.75rem] font-medium leading-4 text-sub [overflow-wrap:anywhere]">{row.role}</span></th>
+            <th scope="row" className="pl-2 pr-1 text-left align-middle"><span className="block text-[0.75rem] font-extrabold leading-4 text-ink break-keep">{row.name}</span><span className="block text-[0.75rem] font-medium leading-4 text-sub break-keep">{row.role}</span></th>
             {row.cells.map(cell=><Cell key={cell.date} cell={cell} isToday={cell.date===today}/>)}
           </tr>)}
         </tbody>

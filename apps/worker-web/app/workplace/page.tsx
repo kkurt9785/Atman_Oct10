@@ -15,6 +15,7 @@ import { selectWorkplaceShift, selectWorkplaceStaff, currentStaffAttendance, sta
 import { isMissingColumnError, staffHoursOn, staffWorkDate, type WeekdayHours } from '@/lib/staff-hours';
 import { attendanceWindow, attendanceWindowLine, type AttendanceWindowSettings } from '@/lib/attendance-window';
 import { formatLeaveAmount, leaveRequestLine, splitLeaveChoice } from '@/lib/leave-display';
+import { canRequestLeaveCancel, leaveCancelNote, leaveCancelWindowStart, leaveStatusText, mergeLeaveLists, LEAVE_CANCEL_NOTE_MAX } from '@/lib/leave-cancel-request';
 import { nudgeAdminDispatch } from '@/lib/shifts';
 
 // 병원·약국 직원·단기 근무의 출퇴근·휴가. 긱 근무 연결(facility_staff.worker_kind='gig')은 /gig 가 맡는다.
@@ -24,7 +25,8 @@ import { nudgeAdminDispatch } from '@/lib/shifts';
 type FacilityRef={id:string;name:string};
 type Staff = { id:string; name:string; default_start_time:string; default_end_time:string; weekday_hours?:WeekdayHours|null; facilities:FacilityRef|FacilityRef[] };
 const STAFF_FIELDS='id,name,worker_kind,default_start_time,default_end_time,facilities!facility_id(id,name)';
-type Leave = { id:string; leave_type:string; start_date:string; end_date:string; requested_minutes:number; status:string; half_day_period?:string|null };
+type Leave = { id:string; leave_type:string; start_date:string; end_date:string; requested_minutes:number; status:string; half_day_period?:string|null;
+  cancel_request_status?:string|null; cancel_reason_code?:string|null; cancel_reason?:string|null };
 type AttendanceState={scheduled_start?:string|null;scheduled_end?:string|null;staff_id:string;check_in_at:string|null;check_out_at:string|null;work_date:string;status?:string;break_minutes?:number;missing_checkout_at?:string|null};
 type ShiftAttendanceRef={checkout_requested_at:string|null};
 type ShiftTarget={id:string;checked_in_at:string|null;checked_out_at:string|null;shift_attendances?:ShiftAttendanceRef|ShiftAttendanceRef[];shifts:{shift_date:string;start_time:string;end_time:string;facilities:FacilityRef|FacilityRef[]}|Array<{shift_date:string;start_time:string;end_time:string;facilities:FacilityRef|FacilityRef[]}>};
@@ -39,7 +41,7 @@ function minutesUntilShift(shift:{shift_date:string;start_time:string;end_time:s
 const shiftCheckoutRequested=(target:ShiftTarget)=>Array.isArray(target.shift_attendances)?target.shift_attendances[0]?.checkout_requested_at:target.shift_attendances?.checkout_requested_at;
 const facilityOf=(staff:Staff)=>(Array.isArray(staff.facilities)?staff.facilities[0]:staff.facilities)??null;
 const TYPES = [
-  ['annual','연차 · 종일'],['half_day:am','오전 반차 · 4시간'],['half_day:pm','오후 반차 · 4시간'],['quarter_day','반반차 · 2시간'],
+  ['annual','연차 · 종일'],['half_day:am','오전 반차 · 그날 근무의 절반'],['half_day:pm','오후 반차 · 그날 근무의 절반'],['quarter_day','반반차 · 그날 근무의 1/4'],
   ['hourly','시간차'],['sick','병가'],['other','기타'],
 ];
 
@@ -77,6 +79,10 @@ function WorkplaceContent() {
   const pendingLeaveScroll=useRef(tab==='leave');
   // 휴가 취소는 한 번 더 묻는다 — 작은 버튼을 잘못 눌러 승인 대기 중인 신청이 사라지지 않게
   const [cancelTarget,setCancelTarget]=useState('');
+  // 승인된 휴가는 바로 취소하지 않고 관리자에게 '취소 요청'만 보낸다(관리자가 사유를 골라 취소)
+  const [cancelNote,setCancelNote]=useState('');
+  // 최근 5건 밖의 승인 휴가(앞으로 있을 휴가·끝난 지 30일 안) — [취소 요청]을 받을 수 있게 따로 읽는다. 읽기 실패면 비워 둔다
+  const [cancelableLeaves,setCancelableLeaves]=useState<{staffId:string;rows:Leave[]}>({staffId:'',rows:[]});
   const [refreshKey,setRefreshKey]=useState(0);
 
   useEffect(()=>watchWorkerQuery(supabase, ()=>{
@@ -210,6 +216,18 @@ function WorkplaceContent() {
     setMessage('연차 신청을 취소했어요. 기록은 내역에 남아 있어요.');
   }
 
+  async function requestLeaveCancel(id:string){
+    setMessage('');setCancelTarget('');
+    const note=cancelNote.trim();
+    const {error}=await supabase.rpc('request_staff_leave_cancel',{p_request_id:id,p_note:note||null});
+    if(error){setMessage(error.code==='PGRST202'?'아직 앱에서 취소를 요청할 수 없어요. 관리자에게 직접 말해 주세요.':error.message.replace(/^.*?: /,''));return;}
+    setCancelNote('');
+    setLeaves(current=>current.map(item=>item.id===id?{...item,cancel_request_status:'pending'}:item));
+    setCancelableLeaves(current=>({...current,rows:current.rows.map(item=>item.id===id?{...item,cancel_request_status:'pending'}:item)}));
+    setMessage('취소 요청을 보냈어요. 관리자가 확인하면 알려 드려요. 그전까지 휴가는 그대로예요.');
+    void nudgeAdminDispatch().catch(()=>undefined);
+  }
+
   useEffect(()=>{
     let active=true;
     setLeaveStaffId('');setLeaveLoadError('');setLeaveMinutes(0);setLeaves([]);setCancelTarget('');
@@ -234,12 +252,28 @@ function WorkplaceContent() {
     return()=>{active=false;};
   },[selectedStaffId,staffRead,leaveRetry]);
 
+  useEffect(()=>{
+    let active=true;
+    setCancelableLeaves({staffId:'',rows:[]});
+    if(!selectedStaffId||!staffRead?.current())return;
+    const todayKst=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
+    void (async()=>{
+      try {
+        const {data,error}=await workerQuery(staffRead, supabase.from('staff_leave_requests').select('*').eq('staff_id',selectedStaffId)
+          .eq('status','approved').gte('end_date',leaveCancelWindowStart(todayKst)).order('start_date',{ascending:true}).limit(30));
+        if(active&&staffRead.current()&&!error)setCancelableLeaves({staffId:selectedStaffId,rows:(data??[]) as Leave[]});
+      } catch { /* 최근 5건만 보인다 */ }
+    })();
+    return()=>{active=false;};
+  },[selectedStaffId,staffRead,leaveRetry]);
+
   const staff=staffList.find(item=>item.id===selectedStaffId)??null;
   const staffFacility=staff ? facilityOf(staff) : null;
   const facility=staffFacility?.name??'';
   const staffAttendanceMode=staffFacility?.id?attendanceModes[staffFacility.id]??'gps_or_qr':'gps_or_qr';
   const workroomHref=staffFacility?.id?`/workroom?facility=${encodeURIComponent(staffFacility.id)}`:'/workroom';
   const leaveCurrent=leaveStaffId===selectedStaffId;
+  const leaveRows=mergeLeaveLists(leaves,cancelableLeaves.staffId===selectedStaffId?cancelableLeaves.rows:[]);
   // 바로가기에서만 연차 내용이 준비된 뒤 한 번 이동한다.
   useEffect(()=>{
     if(!pendingLeaveScroll.current||loading||!leaveCurrent||!leaveSection.current)return;
@@ -292,17 +326,19 @@ function WorkplaceContent() {
           <div className="mt-3"><MyAttendanceCalendar staffId={staff.id} refreshKey={refreshKey} scope={staffRead}/></div>
           <p className="mt-3 text-[13px] leading-5 text-sub">수정이 필요한 기록은 사업장 관리자에게 요청해 주세요. 월 마감 후에는 급여 자료에 반영돼요.</p>
         </section>}
-        {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[13px] text-sub mt-1">연차·반차·반반차·시간차는 승인되면 잔여 연차에서 빠져요.</p></div><div className="text-right"><p className="text-[13px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
+        {tab==='leave'&&<section ref={leaveSection} className="mt-3 scroll-mt-4 bg-white rounded-2xl p-5 shadow-sm"><div className="flex justify-between items-start"><div><h2 className="font-extrabold text-[18px]">연차 신청</h2><p className="text-[13px] text-sub mt-1">연차·반차·반반차·시간차는 승인되면 잔여 연차에서 빠져요. 연차 하루는 내 그날 계약 근무시간만큼이에요. 승인된 휴가는 취소 요청을 보낼 수 있어요.</p></div><div className="text-right"><p className="text-[13px] text-sub">잔여</p><b className="text-primary">{!leaveCurrent?'확인 중':leaveLoadError?'확인 필요':formatLeaveAmount(leaveMinutes)}</b></div></div>
           {!leaveCurrent?<p role="status" className="mt-4 text-[13px] text-sub">연차 정보를 확인하고 있어요...</p>:leaveLoadError?<div className="mt-4"><p role="alert" className="text-[13px] text-red-600">{leaveLoadError}</p><button type="button" onClick={()=>setLeaveRetry(value=>value+1)} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-[13px] font-bold text-primary">다시 불러오기</button></div>:<>
           <form action={requestLeave} className="grid grid-cols-2 gap-3 mt-4">
             <label className="col-span-2 text-[13px] text-sub">유형<select name="leave_type" value={leaveType} onChange={e=>setLeaveType(e.target.value)} className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-            {leaveType==='hourly'&&<label className="col-span-2 text-[13px] text-sub">사용 시간<select name="hourly_minutes" className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{[1,2,3,4,5,6,7].map(h=><option key={h} value={h*60}>{h}시간</option>)}</select></label>}
+            {leaveType==='hourly'&&<label className="col-span-2 text-[13px] text-sub">사용 시간(그날 계약 근무시간까지)<select name="hourly_minutes" className="mt-1 w-full h-12 border border-line rounded-xl px-3 bg-white">{[1,2,3,4,5,6,7].map(h=><option key={h} value={h*60}>{h}시간</option>)}</select></label>}
             <label className="text-[13px] text-sub">시작일<input name="start_date" type="date" required className="mt-1 w-full h-12 border border-line rounded-xl px-2"/></label>
             <label className="text-[13px] text-sub">종료일<input name="end_date" type="date" className="mt-1 w-full h-12 border border-line rounded-xl px-2"/></label>
             <label className="col-span-2 text-[13px] text-sub">사유<input name="reason" className="mt-1 w-full h-12 border border-line rounded-xl px-3" placeholder="선택 입력"/></label>
             <button className="col-span-2 h-12 rounded-xl bg-primary text-white font-bold">관리자에게 신청</button>
           </form>
-          {leaves.length>0&&<div className="mt-5 border-t border-line pt-4"><p className="text-[13px] font-bold">최근 신청</p><div className="mt-2 divide-y divide-line">{leaves.map(l=><div key={l.id} className="py-2.5 text-[13px]"><div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{leaveRequestLine(l)}</span><span className="flex shrink-0 items-center gap-2"><b className={l.status==='approved'?'text-success':l.status==='rejected'?'text-red-600':l.status==='cancelled'?'text-sub':'text-amber-600'}>{l.status==='approved'?'승인':l.status==='rejected'?'반려':l.status==='cancelled'?'취소됨':'대기'}</b>{l.status==='pending'&&cancelTarget!==l.id&&<button type="button" onClick={()=>setCancelTarget(l.id)} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-[13px] font-bold text-sub">취소</button>}</span></div>
+          {leaveRows.length>0&&<div className="mt-5 border-t border-line pt-4"><p className="text-[13px] font-bold">최근 신청·남은 승인 휴가</p><div className="mt-2 divide-y divide-line">{leaveRows.map(l=><div key={l.id} className="py-2.5 text-[13px]"><div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{leaveRequestLine(l)}</span><span className="flex shrink-0 items-center gap-2">{(()=>{const state=leaveStatusText(l);return <b className={state.tone==='success'?'text-success':state.tone==='danger'?'text-red-600':state.tone==='muted'?'text-sub':'text-amber-600'}>{state.label}</b>;})()}{l.status==='pending'&&cancelTarget!==l.id&&<button type="button" onClick={()=>setCancelTarget(l.id)} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-[13px] font-bold text-sub">취소</button>}{canRequestLeaveCancel(l)&&cancelTarget!==l.id&&<button type="button" onClick={()=>{setCancelNote('');setCancelTarget(l.id);}} className="min-h-11 rounded-xl border border-line px-3 text-[13px] font-bold text-sub">취소 요청</button>}</span></div>
+            {leaveCancelNote(l)&&<p className="mt-1 text-sub">{leaveCancelNote(l)}</p>}
+            {canRequestLeaveCancel(l)&&cancelTarget===l.id&&<div role="group" aria-label="승인된 휴가 취소 요청" className="mt-2 rounded-xl bg-bg p-3"><p className="font-bold text-ink">관리자에게 취소를 요청할까요?</p><p className="mt-1 text-sub">승인된 휴가는 관리자가 확인한 뒤 취소돼요. 그전까지 휴가는 그대로예요. 연차는 취소되면 돌려받아요.</p><label className="mt-2 block text-sub">요청 메모(선택)<input value={cancelNote} onChange={e=>setCancelNote(e.target.value)} maxLength={LEAVE_CANCEL_NOTE_MAX} placeholder="예: 그날 출근할 수 있어요" className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3"/></label><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>setCancelTarget('')} className="min-h-11 rounded-xl border border-line bg-white text-[13px] font-bold text-sub">그대로 두기</button><button type="button" onClick={()=>void requestLeaveCancel(l.id)} className="min-h-11 rounded-xl bg-ink text-[13px] font-bold text-white">취소 요청 보내기</button></div></div>}
             {l.status==='pending'&&cancelTarget===l.id&&<div role="group" aria-label="연차 신청 취소 확인" className="mt-2 rounded-xl bg-bg p-3"><p className="font-bold text-ink">이 휴가 신청을 취소할까요?</p><p className="mt-1 text-sub">취소하면 관리자 승인 대기에서 빠져요. 필요하면 다시 신청할 수 있어요.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>setCancelTarget('')} className="min-h-11 rounded-xl border border-line bg-white text-[13px] font-bold text-sub">그대로 두기</button><button type="button" onClick={()=>void cancelLeave(l.id)} className="min-h-11 rounded-xl bg-ink text-[13px] font-bold text-white">신청 취소</button></div></div>}</div>)}</div></div>}
           </>}
         </section>}

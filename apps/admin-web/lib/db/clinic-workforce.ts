@@ -6,6 +6,7 @@ import { getCurrentFacilityId } from '../facility';
 import { getAdminContext } from '../admin-auth';
 import { todayKST, yesterdayKST } from '../date';
 import { normalizeWeekdayHours, staffHoursOn, type WeekdayHours } from '../staff-schedule';
+import { weeklyContractMinutes } from '../leave-hours';
 import { isBankSharedToFacility, loadSharedBankIds, loadWorkerBanks, resolveStaffBank, type StaffBankSource } from '../staff-bank';
 
 export type ClinicStaff = {
@@ -40,6 +41,8 @@ export type ClinicStaff = {
   /** 올해 부여·사용한 휴가(분). 부여 기록이 없으면 null — 화면에서 '부여 전'으로 구분한다 */
   leaveGrantedMinutes: number | null;
   leaveUsedMinutes: number;
+  /** 주 소정 분(근무요일 × 그날 계약 분, 하루 480·주 2400 상한). 연차를 일수로 줄 때 별표2 비례 미리보기에 쓴다(DB 와 같은 공식) */
+  weeklyContractMinutes: number;
   accountName: string | null;
   inviteToken: string | null;
   inviteExpiresAt: string | null;
@@ -153,6 +156,7 @@ export async function getClinicStaff(): Promise<ClinicStaff[]> {
       leaveMinutes: Number(balanceMap.get(row.id) ?? 0),
       leaveGrantedMinutes: balanceRowMap.has(row.id) ? Number(balanceRowMap.get(row.id).granted_minutes ?? 0) : null,
       leaveUsedMinutes: Number(balanceRowMap.get(row.id)?.used_minutes ?? 0),
+      weeklyContractMinutes: weeklyContractMinutes({ weekdays: (row.work_weekdays ?? [1,2,3,4,5]).map(Number), defaultStart: row.default_start_time, defaultEnd: row.default_end_time, weekdayHours: row.weekday_hours, breakMinutes: Number.isInteger(row.default_break_minutes) ? row.default_break_minutes : 60 }),
       accountName: (Array.isArray(row.workers) ? row.workers[0]?.name : row.workers?.name) ?? null,
       inviteToken: invite?.token ?? null, inviteExpiresAt: invite?.expires_at ?? null,
       ...(canViewPayroll?{
@@ -224,14 +228,33 @@ export async function getFacilityAttendanceQr(): Promise<string | null> {
   return data?.token ?? null;
 }
 
-// 답을 기다리는 휴가 신청 수 — 홈 '오늘 처리할 일'
+// 답을 기다리는 휴가 신청 수 + 승인 휴가 취소 요청 수 — 홈 '오늘 처리할 일'
 export async function getPendingLeaveCount(): Promise<number> {
   const facilityId = await getCurrentFacilityId();
   const sb = adminClient();
   if (!sb || !facilityId) return 0;
-  const { count } = await sb.from('staff_leave_requests')
-    .select('id', { count: 'exact', head: true }).eq('facility_id', facilityId).eq('status', 'pending');
-  return count ?? 0;
+  const [{ count }, { count: cancelCount }] = await Promise.all([
+    sb.from('staff_leave_requests')
+      .select('id', { count: 'exact', head: true }).eq('facility_id', facilityId).eq('status', 'pending'),
+    // 취소 요청 칸(20261223130000)이 DB 에 아직 없으면 오류 → 0 으로 센다
+    sb.from('staff_leave_requests')
+      .select('id', { count: 'exact', head: true }).eq('facility_id', facilityId).eq('status', 'approved').eq('cancel_request_status', 'pending'),
+  ]);
+  return (count ?? 0) + (cancelCount ?? 0);
+}
+
+// 근무자가 보낸 승인 휴가 취소 요청 — '최근 휴가' 30건 목록과 따로 불러 늘 위에 보인다(목록 밖으로 밀리지 않게)
+export async function getLeaveCancelRequests() {
+  const facilityId = await getCurrentFacilityId();
+  const sb = adminClient();
+  if (!sb || !facilityId) return [];
+  const { data, error } = await sb.from('staff_leave_requests')
+    .select('*,facility_staff(name)')
+    .eq('facility_id', facilityId).eq('status', 'approved').eq('cancel_request_status', 'pending')
+    .order('cancel_requested_at', { ascending: true }).limit(50);
+  // 칸이 아직 없으면(마이그레이션 전) 요청도 없다
+  if (error) return [];
+  return data ?? [];
 }
 
 // 주간 근무표용 — 그 주에 걸친 휴가(승인·신청 중)
@@ -252,7 +275,7 @@ export async function getClinicLeaveRequests() {
   if (!sb || !facilityId) return [];
   const { data } = await sb.from('staff_leave_requests')
     // 열 목록 대신 * — half_day_period(반차 오전·오후) 열이 DB 에 생기기 전에도 목록이 비지 않는다
-    .select('*,facility_staff(name)')
+    .select('*,facility_staff(name,work_weekdays)')
     .eq('facility_id', facilityId).order('start_date', { ascending: false }).limit(30);
   return data ?? [];
 }

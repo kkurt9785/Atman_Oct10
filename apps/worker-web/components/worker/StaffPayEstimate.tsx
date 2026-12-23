@@ -10,6 +10,7 @@ import {
   outsideContractNotice,
   payMonthKST,
   segmentLine,
+  staffLeaveLines,
   workedTimeLabel,
   type StaffPayCardData,
 } from '@/lib/staff-pay-estimate';
@@ -116,6 +117,20 @@ export function StaffPayCard(props: StaffPayCardProps) {
   return renderStaffPayCard(props);
 }
 
+/** 유급휴가·무급 휴가 줄. 휴가가 없으면 아무것도 그리지 않는다 */
+function leaveRows(card: StaffPayCardData) {
+  const { paid, unpaid, notInFrozen, legacy } = staffLeaveLines(card);
+  if (!paid && !unpaid && !notInFrozen && !legacy) return null;
+  return (
+    <div className="mt-1 space-y-0.5 text-[13px] leading-5 text-sub">
+      {paid && <p>{paid}</p>}
+      {unpaid && <p>{unpaid}</p>}
+      {legacy && <p>{legacy}</p>}
+      {notInFrozen && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-800">{notInFrozen}</p>}
+    </div>
+  );
+}
+
 function renderStaffPayCard({
   card,
   label,
@@ -163,6 +178,7 @@ function renderStaffPayCard({
             {card.stored?.hasCalcDetail ? '사업장이 최종 금액을 확정했어요.' : '기존 확정 기록이에요.'}
           </p>
         )}
+        {leaveRows(card)}
         {netAmount !== null && (
           <p className="mt-1 text-[13px] leading-5 text-sub">공제 후 지급액 {won(netAmount)}</p>
         )}
@@ -306,6 +322,7 @@ function renderStaffPayCard({
           ))}
         </div>
       )}
+      {leaveRows(card)}
       {!isMonthlyOnly && (
         <p className="mt-1 text-[13px] leading-5 text-sub">
           오늘까지 확정된 근태로 계산했어요. 근무가 쌓이면 금액이 늘어요.

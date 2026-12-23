@@ -11,6 +11,10 @@
 //  - 고용보험법 시행령 제3조, 국민연금법 시행령 제2조, 국민건강보험법 시행령 제9조: 월 60시간(주 15시간) 기준
 // 이 파일은 '기준을 넘는지'만 알려 준다. 금액 확정·신고는 사업장이 노무·세무 기준으로 확인한다.
 
+import { FULL_WEEK_MINUTES, grantMinutesFromDays, leaveHoursText } from './leave-hours';
+// 계약 화면이 한 모듈에서 가져가도록 다시 내보낸다(연차 시간 환산, 2026-12-23)
+export { FULL_WEEK_MINUTES, grantMinutesFromDays, leaveHoursText };
+
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
 
@@ -167,8 +171,10 @@ export function monthlyHoursFromWeekly(weeklyHours: number) {
 }
 
 export type Obligations = {
-  /** 연차: 이 계약이 끝까지 가면 생기는 최대 일수(출근율 80% 이상 가정). null 이면 적용 안 함 */
+  /** 연차: 이 계약이 끝까지 가면 생기는 최대 일수(출근율 80% 이상 가정, 주 40시간 근무 기준). null 이면 적용 안 함 */
   annualLeaveDays: number | null;
+  /** 같은 연차를 이 직원에게 주는 분(주 40시간 미만은 시행령 별표2 비례 — leave-hours.grantMinutesFromDays, DB 와 같은 공식). null 이면 적용 안 함 */
+  annualLeaveMinutes: number | null;
   annualLeaveReason: string;
   severance: boolean;
   severanceReason: string;
@@ -194,21 +200,28 @@ export function annualLeaveMax(span: ContractPeriod) {
   return days;
 }
 
-export function contractObligations(input: { span: ContractPeriod; weeklyHours: number; fiveOrMore: boolean }): Obligations {
+export function contractObligations(input: { span: ContractPeriod; weeklyHours: number; fiveOrMore: boolean; weeklyContractMinutes?: number }): Obligations {
   const { span, weeklyHours, fiveOrMore } = input;
+  // 별표2 비례에 쓰는 주 소정 분: 하루 8시간·주 40시간 상한(소정근로시간). 따로 안 주면 주 시간으로 어림한다
+  const weeklyMinutes = Math.min(FULL_WEEK_MINUTES, Math.max(0, input.weeklyContractMinutes ?? Math.round(weeklyHours * 60)));
+  const partTime = weeklyMinutes > 0 && weeklyMinutes < FULL_WEEK_MINUTES;
   const monthlyHours = monthlyHoursFromWeekly(weeklyHours);
   const fullYear = fills(span, 12);
   const shortWeek = weeklyHours < 15;
 
   let annualLeaveDays: number | null = null;
+  let annualLeaveMinutes: number | null = null;
   let annualLeaveReason: string;
   if (shortWeek) annualLeaveReason = '주 15시간 미만이라 연차가 없어요(근로기준법 제18조 제3항)';
   else if (!fiveOrMore) annualLeaveReason = '5명 미만 사업장은 연차 규정이 적용되지 않아요(근로기준법 제11조 제2항)';
   else {
     annualLeaveDays = annualLeaveMax(span);
+    annualLeaveMinutes = grantMinutesFromDays(annualLeaveDays, weeklyMinutes);
     annualLeaveReason = fullYear && span.end === lastDayOfYears(span.start, 1)
       ? `딱 1년 계약은 최대 11일이에요. 하루라도 더 이어지면 15일이 더 생겨요(대법원 2021다227100)`
       : `계약 기간 동안 최대 ${annualLeaveDays}일(출근율 80% 이상일 때)`;
+    // 결정 카드 6절(2026-12-23): 주 40시간 미만은 일수가 아니라 시간으로 비례해 생긴다(시행령 별표2, 1시간 미만은 1시간)
+    if (partTime) annualLeaveReason += ` · 주 ${leaveHoursText(weeklyMinutes)} 근무라 시간으로는 최대 ${leaveHoursText(annualLeaveMinutes)}이에요(시행령 별표2 비례)`;
   }
 
   const severance = fullYear && !shortWeek;
@@ -223,7 +236,7 @@ export function contractObligations(input: { span: ContractPeriod; weeklyHours: 
   const insuranceNote = employment && pension && health ? '4대보험 모두 가입 대상이에요'
     : `월 ${monthlyHours}시간 — ${[!employment && '고용', !pension && '국민연금', !health && '건강'].filter(Boolean).join('·')}보험은 기준 미만이에요. 산재보험은 언제나 적용돼요`;
 
-  return { annualLeaveDays, annualLeaveReason, severance, severanceReason, insurance: { employment, pension, health, accident: true }, insuranceNote };
+  return { annualLeaveDays, annualLeaveMinutes, annualLeaveReason, severance, severanceReason, insurance: { employment, pension, health, accident: true }, insuranceNote };
 }
 
 /** 근로계약서 필수 항목(기간제법 제17조 + 근로기준법 제17조). 빈 항목 이름을 돌려준다 */

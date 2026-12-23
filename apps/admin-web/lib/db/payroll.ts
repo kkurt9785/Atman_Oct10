@@ -1,3 +1,4 @@
+import { holidayLeaveWarning } from '../kr-holidays';
 import { requireAdminContext } from '../admin-auth';
 import { adminClient, userClient } from '../supabase';
 import { getCurrentFacilityId } from '../facility';
@@ -36,7 +37,44 @@ type MonthPay = {
   below_minimum:{work_date:string;pay_rate:number;minimum_reference:number;minutes:number;shortfall:number}[];
   shortfall_total:number; unknown_year:boolean; excluded_count:number; outside_contract:{work_date:string}[];
   stored:StoredPay|null; after_freeze_diff:{amount:number}|null;
+  /** v2(연차수당, 2026-12-23): 옛 DB·v1 확정 행에는 없을 수 있다 — readLeave 가 0/[] 로 채운다 */
+  work_gross?:number|null; leave_minutes?:number; leave_amount?:number|null; unpaid_leave_minutes?:number;
+  leave_not_in_frozen?:number|null; leave_lines?:LeaveLine[];
+  legacy_leave_minutes?:number; leave_warnings?:LeaveWarning[];
 };
+export type LeaveLine = {
+  request_id?:string; work_date:string; leave_type:'annual'|'half_day'|'quarter_day'|'hourly'|'sick'|'other';
+  half_day_period?:'am'|'pm'|null; paid:boolean; minutes:number; day_minutes?:number;
+  pay_basis?:'hourly'|'daily'|'monthly'|null; pay_rate?:number|null; amount:number|null;
+  /** monthly_included·daily_attendance_same_day·unpaid_type·legacy_row(옛 기록, 금액 소급 안 함)·outside_contract·config_required */
+  note?:string|null;
+};
+/** 같은 날 근무·다른 휴가와 겹쳐 금액에서 뺀 휴가(leave_overlap), 계약 기간 밖 휴가(outside_contract), 휴가일 시급 최저임금 미달(below_minimum) */
+export type LeaveWarning = { code:string; work_date:string; minutes?:number; paid_minutes?:number; worked_minutes?:number; pay_rate?:number; minimum_reference?:number; name?:string };
+/** 유급휴가(연차·반차·반반차·시간차)와 무급 휴가(병가·기타) 요약. 금액은 DB 값 그대로(화면에서 다시 계산하지 않는다) */
+export type StaffLeavePay = { paidMinutes:number; amount:number|null; unpaidMinutes:number; notInFrozen:number|null; lines:LeaveLine[];
+  /** 연차수당 전(2026-12-23 전)에 승인된 옛 휴가 분 — 금액에 넣지 않는다 */
+  legacyMinutes:number; warnings:LeaveWarning[] };
+
+const LEAVE_TYPES=['annual','half_day','quarter_day','hourly','sick','other'];
+/** 칸이 없으면(옛 DB·v1 확정 행) 휴가 0. 칸이 있는데 모양이 틀리면 null — checkPay 가 화면을 멈춘다 */
+export function readLeave(pay:Pick<MonthPay,'leave_minutes'|'leave_amount'|'unpaid_leave_minutes'|'leave_not_in_frozen'|'leave_lines'|'gross'|'legacy_leave_minutes'|'leave_warnings'>):StaffLeavePay|null{
+  const whole=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+  // 휴가 분은 소수일 수 있다(390분 날 반반차 97.5분). 금액만 정수.
+  const minute=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+  const paidMinutes=pay.leave_minutes??0, unpaidMinutes=pay.unpaid_leave_minutes??0, legacyMinutes=pay.legacy_leave_minutes??0;
+  const warnings=pay.leave_warnings??[];
+  const amount=pay.leave_amount===undefined?(pay.gross===null?null:0):pay.leave_amount;
+  const notInFrozen=pay.leave_not_in_frozen??null;
+  const lines=pay.leave_lines??[];
+  if(!minute(paidMinutes)||!minute(unpaidMinutes)||!minute(legacyMinutes)||(amount!==null&&!whole(amount))||(notInFrozen!==null&&!whole(notInFrozen))
+    ||!Array.isArray(lines)||!Array.isArray(warnings)||warnings.some(w=>!w||typeof w.code!=='string'||typeof w.work_date!=='string'))return null;
+  for(const l of lines){
+    if(!l||typeof l!=='object'||typeof l.work_date!=='string'||!LEAVE_TYPES.includes(l.leave_type)||typeof l.paid!=='boolean'
+      ||!minute(l.minutes)||(l.amount!==null&&l.amount!==undefined&&!whole(l.amount)))return null;
+  }
+  return {paidMinutes,amount,unpaidMinutes,notInFrozen,lines,legacyMinutes,warnings};
+}
 type MonthEntry = {
   staff_id:string; name:string; worker_kind:string; contract_start:string|null; contract_end:string|null;
   pay:MonthPay;
@@ -53,6 +91,8 @@ export type StaffWagePaymentRow = {
   /** 기존 조회용 첫 미달 기준. 화면과 CSV에는 모든 날짜의 기준과 부족액을 표시한다. */
   minimumWageBelow:number|null;
   warnings:string[]; stored:StoredPay|null; afterFreezeDiff:number|null; editRate:boolean;
+  /** 유급휴가·무급 휴가(2026-12-23 연차수당). 휴가가 없으면 0·[] */
+  leave:StaffLeavePay;
 };
 
 function validMonth(value?:string){
@@ -97,6 +137,10 @@ function checkPay(pay:MonthPay) {
     || pay.below_minimum.some(b=>!b.work_date||!positive(b.minimum_reference)||!amount(b.minutes)||!amount(b.shortfall)||!positive(b.pay_rate))) {
     throw new Error('급여 계산 결과를 확인하지 못했어요. 다시 불러와 주세요.');
   }
+  const leave=readLeave(pay);
+  if(!leave)throw new Error('급여 계산 결과를 확인하지 못했어요. 다시 불러와 주세요.');
+  // 총액 = 근태 구간 합 + 유급휴가 금액(v2). 옛 응답은 휴가 금액 0 이라 예전 검사와 같다.
+  const leaveAmount=leave.amount??0;
   const segMinutes=pay.segments.reduce((sum,s)=>sum+s.minutes,0);
   const segDays=pay.segments.reduce((sum,s)=>sum+s.days,0);
   if(!frozen){
@@ -104,7 +148,7 @@ function checkPay(pay:MonthPay) {
       throw new Error('급여 구간과 근무 시간·일수가 일치하지 않아요. 다시 불러와 주세요.');
     }
     if(pay.gross!==null){
-      if(pay.segments.some(s=>s.amount===null)||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)!==pay.gross){
+      if(pay.segments.some(s=>s.amount===null)||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)+leaveAmount!==pay.gross){
         throw new Error('급여 구간 합계와 총액이 일치하지 않아요. 다시 불러와 주세요.');
       }
     }else if(!pay.blockers.length||pay.segments.some(s=>s.amount!==null)){
@@ -119,7 +163,7 @@ function checkPay(pay:MonthPay) {
         throw new Error('수동 확정 급여 상세를 확인하지 못했어요. 다시 불러와 주세요.');
       }
     }else if(pay.segments.some(s=>s.amount===null)
-      ||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)!==pay.gross
+      ||pay.segments.reduce((sum,s)=>sum+(s.amount??0),0)+leaveAmount!==pay.gross
       ||segMinutes!==pay.minutes||segDays!==pay.days){
       throw new Error('확정 급여 구간 합계와 총액이 일치하지 않아요. 다시 불러와 주세요.');
     }
@@ -152,6 +196,17 @@ function payWarnings(pay:MonthPay) {
   }
   if(pay.unknown_year)messages.push('최저시급이 등록되지 않은 해의 근무는 판정을 보류했어요.');
   if(pay.outside_contract.length)messages.push(`계약 기간 밖 근무 · ${pay.outside_contract.map(item=>item.work_date).join(', ')}`);
+  // 휴가(2026-12-23): 같은 날 근무·휴가가 그날 근무시간을 넘으면 넘는 휴가는 금액에서 뺐다 — 그날 실제로 일했다면 휴가를 취소해 잔여를 되돌려 주세요.
+  const overlap=(pay.leave_warnings??[]).filter(w=>w.code==='leave_overlap');
+  if(overlap.length)messages.push(`휴가일에 근무 기록도 있어요(${overlap.map(w=>w.work_date).join(', ')}). 겹친 시간은 유급휴가 금액에서 뺐어요. 그날 실제로 일했다면 휴가를 취소해 남은 연차를 되돌려 주세요.`);
+  const belowLeave=(pay.leave_warnings??[]).filter(w=>w.code==='below_minimum');
+  if(belowLeave.length)messages.push(`휴가일 시급이 그해 최저시급보다 낮아요(${belowLeave.map(w=>`${w.work_date} · 시급 ${(w.pay_rate??0).toLocaleString('ko-KR')}원 / 기준 ${(w.minimum_reference??0).toLocaleString('ko-KR')}원`).join(', ')}). 단가를 고친 뒤 승인해 주세요.`);
+  // 공휴일(5인 이상·모름 사업장만 DB 가 냄): 경고만, 차감·금액은 그대로(사용자 결정 전)
+  const holidayMap=new Map((pay.leave_warnings??[]).filter(w=>w.code==='public_holiday').map(w=>[w.work_date,w.name??'공휴일']));
+  const holidayText=holidayLeaveWarning([...holidayMap].map(([date,name])=>({date,name})));
+  if(holidayText)messages.push(holidayText);
+  const outside=(pay.leave_warnings??[]).filter(w=>w.code==='outside_contract');
+  if(outside.length)messages.push(`계약 기간 밖 휴가 · ${outside.map(w=>w.work_date).join(', ')} · 금액에 넣지 않았어요.`);
   return messages;
 }
 
@@ -235,6 +290,7 @@ export async function getStaffWageMonth(requestedMonth?:string):Promise<{rows:St
       needsProration:manual,canApprove,calcToken:pay.calc_token,segments:pay.segments,warnings:payWarnings(pay),
       minimumWageBelow:pay.below_minimum[0]?.minimum_reference??null,
       stored,afterFreezeDiff:pay.after_freeze_diff?.amount??null,editRate:entry.worker_kind==='staff'&&!stored,
+      leave:readLeave(pay)!,
     });
   }
   return {rows,hiddenBeforeStart};

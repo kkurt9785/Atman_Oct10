@@ -72,7 +72,70 @@ export type StaffPayCardData = {
   unknownYear: boolean;
   stored: StaffPayStored | null;
   afterFreezeDiff: number | null;
+  /** 유급휴가(연차·반차·반반차·시간차)·무급 휴가(병가·기타). 옛 DB·연차수당 전에 확정된 달은 0 (2026-12-23) */
+  leave?: StaffPayLeave;
+  /** 사업장 상시 5인 이상 여부(my_staff_month_pay.facility_is_5plus). false 면 '사업장이 정한 유급휴가'. 모르면 null */
+  facilityIs5Plus?: boolean | null;
 };
+
+export type StaffPayLeaveLine = {
+  workDate: string;
+  leaveType: 'annual' | 'half_day' | 'quarter_day' | 'hourly' | 'sick' | 'other';
+  halfDayPeriod: 'am' | 'pm' | null;
+  paid: boolean;
+  minutes: number;
+  amount: number | null;
+};
+
+export type StaffPayLeave = {
+  paidMinutes: number;
+  /** DB 가 준 유급휴가 금액. 총액(gross)에 이미 들어 있다. 총액이 미정이면 null */
+  amount: number | null;
+  unpaidMinutes: number;
+  /** 연차수당 계산 전에 확정된 달인데 지금 계산엔 유급휴가가 있으면 그 금액(표시만) */
+  notInFrozen: number | null;
+  lines: StaffPayLeaveLine[];
+  /** 12/23 전에 승인된 옛 휴가 분(종일 8시간 고정 기록) — 금액에 넣지 않는다 */
+  legacyMinutes?: number;
+};
+
+/** 휴가 분: 소수일 수 있다(390분 날 반반차 97.5분). 금액만 정수. */
+function nonNegMinutes(value: unknown, field: string, fallback?: number): number {
+  if (value === undefined && fallback !== undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`Invalid ${field} in my_staff_month_pay`);
+  return value;
+}
+
+const LEAVE_TYPES: readonly StaffPayLeaveLine['leaveType'][] = ['annual', 'half_day', 'quarter_day', 'hourly', 'sick', 'other'];
+
+/** 휴가 칸이 없으면(옛 DB·v1 확정 달) 휴가 0. 있는데 모양이 틀리면 멈춘다(돈 표시라 조용히 버리지 않음). */
+export function parseStaffPayLeave(payload: Record<string, unknown>, gross: number | null): StaffPayLeave {
+  const paidMinutes = nonNegMinutes(payload.leave_minutes, 'leave_minutes', 0);
+  const unpaidMinutes = nonNegMinutes(payload.unpaid_leave_minutes, 'unpaid_leave_minutes', 0);
+  const legacyMinutes = nonNegMinutes(payload.legacy_leave_minutes, 'legacy_leave_minutes', 0);
+  const amount = payload.leave_amount === undefined
+    ? (gross === null ? null : 0)
+    : requireNullableNonNegInt(payload.leave_amount, 'leave_amount');
+  const notInFrozen = payload.leave_not_in_frozen === undefined
+    ? null
+    : requireNullableNonNegInt(payload.leave_not_in_frozen, 'leave_not_in_frozen');
+  const rawLines = payload.leave_lines ?? [];
+  if (!Array.isArray(rawLines)) throw new Error('Invalid leave_lines in my_staff_month_pay');
+  const lines: StaffPayLeaveLine[] = rawLines.map((item) => {
+    if (!isRecord(item)) throw new Error('Invalid leave_lines item in my_staff_month_pay');
+    const workDate = asString(item.work_date);
+    const leaveType = typeof item.leave_type === 'string' && (LEAVE_TYPES as readonly string[]).includes(item.leave_type)
+      ? (item.leave_type as StaffPayLeaveLine['leaveType']) : null;
+    if (!workDate || !leaveType || typeof item.paid !== 'boolean') throw new Error('Invalid leave_lines item in my_staff_month_pay');
+    const period = item.half_day_period === 'am' || item.half_day_period === 'pm' ? item.half_day_period : null;
+    return {
+      workDate, leaveType, halfDayPeriod: period, paid: item.paid,
+      minutes: nonNegMinutes(item.minutes, 'leave_lines.minutes'),
+      amount: item.amount === undefined ? null : requireNullableNonNegInt(item.amount, 'leave_lines.amount'),
+    };
+  });
+  return { paidMinutes, amount, unpaidMinutes, notInFrozen, lines, legacyMinutes };
+}
 
 const BASES: readonly StaffPayBasis[] = ['monthly', 'hourly', 'daily'];
 
@@ -127,6 +190,32 @@ export function payMonthKST(now: Date = new Date()) {
 }
 
 /** 근무 분 → '169시간 40분' */
+/**
+ * 근무자 카드의 휴가 줄(2026-12-23 연차수당). 금액은 DB 값 그대로 — 앱은 곱하지 않는다.
+ * 유급휴가 = 그날 계약 근무시간 × 휴가일 단가(결정 1B·2B), 병가·기타 = 무급(결정 3A).
+ */
+export function staffLeaveLines(card: Pick<StaffPayCardData, 'leave' | 'segments' | 'gross' | 'facilityIs5Plus'>): { paid: string | null; unpaid: string | null; notInFrozen: string | null; legacy: string | null } {
+  const leave = card.leave;
+  if (!leave) return { paid: null, unpaid: null, notInFrozen: null, legacy: null };
+  const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+  // 상시 5인 미만은 연차가 법정 의무가 아니라 '사업장이 정한 유급휴가'(계산은 같다, 결정 카드·LAW.md)
+  const word = card.facilityIs5Plus === false ? '사업장이 정한 유급휴가' : '유급휴가';
+  const monthly = card.segments.length > 0 && card.segments.every((segment) => segment.basis === 'monthly');
+  const paid = leave.paidMinutes > 0
+    ? `${word} ${workedTimeLabel(leave.paidMinutes)} · ${monthly ? '월급에 포함' : leave.amount === null ? '금액 확인 중' : won(leave.amount)}`
+    : null;
+  const unpaid = leave.unpaidMinutes > 0
+    ? `무급 휴가(병가·기타) ${workedTimeLabel(leave.unpaidMinutes)} · 0원 — 사업장이 유급으로 정했다면 따로 지급돼요.`
+    : null;
+  const notInFrozen = leave.notInFrozen && leave.notInFrozen > 0
+    ? `이 달은 유급휴가 계산 전에 확정됐어요. ${word} ${won(leave.notInFrozen)}은 사업장에 확인해 주세요.`
+    : null;
+  const legacy = leave.legacyMinutes && leave.legacyMinutes > 0
+    ? `연차수당 계산 전에 승인된 휴가 ${workedTimeLabel(leave.legacyMinutes)}은 이 금액에 없어요. 사업장에 확인해 주세요.`
+    : null;
+  return { paid, unpaid, notInFrozen, legacy };
+}
+
 export function workedTimeLabel(minutes: number) {
   const total = Math.max(0, Math.round(minutes));
   const hours = Math.floor(total / 60);
@@ -454,6 +543,9 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
 
     const segMinutes = segments.reduce((sum, seg) => sum + seg.minutes, 0);
     const segDays = segments.reduce((sum, seg) => sum + seg.days, 0);
+    // 총액 = 근태 구간 합 + 유급휴가 금액(2026-12-23). 옛 응답은 휴가 0 이라 예전 검사와 같다.
+    const leave = parseStaffPayLeave(payload, gross);
+    const leaveAmount = leave.amount ?? 0;
     if (stateRaw === 'draft') {
       if (stored !== null) throw new Error('Unexpected stored payload on draft staff pay');
       if (segMinutes !== minutes || segDays !== days) {
@@ -461,7 +553,7 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
       }
       if (gross !== null) {
         if (segments.some((seg) => seg.amount === null)
-          || segments.reduce((sum, seg) => sum + (seg.amount ?? 0), 0) !== gross) {
+          || segments.reduce((sum, seg) => sum + (seg.amount ?? 0), 0) + leaveAmount !== gross) {
           throw new Error('Segment amount sum mismatch in draft staff pay');
         }
       } else if (blockers.length === 0 || segments.some((seg) => seg.amount !== null)) {
@@ -478,7 +570,7 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
       if (!stored.hasCalcDetail) {
         if (segments.length > 0) throw new Error('Unexpected segments on legacy frozen staff pay');
       } else if (segments.length > 0 && segments.every((seg) => seg.amount !== null)) {
-        if (segments.reduce((sum, seg) => sum + (seg.amount ?? 0), 0) !== gross
+        if (segments.reduce((sum, seg) => sum + (seg.amount ?? 0), 0) + leaveAmount !== gross
           || segMinutes !== minutes
           || segDays !== days) {
           throw new Error('Mismatched frozen segment totals in my_staff_month_pay');
@@ -502,6 +594,7 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
     cards.push({
       staffId,
       facilityName,
+      facilityIs5Plus: typeof row.facility_is_5plus === 'boolean' ? row.facility_is_5plus : null,
       contractStart: asString(row.contract_start ?? row.contractStart ?? staffObj?.contract_start ?? payload.contract_start),
       contractEnd: asString(row.contract_end ?? row.contractEnd ?? staffObj?.contract_end ?? payload.contract_end),
       state: stateRaw,
@@ -522,6 +615,7 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
       unknownYear: Boolean(payload.unknown_year ?? payload.unknownYear),
       stored,
       afterFreezeDiff: parseAfterFreezeDiff(payload.after_freeze_diff ?? payload.afterFreezeDiff),
+      leave,
     });
   }
   return cards;

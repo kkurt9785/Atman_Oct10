@@ -142,7 +142,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             // 대타 승인은 근무 직전에 생기는 일이라 가장 급하다 — 있을 때만 맨 위에
             ...(coverToApprove>0?[{label:'대타 승인',description:'못 나오게 된 근무를 동료가 맡겠다고 했어요',count:coverToApprove,href:'/applications#cover'}]:[]),
             {label:'출퇴근 확인',description:missingCheckouts.total>0?`퇴근 기록 없는 근무 ${missingCheckouts.total}건 · 조기 퇴근·미출근·인증 실패`:'조기 퇴근·미출근·퇴근 누락·인증 실패를 확인해요',count:attendanceReviewCount,href:missingCheckouts.total>0?'/timesheet#missing-checkout':'/timesheet'},
-            {label:'연차 신청',description:'직원이 신청한 연차·휴가를 승인하거나 반려해요',count:pendingLeaveCount,href:'/leave'},
+            {label:'연차 신청',description:'직원이 신청한 연차·휴가와 취소 요청을 처리해요',count:pendingLeaveCount,href:'/leave'},
             // 면허 확인이 필요한 지원자는 따로 세운다 — 필터를 찾아 누르지 않게 그 목록으로 바로(2026-12-09)
             ...(credentialCheckCount>0?[{label:'자격 확인 필요',description:'면허·자격을 확인하고 채용을 확정해요',count:credentialCheckCount,href:'/applications?filter=needs_check'}]:[]),
             {label:'새 지원자',description:'지원자를 확인하고 근무를 확정해요',count:pendingCount,href:'/applications#applicants'},

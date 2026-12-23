@@ -65,9 +65,10 @@ DECLARE sid uuid := pg_temp.seed(12000); q jsonb; k text[];
 BEGIN
   PERFORM pg_temp.work(sid, '2026-11-10');
   q := pg_temp.q(sid);
-  SELECT array_agg(x ORDER BY x) INTO k FROM jsonb_object_keys(q) x;
-  PERFORM pg_temp.ok('§2.3 draft 키 = 설계 목록', k = ARRAY['after_freeze_diff','approvable','below_minimum','blockers','calc_token','calc_version',
-    'days','excluded_count','gross','lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year'], k::text);
+  SELECT array_agg(x ORDER BY x COLLATE "C") INTO k FROM jsonb_object_keys(q) x;
+  PERFORM pg_temp.ok('§2.3 draft 키 = 설계 목록(+연차수당 v2 칸)', k = ARRAY['after_freeze_diff','approvable','below_minimum','blockers','calc_token','calc_version',
+    'days','excluded_count','gross','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
+    'lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year','unpaid_leave_minutes','work_gross'], k::text);
   SELECT array_agg(x ORDER BY x) INTO k FROM jsonb_object_keys(q->'segments'->0) x;
   PERFORM pg_temp.ok('§2.3 segments 키 {방식·실제 단가·첫·마지막 근무일·분·일·금액}',
     k = ARRAY['amount','days','first_work_date','last_work_date','minutes','pay_basis','pay_rate'], k::text);
@@ -75,9 +76,10 @@ BEGIN
     AND (q->>'minutes')::int = 480 AND (q->>'days')::int = 1 AND (q->>'approvable')::boolean AND length(q->>'calc_token') = 32, q::text);
   PERFORM pg_temp.approve(sid);
   q := pg_temp.q(sid);
-  SELECT array_agg(x ORDER BY x) INTO k FROM jsonb_object_keys(q) x;
+  SELECT array_agg(x ORDER BY x COLLATE "C") INTO k FROM jsonb_object_keys(q) x;
   PERFORM pg_temp.ok('§2.3 frozen 같은 키 + stored', k = ARRAY['after_freeze_diff','approvable','below_minimum','blockers','calc_token','calc_version',
-    'days','excluded_count','gross','lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year']
+    'days','excluded_count','gross','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
+    'lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year','unpaid_leave_minutes','work_gross']
     AND q->>'state' = 'frozen' AND NOT (q->>'approvable')::boolean AND (q->'stored'->>'gross_amount')::int = 96000
     AND (SELECT calc_detail->>'gross' FROM public.staff_wage_payments WHERE staff_id = sid) = '96000', q::text);
 EXCEPTION WHEN OTHERS THEN PERFORM pg_temp.ok('§2.3 반환 모양', false, SQLSTATE || ' ' || SQLERRM);

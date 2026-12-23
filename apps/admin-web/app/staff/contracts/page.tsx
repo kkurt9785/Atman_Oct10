@@ -16,6 +16,7 @@ import {
   type ContractPeriod, type ExpiryAlertKind,
 } from '@/lib/fixed-term-contract';
 import { RenewalForm } from './RenewalForm';
+import { FULL_WEEK_MINUTES, grantMinutesFromDays, leaveHoursText } from '@/lib/fixed-term-contract';
 
 // 계약 만료 30일 전 알림과 '한 번에 갱신' (T-CON, 2판). 기간제·임시 계약만 본다 — 단기 근무는 근무 일정에서 다룬다.
 // 시연 사업장도 화면은 그대로 보이고, 갱신 버튼을 누르면 '시연에서는 저장되지 않아요' 안내만 나온다.
@@ -63,7 +64,7 @@ export default async function StaffContractsPage() {
       const history = histories.get(alert.staffId) ?? [];
       const weekly = person ? weeklyHoursOf(person) : 0;
       const span = person?.contractStart && person.contractEnd ? spanThrough({ start: person.contractStart, end: person.contractEnd }, history) : null;
-      const duty = span ? contractObligations({ span, weeklyHours: weekly, fiveOrMore: Boolean(shop?.is5Plus) }) : null;
+      const duty = span ? contractObligations({ span, weeklyHours: weekly, fiveOrMore: Boolean(shop?.is5Plus), weeklyContractMinutes: person?.weeklyContractMinutes }) : null;
       const plan12 = person?.contractStart && person.contractEnd && alert.renewable ? planRenewal({ contractStart: person.contractStart, contractEnd: person.contractEnd, history }, 12, weekly) : null;
       const canRenew = renewable.includes(alert) && Boolean(person?.contractEnd);
       return <li key={alert.staffId}><Card className="p-4">
@@ -80,7 +81,7 @@ export default async function StaffContractsPage() {
               {plan12?.severanceFromThis && <li className="font-bold text-warn">12개월 갱신하면 1년을 넘겨 퇴직금이 생겨요</li>}
               {plan12?.capped && <li className="font-bold text-warn">2년 한도라 12개월을 골라도 {plan12.newEnd}까지만({plan12.addedDays}일) 늘어나요</li>}
               {plan12 && person?.payBasis === 'hourly' && person.payRate && (() => { const period = staffPayPeriod(person.contractStart, plan12.newEnd); return hourlyWageError(person.payRate, period.start, period.end); })() && <li className="font-bold text-warn">시급 직원이라 12개월 갱신은 최저임금 기준이 있는 해까지만 저장돼요. 더 짧게 골라 주세요</li>}
-              {plan12 && duty.annualLeaveDays !== null && plan12.leaveAddedDays > 0 && <li className="font-bold text-warn">12개월 갱신하면 연차가 최대 {plan12.leaveAddedDays}일 더 생겨요</li>}
+              {plan12 && duty.annualLeaveDays !== null && plan12.leaveAddedDays > 0 && <li className="font-bold text-warn">12개월 갱신하면 연차가 최대 {plan12.leaveAddedDays}일{person && person.weeklyContractMinutes > 0 && person.weeklyContractMinutes < FULL_WEEK_MINUTES ? `(이 직원은 ${leaveHoursText(grantMinutesFromDays(plan12.leaveAddedDays, person.weeklyContractMinutes))})` : ''} 더 생겨요</li>}
             </ul>}
           </div>
         </div>
