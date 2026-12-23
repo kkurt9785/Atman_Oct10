@@ -71,7 +71,7 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
 
       {inviteUrl&&<section className="mt-5 rounded-2xl border border-success/30 bg-success/5 p-4">
         <p className="text-[0.875rem] font-extrabold text-ink">등록 완료 · 근무자의 직접 수락이 필요해요</p>
-        <p className="mt-1 text-[0.75rem] leading-5 text-sub">전화번호 입력 여부와 관계없이 링크나 QR을 연 근무자가 카카오 로그인 후 수락해야 사업장·대화방에 연결돼요.</p><div className="mt-3"><CopyInviteButton url={inviteUrl} primary/></div>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-sub">전화번호 입력 여부와 관계없이 링크나 QR을 연 근무자가 카카오 로그인 후 수락해야 사업장·대화방에 연결돼요.</p><div className="mt-3"><CopyInviteButton url={inviteUrl} primary/></div>
       </section>}
       <button className="mt-6 h-12 w-full rounded-xl bg-ink text-white font-bold disabled:opacity-40">근무자 등록하고 일회용 초대 만들기</button>
       {isGigworker&&<p className="mt-2 text-center text-[0.6875rem] leading-4 text-sub">무료 베타는 현장별 관리 대상 10명까지 기간 제한 없이 무료예요. 초대 대기·미래 계약도 포함되며 종료 처리한 계약과 종료일이 지난 계약은 제외해요.</p>}
@@ -120,9 +120,9 @@ export function StaffRegistrationForm({facilityType='clinic',initialEngagementTy
       </label>
     </section>
     {needsContract&&<ContractRangePicker/>}
-    <p className="mt-3 text-[0.75rem] leading-5 text-sub">기본 근무는 월~금 09:00~18:00, 휴게 1시간이에요. 등록한 뒤 초대 링크를 직접 보내 주세요.</p>
+    <p className="mt-3 text-[0.8125rem] leading-5 text-sub">기본 근무는 월~금 09:00~18:00, 휴게 1시간이에요. 등록한 뒤 초대 링크를 직접 보내 주세요.</p>
     <button className="mt-3 h-12 w-full rounded-xl bg-ink text-white font-bold disabled:opacity-40">직원 등록하기</button>
-    <section className="mt-4 rounded-xl bg-bg p-3 text-[0.75rem] leading-5 text-sub">
+    <section className="mt-4 rounded-xl bg-bg p-3 text-[0.8125rem] leading-5 text-sub">
       <h3 className="font-bold text-ink">나중에 채우기</h3>
       <p>직원 카드의 [정보 수정]에서 휴대전화{!needsContract&&'·입사일'}·{isPharmacy?'담당 업무':'부서'}와 근무시간을 입력해요.</p>
       <p className="mt-1">{canViewPayroll?'급여와 계좌는 [급여 기준 넣기]에서 채워 주세요.':'급여와 계좌는 급여 관리 권한이 있는 분이 입력할 수 있어요.'}</p>

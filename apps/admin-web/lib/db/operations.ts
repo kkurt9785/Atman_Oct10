@@ -132,7 +132,7 @@ export async function getOperationsAlerts(): Promise<OperationsAlert[]> {
     sb.from('shifts').select('id,shift_date,start_time,end_time,is_overnight,department,status,is_replacement')
     .eq('facility_id', facilityId).gte('shift_date', alertStart).lte('shift_date', urgentEnd)
     .in('status', ['open','matched']).order('shift_date').order('start_time'),
-    sb.from('facility_staff').select('id,name,department,work_weekdays,default_start_time,contract_start,contract_end,status')
+    sb.from('facility_staff').select('id,name,department,work_weekdays,default_start_time,contract_start,contract_end,status,worker_id')
       .eq('facility_id', facilityId).eq('status', 'active'),
     sb.from('staff_attendances').select('staff_id,check_in_at,status').eq('facility_id', facilityId).eq('work_date', today),
     sb.from('staff_leave_requests').select('staff_id').eq('facility_id', facilityId).eq('status', 'approved')
@@ -186,6 +186,8 @@ export async function getOperationsAlerts(): Promise<OperationsAlert[]> {
   }
   for (const person of (staff ?? []) as any[]) {
     if (staffOnLeave.has(person.id) || staffCheckedIn.has(person.id) || staffAlreadyResolved.has(person.id)) continue;
+    // 깎기11 ⑦(사용자 12/23 승인): 초대를 아직 수락하지 않은 직원(worker_id 없음)은 출근할 수 없으니 미출근 경고에서 뺀다 — 단기 사업장의 '초대 대기'와 같은 기준
+    if (!person.worker_id) continue;
     if ((person.contract_start && person.contract_start > today) || (person.contract_end && person.contract_end < today)) continue;
     const workdays = Array.isArray(person.work_weekdays) && person.work_weekdays.length ? person.work_weekdays : [1, 2, 3, 4, 5];
     if (!workdays.includes(weekday)) continue;
