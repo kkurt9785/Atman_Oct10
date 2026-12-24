@@ -74,6 +74,8 @@ export type StaffPayCardData = {
   afterFreezeDiff: number | null;
   /** 유급휴가(연차·반차·반반차·시간차)·무급 휴가(병가·기타). 옛 DB·연차수당 전에 확정된 달은 0 (2026-12-23) */
   leave?: StaffPayLeave;
+  /** 쉰 공휴일 유급분(시급·일급). 총액에 들어 있다. 옛 DB·계산 전에 확정된 달은 0 (2026-12-24) */
+  holiday?: StaffPayHoliday;
   /** 사업장 상시 5인 이상 여부(my_staff_month_pay.facility_is_5plus). false 면 '사업장이 정한 유급휴가'. 모르면 null */
   facilityIs5Plus?: boolean | null;
 };
@@ -97,6 +99,14 @@ export type StaffPayLeave = {
   lines: StaffPayLeaveLine[];
   /** 12/23 전에 승인된 옛 휴가 분(종일 8시간 고정 기록) — 금액에 넣지 않는다 */
   legacyMinutes?: number;
+};
+
+export type StaffPayHoliday = {
+  minutes: number;
+  amount: number | null;
+  /** 공휴일 유급 계산 전에 확정된 달인데 지금 계산엔 있으면 그 금액(표시만) */
+  notInFrozen: number | null;
+  days: { workDate: string; name: string }[];
 };
 
 /** 휴가 분: 소수일 수 있다(390분 날 반반차 97.5분). 금액만 정수. */
@@ -135,6 +145,35 @@ export function parseStaffPayLeave(payload: Record<string, unknown>, gross: numb
     };
   });
   return { paidMinutes, amount, unpaidMinutes, notInFrozen, lines, legacyMinutes };
+}
+
+/** 공휴일 칸이 없으면 0. 있는데 모양이 틀리면 멈춘다 */
+export function parseStaffPayHoliday(payload: Record<string, unknown>, gross: number | null): StaffPayHoliday {
+  const rawLines = payload.holiday_lines ?? [];
+  if (!Array.isArray(rawLines)) throw new Error('Invalid holiday_lines in my_staff_month_pay');
+  return {
+    minutes: nonNegMinutes(payload.holiday_minutes, 'holiday_minutes', 0),
+    amount: payload.holiday_amount === undefined ? (gross === null ? null : 0) : requireNullableNonNegInt(payload.holiday_amount, 'holiday_amount'),
+    notInFrozen: payload.holiday_not_in_frozen === undefined ? null : requireNullableNonNegInt(payload.holiday_not_in_frozen, 'holiday_not_in_frozen'),
+    days: rawLines.map((item) => {
+      const workDate = isRecord(item) ? asString(item.work_date) : null;
+      if (!isRecord(item) || !workDate) throw new Error('Invalid holiday_lines item in my_staff_month_pay');
+      return { workDate, name: asString(item.name) ?? '공휴일' };
+    }),
+  };
+}
+
+/** 근무자 카드의 공휴일 줄 */
+export function staffHolidayLines(card: Pick<StaffPayCardData, 'holiday' | 'state'>): { paid: string | null; notInFrozen: string | null } {
+  const holiday = card.holiday;
+  if (!holiday) return { paid: null, notInFrozen: null };
+  const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+  const days = holiday.days.map((d) => `${shortMonthDay(d.workDate)} ${d.name}`).join(', ');
+  return {
+    paid: holiday.minutes > 0 ? `공휴일 유급 ${workedTimeLabel(holiday.minutes)}(${days}) · ${holiday.amount === null ? (card.state === 'frozen' ? '최종 금액에 포함' : '금액 확인 중') : won(holiday.amount)}` : null,
+    notInFrozen: holiday.notInFrozen && holiday.notInFrozen > 0
+      ? `이 달은 공휴일 유급 계산 전에 확정됐어요. 공휴일 유급분 ${won(holiday.notInFrozen)}은 사업장에 확인해 주세요.` : null,
+  };
 }
 
 const BASES: readonly StaffPayBasis[] = ['monthly', 'hourly', 'daily'];
@@ -545,7 +584,8 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
     const segDays = segments.reduce((sum, seg) => sum + seg.days, 0);
     // 총액 = 근태 구간 합 + 유급휴가 금액(2026-12-23). 옛 응답은 휴가 0 이라 예전 검사와 같다.
     const leave = parseStaffPayLeave(payload, gross);
-    const leaveAmount = leave.amount ?? 0;
+    const holiday = parseStaffPayHoliday(payload, gross);
+    const leaveAmount = (leave.amount ?? 0) + (holiday.amount ?? 0);
     if (stateRaw === 'draft') {
       if (stored !== null) throw new Error('Unexpected stored payload on draft staff pay');
       if (segMinutes !== minutes || segDays !== days) {
@@ -616,6 +656,7 @@ export function parseMyStaffMonthPay(raw: unknown, expectedMonth?: string): Staf
       stored,
       afterFreezeDiff: parseAfterFreezeDiff(payload.after_freeze_diff ?? payload.afterFreezeDiff),
       leave,
+      holiday,
     });
   }
   return cards;

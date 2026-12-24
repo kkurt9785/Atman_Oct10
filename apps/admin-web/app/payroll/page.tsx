@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { Card } from '@/components/ui';
 import { getShop } from '@/lib/db/shop';
 import { getStaffWageMonth, getWagePayments, isAttendanceMonthClosed } from '@/lib/db/payroll';
-import { legacyLeaveLine, leaveNotInFrozenText, leavePayLine, segmentText, UNPAID_LEAVE_NOTICE, unpaidLeaveLine } from '@/lib/payroll-export';
+import { holidayNotInFrozenText, holidayPayLine, legacyLeaveLine, leaveNotInFrozenText, leavePayLine, segmentText, UNPAID_LEAVE_NOTICE, unpaidLeaveLine } from '@/lib/payroll-export';
 import { hours, won, formatDate } from '@/lib/format';
 import { getAdminContext } from '@/lib/admin-auth';
 import Link from 'next/link';
@@ -75,7 +75,7 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
     {!canManage&&<Card className="bg-amber-50 border border-amber-200 mb-4"><p className="text-body font-bold text-ink">조회 전용 권한</p><p className="text-label text-sub mt-1">지급 승인과 완료 처리는 사업장 소유자 또는 급여 승인 담당자에게 요청해 주세요.</p></Card>}
     <div className="mb-3 mt-2 flex items-end justify-between px-1"><div><p className="text-[0.8125rem] font-bold text-primary">{tab==='staff'?`${facilityWord} 등록 직원`:'공고 지원 인력 · 공고 시급 자동 연동'}</p><h2 className="text-title font-extrabold">{selectedMonth.replace('-','년 ')}월 급여</h2></div><div className="flex items-center gap-1 rounded-xl bg-white p-1 shadow-sm"><Link href={`/payroll?month=${moveMonth(selectedMonth,-1)}&tab=${tab}`} className="flex h-11 w-11 items-center justify-center rounded-lg text-lg" aria-label="이전 달">‹</Link><span className="min-w-20 text-center text-[0.8125rem] font-bold">{selectedMonth.replace('-','년 ')}월</span>{selectedMonth<currentMonth?<Link href={`/payroll?month=${moveMonth(selectedMonth,1)}&tab=${tab}`} className="flex h-11 w-11 items-center justify-center rounded-lg text-lg" aria-label="다음 달">›</Link>:<span className="flex h-11 w-11 items-center justify-center text-line" aria-hidden>›</span>}</div></div>
     {tab==='staff'&&<>
-    <p className="mb-3 rounded-xl bg-white px-3 py-2.5 text-[0.8125rem] leading-5 text-sub shadow-sm"><b className="text-ink">예상액은 세전이에요.</b> 확정된 달은 저장된 지급액도 함께 보여 드려요. 실제 입금액은 세무 대리인 자료로 확인해 주세요.{staffRows.some(r=>r.segments.some(s=>s.pay_basis!=='monthly'))&&<> <b className="text-ink">시급·일급 금액은 근무시간(일수)×단가와 승인된 유급휴가예요.</b> 유급휴가 금액은 그날 계약 근무시간 × 휴가일 단가예요. 주휴·연장·야간·휴일 가산은 이 금액에 들어 있지 않아요. 해당하면 따로 계산해 지급해 주세요.</>}</p>
+    <p className="mb-3 rounded-xl bg-white px-3 py-2.5 text-[0.8125rem] leading-5 text-sub shadow-sm"><b className="text-ink">예상액은 세전이에요.</b> 확정된 달은 저장된 지급액도 함께 보여 드려요. 실제 입금액은 세무 대리인 자료로 확인해 주세요.{staffRows.some(r=>r.segments.some(s=>s.pay_basis!=='monthly'))&&<> <b className="text-ink">시급·일급 금액은 근무시간(일수)×단가와 승인된 유급휴가{staffRows.some(r=>r.holiday.minutes>0)?', 쉰 공휴일 유급분이에요.':'예요.'}</b> 유급휴가{staffRows.some(r=>r.holiday.minutes>0)?'와 공휴일은':' 금액은'} 그날 계약 근무시간 × 그날 단가예요. 주휴·연장·야간·휴일 가산은 이 금액에 들어 있지 않아요. 해당하면 따로 계산해 지급해 주세요.</>}</p>
     {selectedMonth===currentMonth&&<Card className="mb-3 border border-blue-100 bg-blue-50"><p className="text-label font-bold text-ink">이번 달은 집계 중이에요</p><p className="mt-1 text-[0.8125rem] text-sub">금액은 중간 예상치이며 다음 달부터 근태 마감과 지급 승인을 한 번에 할 수 있어요.</p></Card>}
     {canManage&&approveClosesMonth&&staffRows.some(r=>r.canApprove)&&<p className="mb-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-[0.8125rem] leading-5 text-sub"><b className="text-ink">지급 승인을 누르면 {Number(selectedMonth.slice(5,7))}월 근태가 함께 마감돼요.</b> 마감 뒤 근태를 고치려면 <a href={`/attendance-history?month=${selectedMonth}`} className="font-bold text-primary">근태 내역</a>에서 마감을 풀어야 해요. 퇴근 누락·승인 대기 기록이 있으면 승인 전에 안내가 떠요.</p>}
     {monthWithoutAttendance&&<Card className="mb-3 border border-amber-200 bg-amber-50"><p className="text-label font-bold text-ink">이 달 근태 기록이 없어요</p><p className="mt-1 text-[0.8125rem] text-sub">월급은 계약 금액 그대로 계산했어요. 결근이 있었다면 지급 승인 전에 금액을 고쳐 주세요.</p></Card>}
@@ -90,6 +90,7 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
         <div className="flex justify-between"><span className="text-sub">완료 근태</span><b>{row.workedDays}일 · {hours(row.workedMinutes)}</b></div>
         {row.stored?.legacy?<p>기존 확정 기록</p>:row.segments.map((segment,i)=><p key={i} className="text-[0.8125rem] leading-5">{segmentText(segment)}</p>)}
         {leavePayLine(row.leave,shop.is5Plus)&&<p className="text-[0.8125rem] leading-5">{leavePayLine(row.leave,shop.is5Plus)}</p>}
+        {holidayPayLine(row.holiday,Boolean(row.stored))&&<p className="text-[0.8125rem] leading-5">{holidayPayLine(row.holiday,Boolean(row.stored))}</p>}
         {legacyLeaveLine(row.leave,shop.is5Plus)&&<p className="text-[0.8125rem] leading-5">{legacyLeaveLine(row.leave,shop.is5Plus)}</p>}
         {unpaidLeaveLine(row.leave)&&<p className="text-[0.8125rem] leading-5">{unpaidLeaveLine(row.leave)}<span className="block text-sub">{UNPAID_LEAVE_NOTICE}</span></p>}
         <div className="flex justify-between border-t border-line pt-2"><span>{row.stored?'세전 확정액':'세전 예상액'}</span><b className="text-ink">{row.grossAmount===null?(row.status==='config_required'?'미정 · 급여 기준 필요':row.needsProration?'미정 · 최종 세전액 입력':'미정'):won(row.grossAmount)}</b></div>
@@ -98,6 +99,7 @@ export default async function PayrollPage({searchParams}:{searchParams:Promise<{
         {row.stored?.manual_reason&&<p className="break-words">{row.stored.deduction_amount?'공제':'최종액'} 사유 · {row.stored.manual_reason}</p>}
       </div>
       {leaveNotInFrozenText(row.leave.notInFrozen,shop.is5Plus)&&<p className="mt-2 rounded-xl bg-amber-50 p-3 text-label">{leaveNotInFrozenText(row.leave.notInFrozen,shop.is5Plus)}</p>}
+      {holidayNotInFrozenText(row.holiday.notInFrozen)&&<p className="mt-2 rounded-xl bg-amber-50 p-3 text-label">{holidayNotInFrozenText(row.holiday.notInFrozen)}</p>}
       {row.afterFreezeDiff!==null&&<p className="mt-2 rounded-xl bg-amber-50 p-3 text-label">확정 뒤 차액 {row.afterFreezeDiff>0?'+':''}{won(row.afterFreezeDiff)} · 별도 정정 대상이에요. 확정액은 그대로예요.</p>}
       {row.warnings.length>0&&<ul className="mt-2 space-y-1 rounded-xl bg-amber-50 p-3 text-[0.8125rem] font-bold leading-5 text-amber-800">
         {row.warnings.map((message,i)=><li key={i}>{message}</li>)}

@@ -189,7 +189,7 @@ describe('근무자 카드 — 총액 = 근태 구간 합 + 유급휴가 금액'
 
 describe('공휴일 경고(경고만, 계산 불변) — 앱 표 = DB 표', () => {
   it('앱 표와 마이그레이션 private.kr_public_holiday 표가 같다', () => {
-    const sql = readFileSync(new URL('../../../../supabase/migrations/20261223050000_staff_leave_pay.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../../../supabase/migrations/20261224020000_staff_holiday_pay.sql', import.meta.url), 'utf8');
     const body = sql.slice(sql.indexOf('FUNCTION private.kr_public_holiday'), sql.indexOf('REVOKE ALL ON FUNCTION private.kr_public_holiday'));
     const fromSql = Object.fromEntries([...body.matchAll(/\('(\d{4}-\d{2}-\d{2})', '([^']+)'\)/g)].map((m) => [m[1], m[2]]));
     expect(Object.keys(fromSql).length).toBeGreaterThan(30);

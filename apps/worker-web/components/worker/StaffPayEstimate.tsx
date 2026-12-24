@@ -10,6 +10,7 @@ import {
   outsideContractNotice,
   payMonthKST,
   segmentLine,
+  staffHolidayLines,
   staffLeaveLines,
   workedTimeLabel,
   type StaffPayCardData,
@@ -120,13 +121,16 @@ export function StaffPayCard(props: StaffPayCardProps) {
 /** 유급휴가·무급 휴가 줄. 휴가가 없으면 아무것도 그리지 않는다 */
 function leaveRows(card: StaffPayCardData) {
   const { paid, unpaid, notInFrozen, legacy } = staffLeaveLines(card);
-  if (!paid && !unpaid && !notInFrozen && !legacy) return null;
+  const holiday = staffHolidayLines(card);
+  if (!paid && !unpaid && !notInFrozen && !legacy && !holiday.paid && !holiday.notInFrozen) return null;
   return (
     <div className="mt-1 space-y-0.5 text-[13px] leading-5 text-sub">
       {paid && <p>{paid}</p>}
+      {holiday.paid && <p>{holiday.paid}</p>}
       {unpaid && <p>{unpaid}</p>}
       {legacy && <p>{legacy}</p>}
       {notInFrozen && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-800">{notInFrozen}</p>}
+      {holiday.notInFrozen && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-800">{holiday.notInFrozen}</p>}
     </div>
   );
 }

@@ -67,7 +67,7 @@ BEGIN
   q := pg_temp.q(sid);
   SELECT array_agg(x ORDER BY x COLLATE "C") INTO k FROM jsonb_object_keys(q) x;
   PERFORM pg_temp.ok('§2.3 draft 키 = 설계 목록(+연차수당 v2 칸)', k = ARRAY['after_freeze_diff','approvable','below_minimum','blockers','calc_token','calc_version',
-    'days','excluded_count','gross','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
+    'days','excluded_count','gross','holiday_amount','holiday_lines','holiday_minutes','holiday_not_in_frozen','holiday_warnings','holiday_work','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
     'lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year','unpaid_leave_minutes','work_gross'], k::text);
   SELECT array_agg(x ORDER BY x) INTO k FROM jsonb_object_keys(q->'segments'->0) x;
   PERFORM pg_temp.ok('§2.3 segments 키 {방식·실제 단가·첫·마지막 근무일·분·일·금액}',
@@ -78,7 +78,7 @@ BEGIN
   q := pg_temp.q(sid);
   SELECT array_agg(x ORDER BY x COLLATE "C") INTO k FROM jsonb_object_keys(q) x;
   PERFORM pg_temp.ok('§2.3 frozen 같은 키 + stored', k = ARRAY['after_freeze_diff','approvable','below_minimum','blockers','calc_token','calc_version',
-    'days','excluded_count','gross','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
+    'days','excluded_count','gross','holiday_amount','holiday_lines','holiday_minutes','holiday_not_in_frozen','holiday_warnings','holiday_work','leave_amount','leave_lines','leave_minutes','leave_not_in_frozen','leave_warnings','legacy_leave_minutes',
     'lines','minutes','outside_contract','segments','shortfall_total','state','stored','unknown_year','unpaid_leave_minutes','work_gross']
     AND q->>'state' = 'frozen' AND NOT (q->>'approvable')::boolean AND (q->'stored'->>'gross_amount')::int = 96000
     AND (SELECT calc_detail->>'gross' FROM public.staff_wage_payments WHERE staff_id = sid) = '96000', q::text);

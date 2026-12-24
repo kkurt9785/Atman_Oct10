@@ -1,4 +1,4 @@
-import type { StaffLeavePay, StaffWagePaymentRow } from './db/payroll';
+import type { StaffHolidayPay, StaffLeavePay, StaffWagePaymentRow } from './db/payroll';
 import { hours, won } from './format';
 import { kstDate } from './attendance-export';
 
@@ -35,6 +35,16 @@ export function legacyLeaveLine(leave: Pick<StaffLeavePay, 'legacyMinutes'>, is5
 export const UNPAID_LEAVE_NOTICE = '병가·경조사 등을 유급으로 정했다면 따로 지급해 주세요. 배우자 출산휴가 같은 법정 유급 휴가도 따로 계산해요.';
 export function leaveNotInFrozenText(amount: number | null | undefined, is5Plus?: boolean | null): string | null {
   return amount && amount > 0 ? `이 달은 연차수당 계산 전에 확정됐어요 · ${paidLeaveWord(is5Plus)} ${won(amount)}은 따로 지급해 주세요.` : null;
+}
+
+// ── 공휴일 유급(2026-12-24). 금액은 DB 값 그대로
+export function holidayPayLine(holiday?: Pick<StaffHolidayPay, 'lines' | 'amount' | 'minutes'> | null, frozen = false): string | null {
+  if (!holiday || holiday.minutes <= 0) return null;
+  const days = holiday.lines.map((l) => `${Number(l.work_date.slice(5, 7))}/${Number(l.work_date.slice(8, 10))} ${l.name}`).join(', ');
+  return `공휴일 유급 ${hours(holiday.minutes)}(${days}) · ${holiday.amount === null ? (frozen ? '최종액에 포함' : '금액 미정') : won(holiday.amount)}`;
+}
+export function holidayNotInFrozenText(amount: number | null | undefined): string | null {
+  return amount && amount > 0 ? `이 달은 공휴일 유급 계산 전에 확정됐어요 · 공휴일 유급분 ${won(amount)}은 따로 지급해 주세요.` : null;
 }
 
 /** CSV '유급휴가 시간'·'유급휴가 금액'·'무급 휴가 시간'. 확정 행은 저장된 calc_detail 값(DB 가 줌). 휴가가 없으면 빈칸 */
@@ -110,7 +120,7 @@ export function leaveDaysText(minutes: number): number {
 
 export function staffExportRow(
   row: Pick<StaffWagePaymentRow, 'saved' | 'status' | 'needsProration' | 'grossAmount' | 'netAmount' | 'periodMonth' | 'workerName' | 'workedMinutes' | 'excludedRecords' | 'bankName' | 'accountLast4'>
-    & Partial<Pick<StaffWagePaymentRow,'segments'|'warnings'|'stored'|'afterFreezeDiff'|'workedDays'|'leave'>>,
+    & Partial<Pick<StaffWagePaymentRow,'segments'|'warnings'|'stored'|'afterFreezeDiff'|'workedDays'|'leave'|'holiday'>>,
   stats: StaffExportStats | undefined,
   leaveMinutes: number | null = 0,
 ): Array<string | number> {
@@ -122,10 +132,10 @@ export function staffExportRow(
     ...leaveExportCells(row.leave),
     amounts.gross, amounts.net, DEDUCTION_STATUS_LABEL[row.stored?.deduction_status??'']??'사업장 확인 필요',
     PAYROLL_STATUS_LABEL[row.status] ?? row.status, '', row.bankName ?? '', row.accountLast4 ?? '', kstDate(row.stored?.paid_at),
-    row.stored?.legacy?'기존 확정 기록':amounts.basis, row.segments?.map(segmentText).join(' / ')??'',
+    row.stored?.legacy?'기존 확정 기록':amounts.basis, [...(row.segments?.map(segmentText) ?? []), holidayPayLine(row.holiday, Boolean(row.stored))].filter(Boolean).join(' / '),
     [...(row.warnings??[]), row.stored?.deduction_amount?`결근 공제 ${won(row.stored.deduction_amount)}`:'', row.stored?.manual_reason&&`${row.stored?.deduction_amount?'공제':'최종액'} 사유 · ${row.stored.manual_reason}`,
       row.afterFreezeDiff!=null&&`별도 정정 대상 · 차액 ${row.afterFreezeDiff>0?'+':''}${won(row.afterFreezeDiff)}`,
-      leaveNotInFrozenText(row.leave?.notInFrozen), row.leave ? legacyLeaveLine(row.leave) : '', row.leave?.unpaidMinutes ? UNPAID_LEAVE_NOTICE : ''].filter(Boolean).join(' / '),
+      leaveNotInFrozenText(row.leave?.notInFrozen), holidayNotInFrozenText(row.holiday?.notInFrozen), row.leave ? legacyLeaveLine(row.leave) : '', row.leave?.unpaidMinutes ? UNPAID_LEAVE_NOTICE : ''].filter(Boolean).join(' / '),
   ];
 }
 

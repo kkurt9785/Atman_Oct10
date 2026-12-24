@@ -81,9 +81,9 @@ BEGIN
   PERFORM pg_temp.ok('H1 잔여 차감 1,020분(같은 분)', pg_temp.used(s) = 1020, pg_temp.used(s)::text);
   PERFORM pg_temp.ok('H1 연차 82,560 / 반차 41,280 / 반반차 20,640 / 시간차 3h 30,960',
     pg_temp.amt(q, a) = 82560 AND pg_temp.amt(q, h) = 41280 AND pg_temp.amt(q, qd) = 20640 AND pg_temp.amt(q, t) = 30960, q->>'leave_lines');
-  PERFORM pg_temp.ok('H1 총액 175,440 = 휴가 금액·근태 0·유급 1,020분·calc_version 2',
+  PERFORM pg_temp.ok('H1 총액 175,440 = 휴가 금액·근태 0·유급 1,020분·calc_version 3',
     (q->>'gross')::int = 175440 AND (q->>'leave_amount')::int = 175440 AND (q->>'work_gross')::int = 0
-    AND (q->>'leave_minutes')::numeric = 1020 AND (q->>'calc_version')::int = 2 AND pg_temp.sums(q), q::text);
+    AND (q->>'leave_minutes')::numeric = 1020 AND (q->>'calc_version')::int = 3 AND pg_temp.sums(q), q::text);
   PERFORM pg_temp.ok('H1 분은 글자로도 정수 그대로("240", "480" — "240.00" 아님)',
     (SELECT requested_minutes::text FROM public.staff_leave_requests WHERE id = h) = '240'
     AND (SELECT requested_minutes::text FROM public.staff_leave_requests WHERE id = a) = '480'
@@ -292,7 +292,7 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN PERFORM pg_temp.ok('겹침', false, SQLSTATE || ' ' || SQLERRM);
 END $overlap$;
 
--- ── 공휴일 경고(경고만, 계산 불변) · 근무자 목록의 사업장 5인 여부 ─────────────────────────────
+-- ── 공휴일 미차감(5인 이상) · 근무자 목록의 사업장 5인 여부 ─────────────────────────────
 DO $holiday$
 DECLARE s uuid := pg_temp.staff(10320); a uuid; q jsonb; cnt integer;
 BEGIN
@@ -302,14 +302,16 @@ BEGIN
   PERFORM set_config('session_replication_role', 'origin', true);
   a := pg_temp.leave(s, 'annual', '2026-12-24', '2026-12-25');
   q := pg_temp.q(s, '2026-12-01');
-  PERFORM pg_temp.ok('공휴일: 5인 이상 12/24~25 연차 → 성탄절 경고 1건 · 분 960·금액 165,120 그대로(차감 불변)',
-    pg_temp.req_min(a) = 960 AND (q->>'leave_amount')::int = 165120
-    AND (SELECT count(*) FROM jsonb_array_elements(q->'leave_warnings') w WHERE w->>'code' = 'public_holiday' AND w->>'work_date' = '2026-12-25' AND w->>'name' = '성탄절') = 1, q->>'leave_warnings');
+  PERFORM pg_temp.ok('공휴일: 5인 이상 12/24~25 연차 → 성탄절 빼고 480분·82,560(2026-12-24 규칙)',
+    pg_temp.req_min(a) = 480 AND (q->>'leave_amount')::int = 82560
+    AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(q->'leave_warnings') w WHERE w->>'code' = 'public_holiday'), q->>'leave_warnings');
   PERFORM set_config('session_replication_role', 'replica', true);
   UPDATE public.facilities SET employee_count = 3 WHERE id = pg_temp.fid();
   PERFORM set_config('session_replication_role', 'origin', true);
+  s := pg_temp.staff(10320);
+  a := pg_temp.leave(s, 'annual', '2026-12-24', '2026-12-25');
   q := pg_temp.q(s, '2026-12-01');
-  PERFORM pg_temp.ok('공휴일: 5인 미만이면 경고 없음 · 금액 같음', (q->>'leave_amount')::int = 165120
+  PERFORM pg_temp.ok('공휴일: 5인 미만이면 성탄절도 차감 960분·165,120 · 경고 없음', pg_temp.req_min(a) = 960 AND (q->>'leave_amount')::int = 165120
     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(q->'leave_warnings') w WHERE w->>'code' = 'public_holiday'), q->>'leave_warnings');
   PERFORM set_config('session_replication_role', 'replica', true);
   UPDATE public.facilities SET employee_count = cnt WHERE id = pg_temp.fid();
@@ -415,8 +417,8 @@ BEGIN
   PERFORM pg_temp.ok('휴가 취소되면 토큰이 바뀜·금액 82,560 으로', pg_temp.q(s)->>'calc_token' <> tok AND (pg_temp.q(s)->>'leave_amount')::int = 82560);
   r := pg_temp.approve(s);
   q := pg_temp.q(s);
-  PERFORM pg_temp.ok('승인: 82,560 저장·calc_version 2·확정 화면 휴가 칸 그대로', (r->>'gross_amount')::int = 82560
-    AND (SELECT gross_amount = 82560 AND calc_version = 2 AND (calc_detail->>'leave_amount')::int = 82560 FROM public.staff_wage_payments WHERE staff_id = s)
+  PERFORM pg_temp.ok('승인: 82,560 저장·calc_version 3·확정 화면 휴가 칸 그대로', (r->>'gross_amount')::int = 82560
+    AND (SELECT gross_amount = 82560 AND calc_version = 3 AND (calc_detail->>'leave_amount')::int = 82560 FROM public.staff_wage_payments WHERE staff_id = s)
     AND q->>'state' = 'frozen' AND (q->>'leave_amount')::int = 82560 AND jsonb_array_length(q->'leave_lines') = 1 AND q->'after_freeze_diff' = 'null'::jsonb, q::text);
   PERFORM pg_temp.leave(s, 'quarter_day', '2026-11-05');
   q := pg_temp.q(s);
