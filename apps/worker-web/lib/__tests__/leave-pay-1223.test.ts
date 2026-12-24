@@ -202,7 +202,10 @@ describe('공휴일 경고(경고만, 계산 불변) — 앱 표 = DB 표', () =
   });
   it('문구: 5인 이상·모름은 경고, 5인 미만은 없음', () => {
     const h = [{ date: '2027-01-01', name: '신정' }];
-    expect(holidayLeaveWarning(h, true)).toBe('공휴일 1일이 끼어 있어요(1/1 신정). 연차에서 뺄지 확인해 주세요.');
+    expect(holidayLeaveWarning(h, true)).toBe('공휴일 1일(1/1 신정)까지 연차로 차감된 휴가예요. 바로잡으려면 승인을 취소하고 다시 등록해 주세요. 다시 등록하면 공휴일은 빼고 차감해요.');
+    expect(holidayLeaveWarning(h, true, 'pending')).toBe('공휴일 1일이 끼어 있어요(1/1 신정). 승인하면 공휴일은 빼고 차감해요.');
+    expect(holidayLeaveWarning(h, true, 'pending-single')).toBe('1/1 신정은 공휴일이라 연차를 쓰지 않아도 돼요. 반려해 주세요.');
+    expect(holidayLeaveWarning(h, false, 'pending-single')).toBeNull();
     expect(holidayLeaveWarning(h, null)).not.toBeNull();
     expect(holidayLeaveWarning(h, false)).toBeNull();
     expect(holidayLeaveWarning([], true)).toBeNull();

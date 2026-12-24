@@ -1,5 +1,5 @@
-// 공휴일 표(2026~2027) — 관공서의 공휴일(일요일 제외)·대체공휴일·선거일. 연차수당 경고 전용(2026-12-23).
-// 5인 이상 사업장은 유급휴일이라, 휴가 기간에 끼면 연차에서 뺄지 사업장이 확인해야 한다. 이번 판은 경고만 하고 차감·금액은 그대로다.
+// 공휴일 표(2026~2027) — 관공서의 공휴일(일요일 제외)·대체공휴일·선거일(2026-12-23).
+// 5인 이상(또는 모름) 사업장은 유급휴일이라 2026-12-24부터 연차에서 빼고 차감한다(DB 20261224010000). 이 표는 그 전에 승인된 휴가 안내용.
 // DB private.kr_public_holiday(20261223050000_staff_leave_pay.sql)와 같은 표다 — 시험(leave-pay-1223)이 두 표를 비교한다. 해마다 늘릴 것.
 export const KR_PUBLIC_HOLIDAYS: Readonly<Record<string, string>> = {
   '2026-01-01': '신정',
@@ -63,9 +63,12 @@ export function holidaysInLeave(leave: { start_date: string; end_date: string; l
   return days.filter((d) => KR_PUBLIC_HOLIDAYS[d]).map((d) => ({ date: d, name: KR_PUBLIC_HOLIDAYS[d] }));
 }
 
-/** 공휴일 경고 한 줄. 5인 미만(is5Plus=false)은 공휴일 유급 의무가 없어 띄우지 않는다 */
-export function holidayLeaveWarning(holidays: { date: string; name: string }[], is5Plus?: boolean | null): string | null {
+/** 공휴일 안내 한 줄. 5인 미만(is5Plus=false)은 공휴일 유급 의무가 없어(공휴일도 차감) 띄우지 않는다.
+ *  approved = 12/24 전에 공휴일까지 차감된 승인 휴가 · pending = 승인하면 공휴일을 빼고 차감 · pending-single = 하루짜리 공휴일 신청(승인 불가) */
+export function holidayLeaveWarning(holidays: { date: string; name: string }[], is5Plus?: boolean | null, mode: 'approved' | 'pending' | 'pending-single' = 'approved'): string | null {
   if (is5Plus === false || holidays.length === 0) return null;
   const list = holidays.map((h) => `${Number(h.date.slice(5, 7))}/${Number(h.date.slice(8, 10))} ${h.name}`).join(', ');
-  return `공휴일 ${holidays.length}일이 끼어 있어요(${list}). 연차에서 뺄지 확인해 주세요.`;
+  if (mode === 'pending-single') return `${list}은 공휴일이라 연차를 쓰지 않아도 돼요. 반려해 주세요.`;
+  if (mode === 'pending') return `공휴일 ${holidays.length}일이 끼어 있어요(${list}). 승인하면 공휴일은 빼고 차감해요.`;
+  return `공휴일 ${holidays.length}일(${list})까지 연차로 차감된 휴가예요. 바로잡으려면 승인을 취소하고 다시 등록해 주세요. 다시 등록하면 공휴일은 빼고 차감해요.`;
 }

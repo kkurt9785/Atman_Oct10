@@ -201,7 +201,7 @@ function payWarnings(pay:MonthPay) {
   if(overlap.length)messages.push(`휴가일에 근무 기록도 있어요(${overlap.map(w=>w.work_date).join(', ')}). 겹친 시간은 유급휴가 금액에서 뺐어요. 그날 실제로 일했다면 휴가를 취소해 남은 연차를 되돌려 주세요.`);
   const belowLeave=(pay.leave_warnings??[]).filter(w=>w.code==='below_minimum');
   if(belowLeave.length)messages.push(`휴가일 시급이 그해 최저시급보다 낮아요(${belowLeave.map(w=>`${w.work_date} · 시급 ${(w.pay_rate??0).toLocaleString('ko-KR')}원 / 기준 ${(w.minimum_reference??0).toLocaleString('ko-KR')}원`).join(', ')}). 단가를 고친 뒤 승인해 주세요.`);
-  // 공휴일(5인 이상·모름 사업장만 DB 가 냄): 경고만, 차감·금액은 그대로(사용자 결정 전)
+  // 공휴일(5인 이상·모름 사업장만 DB 가 냄): 12/24 부터 새 휴가는 공휴일을 빼고 차감 → 이 경고는 그 전에 승인된 휴가에만 남는다
   const holidayMap=new Map((pay.leave_warnings??[]).filter(w=>w.code==='public_holiday').map(w=>[w.work_date,w.name??'공휴일']));
   const holidayText=holidayLeaveWarning([...holidayMap].map(([date,name])=>({date,name})));
   if(holidayText)messages.push(holidayText);
